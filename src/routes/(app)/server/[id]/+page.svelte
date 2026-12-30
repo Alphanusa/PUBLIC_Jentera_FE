@@ -2,6 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Action } from '#lib/action.svelte.ts';
+	import ServerAI from '#lib/ai/ServerAI.svelte';
+	import { fileHref } from '#lib/files/path.ts';
 	import { api, call } from '#lib/api/client.ts';
 	import { environments, serverStatus, statusReason } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
@@ -14,7 +16,6 @@
 	import Alert from '#lib/ui/Alert.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import CopyCommand from '#lib/ui/CopyCommand.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHead from '#lib/ui/PageHead.svelte';
@@ -25,17 +26,13 @@
 	const server = $derived(live.servers.get(id));
 	const status = $derived(server && serverStatus[server.status]);
 	const canWrite = $derived(user.can('server:write'));
-	const outdated = $derived(!!server?.agent_version && server.agent_version !== server.latest_agent_version);
+	/** A computer signs itself up from the desktop app, so nothing is installed or matched here. */
+	const windows = $derived(server?.platform === 'windows');
+	const outdated = $derived(!!server?.agent_version && !!server.latest_agent_version && server.agent_version !== server.latest_agent_version);
 	const setup = $derived(
-		server?.status === 'pending' || server?.status === 'host_key_changed' || server?.status_reason === 'login_rejected'
+		!windows && (server?.status === 'pending' || server?.status === 'host_key_changed' || server?.status_reason === 'login_rejected')
 	);
 
-	// The official installers, from code.claude.com/docs/en/setup and github.com/openai/codex.
-	// Both install into the user's own home and need no sudo.
-	const assistants = {
-		codex: { label: 'Codex', install: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh' },
-		claude: { label: 'Claude Code', install: 'curl -fsSL https://claude.ai/install.sh | bash' }
-	} as const;
 	const basics = { tmux: 'Sesi tetap hidup walau koneksi putus', git: 'Branch bisa dibaca', sftp: 'File bisa dikirim' };
 
 	const fileNames: Record<string, string> = {
@@ -49,7 +46,7 @@
 	const checking = new Action();
 	const opening = new Action();
 	const saving = new Action();
-	let dialog = $state<'edit' | 'delete' | 'disable' | 'reinstall' | 'codex' | 'claude'>();
+	let dialog = $state<'edit' | 'delete' | 'disable' | 'reinstall'>();
 	let form = $state<ReturnType<typeof fromServer>>();
 	let errors = $state<Record<string, string>>({});
 
@@ -71,13 +68,12 @@
 	async function save() {
 		if (!form) return;
 		const { name, host, port, environment, description } = form;
-		errors = check(form);
+		errors = check(form, windows);
 		if (Object.keys(errors).length) return;
 		const saved = await saving.run(async () => {
 			const body = {
 				name: name.trim(),
-				host: host.trim(),
-				port: Number(port),
+				...(!windows && { host: host.trim(), port: Number(port) }),
 				environment,
 				description: description.trim()
 			};
@@ -115,12 +111,13 @@
 		<PageHead title={live.loaded ? 'Server tidak ditemukan' : 'Memuat server'} />
 		{#if live.loaded}<div><Button icon="arrow_back" href="/server">Ke daftar server</Button></div>{/if}
 	{:else}
-		<PageHead title={server.name} subtitle="{server.username}@{server.host}:{server.port}, {environments[server.environment]}">
+		<PageHead title={server.name} subtitle={windows ? `Komputer${server.host ? ` ${server.host}` : ''}, ${environments[server.environment]}` : `${server.username}@${server.host}:${server.port}, ${environments[server.environment]}`}>
 			{#snippet actions()}
 				<Status tone={status.tone} icon={status.icon}>{status.label}</Status>
 				{#if server.status === 'connected'}
 					<Button kind="ghost" icon="refresh" busy={checking.busy} onclick={recheck}>Cek ulang</Button>
 					{#if user.can('session:control')}
+						<Button icon="draft" href={fileHref(server.id)}>File</Button>
 						<Button kind="primary" icon="terminal" busy={opening.busy} onclick={open}>Buka terminal</Button>
 					{/if}
 				{/if}
@@ -130,7 +127,7 @@
 		{#if checking.error}<Alert tone="danger" title={checking.error} />{/if}
 		{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
 		{#if server.status !== 'connected' && server.status_reason}
-			<Alert tone="warning" title="Belum terhubung">{statusReason[server.status_reason]}</Alert>
+			<Alert tone="warning" title="Belum terhubung">{windows ? 'Komputernya mati, sedang tidak login, atau aplikasi Jentera di komputer itu tidak berjalan.' : statusReason[server.status_reason]}</Alert>
 		{/if}
 		{#if server.sudo === 'held'}
 			<Alert tone="danger" title="Izin sudo ditahan">
@@ -151,20 +148,10 @@
 			</section>
 		{/if}
 
-		{#if server.readiness}
+		{#if server.readiness || windows}
 			<div class="columns">
-				<section class="panel">
-					<h2>AI di server</h2>
-					{#each ['codex', 'claude'] as const as name (name)}
-						{const path = $derived(tool(name))}
-						<div class="line">
-							{@render row(!!path, assistants[name].label, path ? `Terpasang di ${path}` : 'Belum terpasang')}
-							{#if !path && user.can('session:control') && server.status === 'connected'}
-								<Button icon="chevron_right" onclick={() => (dialog = name)}>Lihat cara instal</Button>
-							{/if}
-						</div>
-					{/each}
-				</section>
+				<ServerAI {server} />
+				{#if server.readiness && !windows}
 				<section class="panel">
 					<h2>Keamanan file</h2>
 					<p class="muted">Semua file ini harus milik root dan tidak bisa diubah AI. Dicek setiap kali Jentera terhubung.</p>
@@ -179,22 +166,23 @@
 						{@render row(!!path, name, path ? use : 'Tidak ada di server', path ? 'Siap' : 'Belum ada')}
 					{/each}
 				</section>
+				{/if}
 				<section class="panel">
-					<h2>Jentera Agent</h2>
+					<h2>{windows ? 'Aplikasi Jentera' : 'Jentera Agent'}</h2>
 					<div class="line">
 						{@render row(
 							!outdated && !!server.agent_version,
 							`Versi ${server.agent_version ?? 'tidak diketahui'}`,
-							outdated ? `Ada versi ${server.latest_agent_version}` : 'Versi terbaru'
+							outdated ? `Ada versi ${server.latest_agent_version}` : windows ? 'Diperbarui dari komputer itu' : 'Versi terbaru'
 						)}
-						{#if canWrite && !setup}
+						{#if canWrite && !setup && !windows}
 							<Button icon="refresh" onclick={() => (dialog = 'reinstall')}>{outdated ? 'Perbarui' : 'Pasang ulang'}</Button>
 						{/if}
 					</div>
 					{@render row(
 						server.sudo !== 'held',
-						'Izin sudo',
-						{ off: 'Tidak dipasang, AI tidak bisa memakai sudo', active: 'Aktif, setiap command butuh persetujuan', held: 'Ditahan' }[server.sudo]
+						windows ? 'Izin Administrator' : 'Izin sudo',
+						windows ? 'Disetujui di layar komputer, tidak bisa dari HP' : { off: 'Tidak dipasang, AI tidak bisa memakai sudo', active: 'Aktif, setiap command butuh persetujuan', held: 'Ditahan' }[server.sudo]
 					)}
 				</section>
 			</div>
@@ -208,14 +196,14 @@
 				{:else}
 					<Button icon="play_arrow" busy={saving.busy} onclick={() => saving.run(() => setEnabled(true))}>Aktifkan</Button>
 				{/if}
-				<Button icon="delete" onclick={() => (dialog = 'delete')}>Hapus</Button>
+				<Button icon="delete" onclick={() => (dialog = 'delete')}>{windows ? 'Cabut akses' : 'Hapus'}</Button>
 			</div>
 			{#if saving.error && !dialog}<Alert tone="danger" title={saving.error} />{/if}
 		{/if}
 
 		{#if dialog === 'edit' && form}
 			<Dialog title="Ubah {server.name}" onclose={() => (dialog = undefined)}>
-				<ServerFields bind:form errors={{ ...saving.fields, ...errors }} />
+				<ServerFields bind:form errors={{ ...saving.fields, ...errors }} {windows} />
 				{#if saving.error}<Alert tone="danger" title={saving.error} />{/if}
 				{#snippet actions()}
 					<Button kind="ghost" icon="close" onclick={() => (dialog = undefined)}>Batal</Button>
@@ -231,23 +219,26 @@
 				onclose={() => (dialog = undefined)}
 			>
 				<p class="muted">
-					Jentera memutus koneksi ke server ini. {tool('tmux')
+					Jentera memutus koneksi ke server ini. {windows
+						? 'Terminal yang terbuka tetap hidup di komputer itu.'
+						: tool('tmux')
 						? 'Terminal yang memakai tmux tetap hidup di server.'
 						: 'Server ini tidak punya tmux, jadi terminal yang terbuka ikut berakhir.'}
 				</p>
 			</ActionDialog>
 		{:else if dialog === 'delete'}
 			<ActionDialog
-				title="Hapus {server.name}?"
-				label="Hapus server"
+				title={windows ? `Cabut akses ke ${server.name}?` : `Hapus ${server.name}?`}
+				label={windows ? 'Cabut akses' : 'Hapus server'}
 				icon="delete"
 				danger
 				onconfirm={remove}
 				onclose={() => (dialog = undefined)}
 			>
 				<p class="muted">
-					Riwayat sesi dan izinnya ikut terhapus, auditnya tetap ada. User {server.username} dan kunci login di server
-					tidak ikut dihapus.
+					Riwayat sesi dan izinnya ikut terhapus, auditnya tetap ada. {windows
+						? 'Komputer itu langsung terputus dan hilang dari daftar. Untuk menyambung lagi, daftarkan ulang dari aplikasi Jentera di komputer itu.'
+						: `User ${server.username} dan kunci login di server tidak ikut dihapus.`}
 				</p>
 			</ActionDialog>
 		{:else if dialog === 'reinstall'}
@@ -255,19 +246,6 @@
 				<InstallCommand {server} />
 				{#snippet actions()}
 					<Button icon="check" onclick={() => { dialog = undefined; void recheck(); }}>Selesai, cek ulang</Button>
-				{/snippet}
-			</Dialog>
-		{:else if dialog === 'codex' || dialog === 'claude'}
-			<Dialog title="Pasang {assistants[dialog].label} di {server.name}" onclose={() => (dialog = undefined)}>
-				<p class="muted">
-					Installer resmi, dipasang di folder milik user {server.username}, jadi tidak butuh sudo. Salin, buka terminal,
-					lalu tempel di sana.
-				</p>
-				<CopyCommand value={assistants[dialog].install} />
-				{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
-				{#snippet actions()}
-					<Button kind="ghost" icon="close" onclick={() => (dialog = undefined)}>Nanti saja</Button>
-					<Button kind="primary" icon="terminal" busy={opening.busy} onclick={open}>Buka terminal</Button>
 				{/snippet}
 			</Dialog>
 		{/if}

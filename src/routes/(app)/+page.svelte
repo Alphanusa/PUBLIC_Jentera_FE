@@ -2,7 +2,10 @@
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type AuditEvent } from '#lib/api/client.ts';
 	import AuditRows from '#lib/audit/AuditRows.svelte';
+	import { providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
+	import AccessRequests from '#lib/mcp/AccessRequests.svelte';
+	import { needsUser } from '#lib/tasks/tasks.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Command from '#lib/ui/Command.svelte';
@@ -11,7 +14,12 @@
 
 	const waiting = $derived(live.pending);
 	const running = $derived([...live.sessions.values()].filter((s) => s.status !== 'ended'));
-	const mine = $derived(running.filter((s) => s.control.holder?.id === user.me?.id).length);
+	const byAI = $derived(running.filter((s) => s.origin === 'ai').length);
+	/** Sessions whose agent asked something and does nothing until it gets an answer. */
+	const asking = $derived(running.filter((s) => s.agent?.state === 'waiting_input'));
+	const tasks = $derived([...live.taskLists.values()].filter((l) => l.status === 'active' || l.status === 'paused').flatMap((l) => l.tasks));
+	const attention = $derived(tasks.filter(needsUser).length);
+	const total = $derived(waiting.length + live.accessRequests.size + asking.length);
 	const servers = $derived([...live.servers.values()]);
 	const connected = $derived(servers.filter((s) => s.status === 'connected').length);
 	const away = $derived(servers.filter((s) => s.status !== 'connected' && s.status !== 'disabled').map((s) => s.name));
@@ -26,13 +34,14 @@
 </script>
 
 <div class="page">
-	<PageHead title={waiting.length ? `${waiting.length} izin menunggu kamu` : 'Dashboard'}>
+	<PageHead title={total ? `${total} menunggu kamu` : 'Dashboard'}>
 		{#snippet actions()}
 			{#if user.can('session:control')}<Button icon="add" href="/sesi?baru">Buka terminal</Button>{/if}
 		{/snippet}
 	</PageHead>
 
-	{#if waiting.length}
+	<AccessRequests />
+	{#if waiting.length || asking.length}
 		<div class="grid wide">
 			{#each waiting.slice(0, 4) as approval (approval.id)}
 				<article class="panel stack waiting">
@@ -40,6 +49,14 @@
 					<Command value={approval.command} />
 					<p class="muted">{approval.reason || 'AI tidak memberi alasan.'}</p>
 					<div><Button kind="primary" icon="visibility" href="/izin">Lihat permintaan</Button></div>
+				</article>
+			{/each}
+			{#each asking.slice(0, 4) as session (session.id)}
+				<article class="panel stack waiting">
+					<p class="caption">{[session.project?.name, session.chat?.name, session.name].filter(Boolean).join(' / ')}</p>
+					<h2>{providers[session.agent!.provider]} bertanya di {session.server.name}</h2>
+					<p class="muted">{session.purpose || 'Buka terminalnya untuk membaca pertanyaannya.'}</p>
+					<div><Button icon="terminal" href="/sesi/{session.id}">Jawab di sesi</Button></div>
 				</article>
 			{/each}
 		</div>
@@ -50,7 +67,11 @@
 			{#if user.can('session:read')}
 				<a class="panel metric" href="/sesi">
 					<span class="eyebrow">Sesi aktif</span><span class="value">{running.length}</span>
-					<span class="caption">{mine} kamu kendalikan</span>
+					<span class="caption">{byAI} oleh AI, {running.length - byAI} manual</span>
+				</a>
+				<a class="panel metric" href="/tugas">
+					<span class="eyebrow">Tugas berjalan</span><span class="value">{tasks.filter((t) => t.status === 'running' || t.status === 'checking').length}</span>
+					<span class="caption">{attention ? `${attention} butuh perhatian kamu` : `${tasks.filter((t) => t.status === 'queued').length} antre`}</span>
 				</a>
 			{/if}
 			{#if user.can('server:read')}

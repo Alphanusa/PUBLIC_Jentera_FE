@@ -40,3 +40,25 @@ export function age(ms: number): string {
 	if (seconds < 86400) return `${Math.floor(seconds / 3600)} jam`;
 	return `${Math.floor(seconds / 86400)} hari`;
 }
+
+const short = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+/** "412 rb", "1,2 jt". Usage that is not known is never shown as zero. */
+export function tokens(count: number | null | undefined): string {
+	return count == null ? 'Tidak diketahui' : short.format(count);
+}
+
+/** "2,1 KB". Units step by 1024, as `ls -h` does. */
+export function size(bytes: number): string {
+	const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+	let step = 0;
+	while (bytes >= 1024 && step < units.length - 1) {
+		bytes /= 1024;
+		step++;
+	}
+	return `${bytes.toLocaleString('id-ID', { maximumFractionDigits: 1 })} ${units[step]}`;
+}
+
+/** "30 Des 2026, 18.40" */
+export function when(date: string): string {
+	return new Date(date).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+}

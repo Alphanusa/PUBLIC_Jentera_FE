@@ -8,16 +8,18 @@
 		kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
 		icon?: IconName;
 		href?: string;
+		/** Opens another site in a new tab, which learns nothing about this page. */
+		external?: boolean;
 		busy?: boolean;
 		children: Snippet;
 	};
 	let {
-		kind = 'secondary', icon, href, busy = false, disabled, type = 'button', children, ...rest
+		kind = 'secondary', icon, href, external = false, busy = false, disabled, type = 'button', children, ...rest
 	}: Props = $props();
 </script>
 
 {#if href}
-	<a class={kind} {href}>
+	<a class={kind} {href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
 		{#if icon}<Icon name={icon} />{/if}
 		{@render children()}
 	</a>

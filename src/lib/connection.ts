@@ -13,6 +13,17 @@ export const connection = {
 		return new WebSocket(url);
 	},
 
+	/** The full address of a path, for people to copy into another program. */
+	url: (path: string) => resolve(path).href,
+
+	/** Saves an answer of the API as a file, without leaving the page when it fails. */
+	download(path: string) {
+		const link = document.createElement('a');
+		link.href = resolve(path).href;
+		link.download = '';
+		link.click();
+	},
+
 	/** Leaves the app for a page of the backend or of Logto, which later returns the user here. */
 	leave(target: string) {
 		location.assign(resolve(target));

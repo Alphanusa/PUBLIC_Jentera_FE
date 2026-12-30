@@ -35,6 +35,11 @@
 		term?.reset();
 	}
 
+	/** Changes the size once everything written before it has been shown. */
+	export function resize({ cols, rows }: Size) {
+		term?.write('', () => term?.resize(cols, rows));
+	}
+
 	export function focus() {
 		term?.focus();
 	}

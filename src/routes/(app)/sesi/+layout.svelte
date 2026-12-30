@@ -3,8 +3,8 @@
 	import { page } from '$app/state';
 	import type { Session } from '#lib/api/client.ts';
 	import { now } from '#lib/clock.svelte.ts';
-	import { sessionStatus } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
+	import { sessionLook } from '#lib/session/look.ts';
 	import NewSession from '#lib/session/NewSession.svelte';
 	import { tabs } from '#lib/session/tabs.svelte.ts';
 	import { age } from '#lib/text.ts';
@@ -19,20 +19,34 @@
 	const current = $derived(page.params.id);
 	let creating = $derived(page.url.searchParams.has('baru'));
 
+	/** Sessions from chats sit under their project and chat. The rest was opened by people. */
 	const groups = $derived.by(() => {
-		const active = new Map<string, { name: string; items: Session[] }>();
+		type Chat = { name: string; items: Session[] };
+		const projects = new Map<string, { name: string; count: number; chats: Map<string, Chat> }>();
+		const manual: Session[] = [];
+		const pc: Session[] = [];
 		const ended: Session[] = [];
 		for (const session of [...live.sessions.values()].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
-			if (session.status === 'ended') {
-				ended.push(session);
-				continue;
+			if (session.status === 'ended') ended.push(session);
+			else if (session.origin === 'pc') pc.push(session);
+			else if (session.origin === 'manual') manual.push(session);
+			else {
+				const key = session.project?.id ?? '';
+				const project = projects.get(key) ?? { name: session.project?.name ?? 'Tanpa project', count: 0, chats: new Map<string, Chat>() };
+				const chat = project.chats.get(session.chat?.id ?? '') ?? { name: session.chat?.name ?? 'Tanpa chat', items: [] };
+				chat.items.push(session);
+				project.count++;
+				project.chats.set(session.chat?.id ?? '', chat);
+				projects.set(key, project);
 			}
-			const group = active.get(session.server.id) ?? { name: session.server.name, items: [] };
-			group.items.push(session);
-			active.set(session.server.id, group);
 		}
 		return {
-			active: [...active.entries()].sort(([, a], [, b]) => a.name.localeCompare(b.name)),
+			// Sessions without a project come last.
+			projects: [...projects.entries()].sort(([a, x], [b, y]) => +!a - +!b || x.name.localeCompare(y.name)),
+			people: [
+				{ name: 'Sesi manual', icon: 'person' as const, items: manual },
+				{ name: 'Dibuka di komputer', icon: 'computer' as const, items: pc }
+			].filter((group) => group.items.length),
 			ended
 		};
 	});
@@ -44,12 +58,12 @@
 </script>
 
 {#snippet item(session: Session)}
-	{const status = $derived(sessionStatus[session.status])}
+	{const status = $derived(sessionLook(session))}
 	<a class="item" href="/sesi/{session.id}" aria-current={session.id === current ? 'page' : undefined}>
 		<Icon name="terminal" />
 		<span class="text">
 			<span class="name">{session.name}</span>
-			<Status tone={status.tone} icon={status.icon}>{status.label}</Status>
+			<span class="facts"><Status tone={status.tone} icon={status.icon}>{status.label}</Status><span class="mono where">{session.server.name}</span></span>
 		</span>
 		<span class="mono age">{age(now() - Date.parse(session.last_activity_at))}</span>
 	</a>
@@ -66,12 +80,18 @@
 					<ToolButton icon="add" label="Buka terminal" onclick={() => (creating = true)} />
 				{/if}
 			</header>
-			{#each groups.active as [id, group] (id)}
-				<h3 class="group"><Icon name="dns" />{group.name}<span class="mono">{group.items.length}</span></h3>
-				{#each group.items as session (session.id)}{@render item(session)}{/each}
-			{:else}
-				{#if live.loaded}<p class="empty muted">Belum ada terminal yang berjalan.</p>{/if}
+			{#each groups.projects as [key, project] (key)}
+				<h3 class="group"><Icon name="folder_open" />{project.name}<span class="mono">{project.count}</span></h3>
+				{#each project.chats as [id, chat] (id)}
+					<h4 class="group"><Icon name="smart_toy" />{chat.name}<span class="mono">{chat.items.length}</span></h4>
+					{#each chat.items as session (session.id)}{@render item(session)}{/each}
+				{/each}
 			{/each}
+			{#each groups.people as group (group.name)}
+				<h3 class="group"><Icon name={group.icon} />{group.name}<span class="mono">{group.items.length}</span></h3>
+				{#each group.items as session (session.id)}{@render item(session)}{/each}
+			{/each}
+			{#if live.loaded && !groups.projects.length && !groups.people.length}<p class="empty muted">Belum ada terminal yang berjalan.</p>{/if}
 			{#if groups.ended.length}
 				<details>
 					<summary class="group"><Icon name="history" />Sudah berakhir<span class="mono">{groups.ended.length}</span></summary>
@@ -113,6 +133,10 @@
 	aside header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
 	.group { display: flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-3); font-weight: 500; }
 	.group .mono { margin-left: auto; color: var(--text-muted); font-size: 12px; }
+	h4 { font: inherit; }
+	h4.group { padding-left: var(--space-5); color: var(--text-secondary); }
+	.facts { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); }
+	.where { color: var(--text-secondary); font-size: 12px; }
 	summary { cursor: pointer; }
 	.item { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: var(--space-2) var(--space-3); color: var(--text); }
 	.item:hover { background: var(--hover); }

@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { messageOf } from '#lib/api/client.ts';
+	import StopButton from '#lib/emergency/StopButton.svelte';
 	import { live } from '#lib/live.svelte.ts';
 	import { hasAnyAccess, type Permission } from '#lib/permissions.ts';
+	import { followNotifications } from '#lib/push/push.svelte.ts';
 	import { theme, type Mode } from '#lib/theme.svelte.ts';
 	import { refreshUser, signOut, toSignIn, user } from '#lib/user.svelte.ts';
 	import { Action } from '#lib/action.svelte.ts';
@@ -11,6 +14,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import Brand from '#lib/ui/Brand.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Finder, { type Found } from '#lib/ui/Finder.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import ToolButton from '#lib/ui/ToolButton.svelte';
@@ -21,7 +25,12 @@
 	const nav: { href: string; label: string; icon: IconName; needs?: Permission }[] = [
 		{ href: '/', label: 'Dashboard', icon: 'dashboard' },
 		{ href: '/sesi', label: 'Sesi', icon: 'terminal', needs: 'session:read' },
+		{ href: '/tugas', label: 'Tugas', icon: 'checklist', needs: 'session:read' },
+		{ href: '/project', label: 'Project', icon: 'folder_open', needs: 'session:read' },
 		{ href: '/server', label: 'Server', icon: 'dns', needs: 'server:read' },
+		{ href: '/file', label: 'File', icon: 'draft', needs: 'session:control' },
+		{ href: '/koneksi', label: 'Koneksi MCP', icon: 'conversion_path', needs: 'mcp:manage' },
+		{ href: '/akun-ai', label: 'Akun AI', icon: 'badge', needs: 'session:read' },
 		{ href: '/audit', label: 'Audit', icon: 'history', needs: 'session:read' },
 		{ href: '/pengaturan', label: 'Pengaturan', icon: 'settings' }
 	];
@@ -44,6 +53,14 @@
 	}
 	void load();
 
+	const findable = $derived<Found[]>([
+		...[...live.servers.values()].map((s): Found => ({ href: `/server/${s.id}`, label: s.name, detail: s.host, icon: s.platform === 'windows' ? 'computer' : 'dns' })),
+		...new Map(
+			[...live.sessions.values()].flatMap((s) => (s.project ? [[s.project.id, { href: `/project/${s.project.id}`, label: s.project.name, detail: 'Project', icon: 'folder_open' } satisfies Found] as const] : []))
+		).values(),
+		...[...live.sessions.values()].map((s): Found => ({ href: `/sesi/${s.id}`, label: s.name, detail: `${s.server.name}${s.status === 'ended' ? ', sudah berakhir' : ''}`, icon: 'terminal' }))
+	]);
+
 	const id = $derived(user.me?.id);
 	const held = $derived(user.me?.permissions.join() ?? '');
 	const access = $derived(!!user.me && hasAnyAccess(user.me.permissions));
@@ -52,13 +69,25 @@
 		if (id && held && access) return untrack(live.start);
 	});
 
+	$effect(() => followNotifications((path) => void goto(path)));
+
 	const isActive = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 	const initials = $derived(
 		(user.me?.name || user.me?.email || '?').split(/[\s@.]+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 	);
-	const pending = $derived(live.pending.length);
+	const shown = $derived(nav.filter((item) => !item.needs || user.can(item.needs)));
+	/** How many entries the bottom bar of a phone has room for, next to "Lainnya". */
+	const onPhone = 4;
+	let more = $state<HTMLElement>();
+	const pending = $derived(live.pending.length + live.accessRequests.size);
 </script>
+
+{#snippet entry(item: (typeof nav)[number], className: string, onclick?: () => void)}
+	<a class={className} href={item.href} {onclick} aria-current={isActive(item.href) ? 'page' : undefined}>
+		<Icon name={item.icon} />{item.label}
+	</a>
+{/snippet}
 
 {#if failure}
 	<main class="center aurora">
@@ -78,14 +107,20 @@
 			<div><Button icon="logout" onclick={() => leaving.run(signOut)}>Keluar</Button></div>
 		</div>
 	</main>
+{:else if user.me && page.url.pathname === '/koneksi/izinkan'}
+	<!-- The consent page stands alone: the user came from another app and goes back to it. -->
+	<main class="center aurora">{@render children()}</main>
 {:else if user.me}
 	<div class="shell">
 		<header>
 			<a href="/" aria-label="Jentera, ke Dashboard"><Brand /></a>
 			<span class="space"></span>
+			<div class="finder"><Finder label="Cari sesi, project, atau server" items={findable} /></div>
+			<span class="space"></span>
 			{#if live.loaded && !live.connected}
 				<span class="caption offline" role="status">Menyambung ulang</span>
 			{/if}
+			<StopButton />
 			{#if user.can('session:read')}
 				{#if pending > 0}
 					<a class="waiting" href="/izin"><Badge tone="warning">{pending} izin menunggu</Badge></a>
@@ -109,11 +144,17 @@
 			</div>
 		</header>
 		<nav aria-label="Menu utama">
-			{#each nav.filter((item) => !item.needs || user.can(item.needs)) as item (item.href)}
-				<a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
-					<Icon name={item.icon} />{item.label}
-				</a>
+			{#each shown as item, i (item.href)}
+				{@render entry(item, i >= onPhone ? 'rest' : '')}
 			{/each}
+			{#if shown.length > onPhone}
+				<button type="button" class="more" popovertarget="lainnya" aria-current={shown.slice(onPhone).some((item) => isActive(item.href)) ? 'page' : undefined}>
+					<Icon name="more_vert" />Lainnya
+				</button>
+				<div id="lainnya" bind:this={more} popover>
+					{#each shown.slice(onPhone) as item (item.href)}{@render entry(item, '', () => more?.hidePopover())}{/each}
+				</div>
+			{/if}
 		</nav>
 		<main class="aurora">
 			{#if live.failure}
@@ -149,6 +190,7 @@
 		background: var(--surface);
 	}
 	.space { flex: 1; }
+	.finder { display: contents; }
 	.offline { color: var(--warning); }
 	.avatar {
 		width: var(--control-sm);
@@ -159,13 +201,13 @@
 		font: 600 12px/1 var(--font-sans);
 		cursor: pointer;
 	}
-	[popover] {
+	#akun {
 		inset: 56px var(--space-4) auto auto;
 		width: 280px;
 		padding: var(--space-4);
 		color: var(--text);
 	}
-	[popover]:popover-open { display: flex; flex-direction: column; gap: var(--space-3); }
+	#akun:popover-open { display: flex; flex-direction: column; gap: var(--space-3); }
 	nav {
 		grid-area: nav;
 		display: flex;
@@ -176,7 +218,8 @@
 		background: var(--surface);
 		overflow: auto;
 	}
-	nav a {
+	nav a,
+	.more {
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
@@ -186,6 +229,7 @@
 		color: var(--text-secondary);
 		font-weight: 500;
 	}
+	.more, #lainnya { display: none; }
 	nav a:hover { background: var(--hover); }
 	nav a[aria-current] { color: var(--text); border-color: var(--brand); background: var(--brand-subtle); }
 	nav a[aria-current] :global(svg) { fill: var(--brand); }
@@ -198,7 +242,13 @@
 			grid-template-areas: 'top' 'main' 'nav';
 		}
 		nav { flex-direction: row; padding: 0; border-right: 0; border-top: 1px solid var(--border); }
-		nav a {
+		nav > .rest { display: none; }
+		.more { display: flex; border-width: 0; background: none; cursor: pointer; }
+		.more[aria-current] { color: var(--text); border-top-color: var(--brand); background: var(--brand-subtle); }
+		#lainnya { inset: auto 0 57px auto; width: 240px; margin: 0; padding: var(--space-2) 0; border: 1px solid var(--border); background: var(--surface); }
+		#lainnya:popover-open { display: block; }
+		nav > a,
+		.more {
 			flex: 1;
 			flex-direction: column;
 			justify-content: center;
@@ -206,10 +256,12 @@
 			height: 56px;
 			padding: 0;
 			border-left: 0;
-			border-top: 2px solid transparent;
-			font-size: 12px;
+			border: solid transparent;
+			border-width: 2px 0 0;
+			font: 500 12px/1.5 var(--font-sans);
+			color: var(--text-secondary);
 		}
-		.offline { display: none; }
+		.offline, .finder { display: none; }
 		/* The badge and the bell open the same page, and a phone only has room for one. */
 		.waiting + :global(a) { display: none; }
 	}

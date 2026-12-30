@@ -13,6 +13,30 @@ export type ApprovalRule = Schemas['ApprovalRule'];
 export type AuditEvent = Schemas['AuditEvent'];
 export type SudoConfirmation = Schemas['SudoConfirmation'];
 export type Environment = Schemas['Environment'];
+export type Platform = Schemas['Platform'];
+export type Settings = Schemas['Settings'];
+export type Emergency = Schemas['Emergency'];
+export type RemoteFile = Schemas['File'];
+export type FileList = Schemas['FileList'];
+export type Upload = Schemas['Upload'];
+export type Login = Schemas['Login'];
+export type AIAccount = Schemas['AIAccount'];
+export type AIAccountServer = Schemas['AIAccountServer'];
+export type AIProvider = Schemas['AIProvider'];
+export type AIRun = Schemas['AIRun'];
+export type AILogin = Schemas['AILogin'];
+export type AIModel = Schemas['AIModel'];
+export type AIAction = Schemas['AIAction'];
+export type ServerAI = Schemas['ServerAI'];
+export type Connection = Schemas['Connection'];
+export type ConnectionAccessInput = Schemas['ConnectionAccessInput'];
+export type ConnectionRequest = Schemas['ConnectionRequest'];
+export type AccessRequest = Schemas['AccessRequest'];
+export type Project = Schemas['Project'];
+export type Task = Schemas['Task'];
+export type TaskList = Schemas['TaskList'];
+export type PushKind = Schemas['PushKind'];
+export type PushDevice = Schemas['PushSubscription'];
 
 export class ApiError extends Error {
 	constructor(
@@ -55,6 +79,12 @@ const rules: Record<string, string> = {
 	required: 'Wajib diisi',
 	max: 'Terlalu panjang atau terlalu besar',
 	min: 'Terlalu pendek atau terlalu kecil'
+};
+
+/** Sends a file or a part of one as it is, instead of as JSON. */
+export const raw = {
+	headers: { 'Content-Type': 'application/octet-stream' },
+	bodySerializer: (body: unknown) => body as Blob
 };
 
 type Result<T> = { data?: T; error?: unknown; response: Response };

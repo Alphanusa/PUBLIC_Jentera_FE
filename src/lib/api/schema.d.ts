@@ -188,6 +188,9 @@ export interface paths {
         /**
          * Daftarkan server dan buat link instalasi
          * @description Butuh `server:write`. `409 name_taken` kalau nama sudah dipakai.
+         *
+         *     PC Windows didaftarkan oleh aplikasi Jentera di PC itu sendiri, dengan login user, nama, deskripsi, dan
+         *     `public_key` yang dibuat di sana. Web tidak bisa mendaftarkannya, karena key-nya hanya ada di PC.
          */
         post: operations["createServer"];
         delete?: never;
@@ -230,6 +233,29 @@ export interface paths {
         patch: operations["updateServer"];
         trace?: never;
     };
+    "/v1/servers/{id}/agent-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ganti key PC Windows
+         * @description Dipanggil aplikasi di PC, bukan web, misalnya setelah dipasang ulang. Butuh `server:write`.
+         *     Koneksi dengan key lama langsung putus. `409 unsupported` untuk server Linux.
+         */
+        put: operations["replaceAgentKey"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/servers/{id}/enrollments": {
         parameters: {
             query?: never;
@@ -243,7 +269,7 @@ export interface paths {
         put?: never;
         /**
          * Buat link instalasi baru
-         * @description Butuh `server:write`. Link lama yang belum dipakai langsung tidak berlaku. Dipakai juga untuk memperbarui Jentera Agent.
+         * @description Butuh `server:write`. Link lama yang belum dipakai langsung tidak berlaku. Dipakai juga untuk memperbarui Jentera Agent. `409 unsupported` untuk PC Windows.
          */
         post: operations["createEnrollment"];
         delete?: never;
@@ -409,6 +435,7 @@ export interface paths {
          * Ambil alih atau lepaskan kendali
          * @description Butuh `session:control`. `take` langsung memindahkan kendali, juga dari user lain. `release`
          *     hanya untuk pemegang kendali (`409 not_in_control`). Kendali tidak lepas saat tab ditutup.
+         *     Di sesi AI, `take` memblokir input AI, dan `release` mengembalikan kendali ke chat yang tadi memegangnya.
          */
         post: operations["sessionControl"];
         delete?: never;
@@ -622,8 +649,634 @@ export interface paths {
          * @description Butuh `settings:manage`. Mengubah `sudo_confirmation` selalu dijawab `403 confirmation_required`
          *     dan baru berlaku setelah verifikasi, juga saat menyalakannya. Dengan begitu, penyedia login yang tidak
          *     mendukungnya ketahuan sebelum sakelar menyala.
+         *
+         *     `recording_days` langsung berlaku. Memendekkannya langsung menghapus rekaman yang lewat batas, jadi
+         *     minta konfirmasi user dulu. Field yang tidak dikirim tidak berubah.
          */
         patch: operations["updateSettings"];
+        trace?: never;
+    };
+    "/v1/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jentera ini
+         * @description Tanpa login. Dipakai aplikasi untuk memastikan alamat yang diisi user adalah Jentera, dan untuk membaca versi kontraknya.
+         */
+        get: operations["info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/app/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mulai login dari aplikasi Android atau desktop
+         * @description Buka di browser sistem, bukan WebView. Setelah login, browser dibawa ke `redirect_uri` dengan
+         *     `code` dan `state`, atau dengan `error` dan `state`. Kode error sama dengan `/v1/auth/login`.
+         *     Alurnya ada di `docs/aplikasi.md`.
+         */
+        get: operations["appLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/app/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tukar kode dengan token login
+         * @description Kode berlaku satu menit dan hanya sekali. Simpan `token` di penyimpanan aman milik OS, lalu kirim
+         *     sebagai `Authorization: Bearer TOKEN`, juga saat membuka WebSocket. `400 invalid_code` kalau kode
+         *     salah, sudah dipakai, atau kedaluwarsa.
+         */
+        post: operations["appToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/app/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Selesaikan konfirmasi ulang dari aplikasi
+         * @description Dipakai setelah browser kembali ke aplikasi dengan `confirmation_code`. Tindakan yang ditunggu, misalnya
+         *     menyetujui sudo, baru dijalankan di sini. Gagal dengan kode yang sama seperti di
+         *     `/v1/approvals/{id}/approve`, atau `400 invalid_code`.
+         */
+        post: operations["appConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perangkat yang sedang login
+         * @description Hanya milik user itu sendiri.
+         */
+        get: operations["listLogins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Keluarkan satu perangkat
+         * @description Hanya milik user itu sendiri. Dipakai misalnya saat HP hilang. Langganan notifikasinya ikut berhenti.
+         */
+        delete: operations["deleteLogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/emergency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Keadaan stop darurat
+         * @description Butuh `session:read`. Perubahannya dikirim sebagai event `emergency.updated` dengan isi yang sama.
+         */
+        get: operations["getEmergency"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/emergency/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hentikan semua AI
+         * @description Butuh `session:control`, tanpa konfirmasi ulang. Berlaku untuk semua server:
+         *
+         *     - Input dan tool dari semua koneksi AI ditolak dengan `409 ai_stopped`.
+         *     - Permintaan sudo yang menunggu ditolak dan yang baru ditahan, termasuk yang punya izin permanen
+         *       dan yang datang dari sesi manual. Asal permintaan hanya petunjuk, jadi tidak bisa dipakai untuk
+         *       memberi pengecualian.
+         *     - Sesi AI dilepas dari kendali AI dan menerima Ctrl+C. Sesi di server yang terputus menerimanya saat
+         *       tersambung lagi.
+         *
+         *     Sesi manual tetap jalan. Menekannya lagi saat sudah berhenti mengirim Ctrl+C sekali lagi.
+         */
+        post: operations["stopAI"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/emergency/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Izinkan AI bekerja lagi
+         * @description Butuh `settings:manage`. Sesi dan permintaan yang tadi dihentikan tidak dilanjutkan otomatis. `409 not_stopped` kalau AI tidak sedang dihentikan.
+         */
+        post: operations["resumeAI"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Isi folder
+         * @description Butuh `session:control`. Folder lebih dulu, lalu urut nama. Paling banyak 5000 isi; sisanya ditandai `truncated`.
+         */
+        get: operations["listFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/stat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Keterangan satu file
+         * @description Butuh `session:control`.
+         */
+        get: operations["statFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Cari nama file di dalam folder
+         * @description Butuh `session:control`. Tidak mengikuti symlink. Paling banyak 200 hasil atau 10 detik; kalau berhenti lebih awal, `truncated` bernilai true.
+         */
+        get: operations["searchFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Baca atau unduh file
+         * @description Butuh `session:control`.
+         *     Isi mentah, berapa pun ukurannya, dan mendukung `Range`. Untuk mengunduh, cukup buka alamat ini
+         *     dengan `download=true`. File sampai 2 MiB membawa `ETag`, yang dikirim balik lewat `If-Match` saat menyimpan.
+         *     Isinya selalu `application/octet-stream`; web yang menentukan apakah itu teks.
+         */
+        get: operations["readFile"];
+        /**
+         * Simpan file kecil, misalnya dari editor
+         * @description Butuh `session:control`.
+         *     Paling besar 2 MiB; untuk yang lebih besar pakai `/uploads`. Ditulis ke file sementara di folder yang
+         *     sama, lalu menggantikan file lama sekaligus.
+         *
+         *     Tanpa header, file yang sudah ada tidak ditimpa: `409 file_exists`. Dengan `If-Match` berisi `ETag` dari
+         *     saat membaca, file hanya diganti kalau belum berubah: `409 file_changed`. `If-Match: *` menimpa apa pun isinya.
+         *     Jawabannya membawa `ETag` file yang baru.
+         */
+        put: operations["writeFile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/mkdir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buat folder
+         * @description Butuh `session:control`.
+         */
+        post: operations["makeDirectory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pindahkan atau ganti nama
+         * @description Butuh `session:control`. `409 file_exists` kalau tujuan sudah ada.
+         */
+        post: operations["moveFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Salin file atau folder
+         * @description Butuh `session:control`. `409 file_exists` kalau tujuan sudah ada. Folder disalin beserta isinya.
+         */
+        post: operations["copyFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/chmod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ubah izin file
+         * @description Butuh `session:control`. Di PC Windows dijawab `409 unsupported`.
+         */
+        post: operations["chmodFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/files/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hapus file atau folder
+         * @description Butuh `session:control`. `409 directory_not_empty` kalau foldernya berisi dan `recursive` false. Tidak bisa dibatalkan, jadi minta konfirmasi user dulu.
+         */
+        post: operations["deleteFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mulai mengunggah file besar
+         * @description Butuh `session:control`.
+         *     Lalu kirim potongannya berurutan ke `/v1/uploads/{id}`, dan akhiri dengan `/complete`. Ukuran paling besar
+         *     10 GiB (`413 file_too_large`). Unggahan yang diam satu jam dibuang beserta file sementaranya.
+         *     `409 file_exists` langsung kalau tujuannya sudah ada dan `overwrite` false.
+         */
+        post: operations["startUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/uploads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Sampai mana unggahan ini
+         * @description Milik user yang memulainya. Dipakai untuk melanjutkan setelah koneksi putus.
+         */
+        get: operations["getUpload"];
+        /**
+         * Kirim satu potongan
+         * @description Paling besar `chunk_size`. `409 upload_offset` kalau `offset` bukan `received`; keadaan terbaru ada di `data`.
+         */
+        put: operations["uploadChunk"];
+        post?: never;
+        /**
+         * Batalkan
+         * @description File sementaranya dihapus.
+         */
+        delete: operations["cancelUpload"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/uploads/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Selesaikan
+         * @description Memindahkan file ke tempatnya. `409 upload_incomplete` kalau belum semua diterima, `409 file_exists` kalau tujuannya sudah ada dan `overwrite` false.
+         */
+        post: operations["completeUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{id}/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Rekaman terminal
+         * @description Butuh `session:read`. Format asciicast v2: baris pertama header, lalu satu baris `[detik, "o", output]`
+         *     atau `[detik, "r", "120x32"]` per kejadian. Bisa langsung diputar asciinema-player. Ketikan tidak direkam.
+         *     Sesi yang masih berjalan memberi rekaman sampai beberapa detik terakhir. `404 not_found` kalau tidak ada
+         *     rekaman, sudah lewat masa simpan, atau perekaman mati.
+         */
+        get: operations["getRecording"];
+        put?: never;
+        post?: never;
+        /**
+         * Hapus rekaman
+         * @description Butuh `settings:manage`. Sesi yang masih berjalan tetap direkam dari titik ini.
+         */
+        delete: operations["deleteRecording"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kunci dan perangkat untuk notifikasi
+         * @description Semua user yang login. `public_key` adalah `applicationServerKey` untuk `pushManager.subscribe`, atau kunci VAPID untuk UnifiedPush.
+         */
+        get: operations["getPush"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Daftarkan perangkat ini
+         * @description Isinya hasil `PushSubscription.toJSON()`. Mendaftarkan `endpoint` yang sama memperbaruinya. Berhenti
+         *     sendiri saat login perangkat itu berakhir.
+         */
+        post: operations["subscribePush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hentikan notifikasi di perangkat itu
+         * @description Hanya milik user itu sendiri.
+         */
+        delete: operations["unsubscribePush"];
+        options?: never;
+        head?: never;
+        /**
+         * Pilih jenis notifikasi
+         * @description Hanya milik user itu sendiri.
+         */
+        patch: operations["updatePush"];
+        trace?: never;
+    };
+    "/v1/push/subscriptions/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kirim notifikasi percobaan
+         * @description `502 push_failed` kalau layanan notifikasinya menolak.
+         */
+        post: operations["testPush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * WebSocket koneksi keluar dari Agent Windows
+         * @description Dipanggil Agent, bukan frontend. Lihat `docs/agent-windows.md`. `404 server_not_found` kalau servernya sudah dihapus.
+         */
+        get: operations["connectAgent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/audit": {
@@ -660,6 +1313,977 @@ export interface paths {
         get: operations["events"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Awal persetujuan koneksi MCP
+         * @description Dibuka aplikasi AI di browser user, bukan oleh frontend. Jentera memeriksa aplikasi, `redirect_uri`,
+         *     `resource`, dan PKCE, lalu membawa browser ke halaman web `/koneksi/izinkan?request=ID`.
+         *     Kalau aplikasi atau `redirect_uri` tidak bisa dipercaya, browser dibawa ke
+         *     `/koneksi/izinkan?error=KODE` dan tidak pernah dikirim balik ke aplikasi. Kodenya: `unknown_app`,
+         *     `bad_redirect`, `app_unreachable`, dan `bad_request`. Kesalahan lain dikirim ke `redirect_uri` sesuai OAuth.
+         *
+         *     **Alur di halaman web.**
+         *
+         *     1. Panggil `GET /v1/connection-requests/{id}`. Kalau dijawab 401, bawa user ke
+         *        `/masuk?return_to=/koneksi/izinkan?request=ID` (di-encode), lalu ulangi.
+         *     2. Tampilkan `app.name`, `app.host`, `callback_host`, dan peringatan kalau `callback_local` true,
+         *        karena aplikasi apa pun di komputer itu bisa mengaku sebagai aplikasi ini.
+         *     3. User memilih akses, lalu kirim ke `/approve` atau `/deny`.
+         *     4. Buka `data.redirect_url` dengan `location.assign`. Untuk Claude Code dan Codex alamatnya `http://localhost:PORT/...`.
+         */
+        get: operations["oauthAuthorize"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tukar kode atau refresh token
+         * @description Untuk aplikasi AI. Jawabannya mengikuti RFC 6749, bukan bentuk jawaban API Jentera. Tidak butuh `Origin`.
+         */
+        post: operations["oauthToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Daftarkan aplikasi AI (RFC 7591)
+         * @description Untuk aplikasi AI yang tidak memakai Client ID Metadata Document. Tidak memberi akses apa pun.
+         */
+        post: operations["oauthRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cabut token (RFC 7009)
+         * @description Untuk aplikasi AI. Koneksinya ikut terputus.
+         */
+        post: operations["oauthRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/oauth-authorization-server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metadata server OAuth (RFC 8414) */
+        get: operations["oauthMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/oauth-protected-resource": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metadata alamat MCP (RFC 9728) */
+        get: operations["resourceMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/oauth-protected-resource/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sama dengan /.well-known/oauth-protected-resource */
+        get: operations["resourceMetadataMCP"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Server MCP
+         * @description Streamable HTTP untuk ChatGPT, Claude, Claude Code, dan Codex. Butuh access token dari `/oauth/token`,
+         *     bukan cookie. Daftar tool ada di `docs/mcp.md`.
+         *
+         *     Yang ditampilkan di halaman Koneksi MCP cukup alamat ini, `PUBLIC_URL/mcp`, dan dua perintah siap salin:
+         *     `claude mcp add --transport http jentera PUBLIC_URL/mcp` dan `codex mcp add jentera --url PUBLIC_URL/mcp`.
+         */
+        post: operations["mcp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connection-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `request` dari alamat halaman */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Aplikasi yang meminta tersambung
+         * @description Butuh `mcp:manage`. Berlaku 15 menit: `404 not_found` kalau sudah lewat atau sudah dijawab.
+         *     User pertama yang membukanya menjadi pemiliknya, jadi user lain mendapat 404.
+         */
+        get: operations["getConnectionRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connection-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Izinkan aplikasi
+         * @description Butuh `mcp:manage`. Tanpa `connection_id`, koneksi baru dibuat. Dengan `connection_id` dari `existing`,
+         *     koneksi lama dipakai lagi: aksesnya diganti dengan `access`, token lamanya dicabut, dan chat serta sesinya tetap.
+         */
+        post: operations["approveConnectionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connection-requests/{id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tolak aplikasi
+         * @description Butuh login, tanpa permission khusus.
+         */
+        post: operations["denyConnectionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aplikasi AI yang tersambung
+         * @description Butuh `mcp:manage`. Hanya milik user itu sendiri; `admin` melihat milik semua user. Yang sudah diputus tidak ikut.
+         *     Urut dari yang terakhir dipakai. Perubahannya dikirim sebagai event `connection.updated` dan `connection.deleted`,
+         *     yang hanya berisi `id`; ambil ulang daftar ini saat menerimanya.
+         */
+        get: operations["listConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail koneksi
+         * @description Butuh `mcp:manage`.
+         */
+        get: operations["getConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Putuskan
+         * @description Butuh `mcp:manage`. Token langsung dicabut, input semua chat di koneksi itu diblokir, dan antrean tugasnya dijeda.
+         *     Program yang sudah berjalan di server tidak dihentikan; `data.active_sessions` menyebut jumlahnya.
+         */
+        delete: operations["deleteConnection"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah label, akses, atau profil yang dipakai chat
+         * @description Butuh `mcp:manage`. Field yang tidak dikirim tidak berubah. Akses langsung berlaku di permintaan berikutnya. Sesi yang sudah berjalan tidak dihentikan.
+         */
+        patch: operations["updateConnection"];
+        trace?: never;
+    };
+    "/v1/access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Permintaan akses dari AI
+         * @description Butuh `mcp:manage`. Permintaan dari koneksi milik user ini (`admin`: semua) yang masih menunggu.
+         *     AI memintanya lewat MCP, misalnya untuk server lain, folder lain, sesi milik koneksi lain, atau
+         *     kendali yang sedang dipegang user. Perubahannya dikirim sebagai event `access_request.updated` berisi `id`.
+         */
+        get: operations["listAccessRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/access-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Beri akses
+         * @description Butuh `mcp:manage`. Untuk `server` dan `folder`, akses koneksi ditambah. Untuk `session` dan `task_list`,
+         *     hanya objek itu yang dibuka. Untuk `handover`, kendali sesi pindah dari user ke chat itu.
+         *     `409 already_decided` kalau sudah dijawab.
+         */
+        post: operations["approveAccessRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/access-requests/{id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tolak permintaan akses
+         * @description Butuh `mcp:manage`. `409 already_decided` kalau sudah dijawab.
+         */
+        post: operations["denyAccessRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project dan chat-nya
+         * @description Butuh `session:read`. Project muncul sendiri saat chat mendaftar lewat MCP; tidak ada endpoint untuk membuatnya.
+         *     Chat tanpa project ada di item dengan `id: null` dan `name` kosong, paling akhir; tampilkan sebagai "Tanpa project".
+         *     Perubahannya dikirim sebagai event `project.updated` berisi `id`.
+         */
+        get: operations["listProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail project
+         * @description Butuh `session:read`. Sesinya diambil dari `/v1/sessions?project_id=ID`, dan tugasnya dari `/v1/task-lists?project_id=ID`.
+         */
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Betulkan nama project
+         * @description Butuh `session:control`. Nama dari user tidak ditimpa pendaftaran berikutnya. Nama tidak memengaruhi akses.
+         */
+        patch: operations["renameProject"];
+        trace?: never;
+    };
+    "/v1/chats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Betulkan label chat atau pindahkan project-nya
+         * @description Butuh `session:control`. `project_id` harus dari aplikasi yang sama, atau null untuk "Tanpa project".
+         */
+        patch: operations["updateChat"];
+        trace?: never;
+    };
+    "/v1/ai-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Langkah yang dikerjakan AI
+         * @description Butuh `session:read`. Command, prompt, input, dan file yang dikirim lewat MCP, urut dari yang terbaru.
+         *     `purpose` adalah pernyataan AI, bukan bukti. Kalau kosong, tampilkan "Tanpa deskripsi".
+         */
+        get: operations["listAIActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/task-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar tugas dari chat
+         * @description Butuh `session:read`. Urut dari yang terbaru, sudah berisi tugas-tugasnya. Daftar dibuat AI lewat MCP; user hanya
+         *     mengatur dan memeriksa. Perubahannya dikirim sebagai event `task_list.updated` dengan isi yang sama.
+         */
+        get: operations["listTaskLists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/task-lists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Satu daftar tugas
+         * @description Butuh `session:read`.
+         */
+        get: operations["getTaskList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Ubah urutan atau jumlah yang boleh paralel
+         * @description Butuh `session:control`. `order` berisi semua ID tugas di daftar itu, dan menentukan mana yang mulai lebih dulu
+         *     di antara yang sudah boleh mulai. Tugas yang harus ditunggu tetap ditunggu.
+         */
+        patch: operations["updateTaskList"];
+        trace?: never;
+    };
+    "/v1/task-lists/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Jeda
+         * @description Butuh `session:control`. Tugas yang sedang berjalan diselesaikan, dan yang antre tidak dimulai. `409 task_list_finished` kalau sudah selesai.
+         */
+        post: operations["pauseTaskList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/task-lists/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lanjutkan
+         * @description Butuh `session:control`. Dipakai juga setelah stop darurat dilepas, karena antrean tidak jalan lagi sendiri.
+         */
+        post: operations["resumeTaskList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/task-lists/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batalkan semua yang belum selesai
+         * @description Butuh `session:control`. Agent yang sedang berjalan ikut diakhiri. Perubahan file yang sudah dibuat tidak dibatalkan.
+         */
+        post: operations["cancelTaskList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail tugas
+         * @description Butuh `session:read`.
+         */
+        get: operations["getTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nyatakan hasil pemeriksaan
+         * @description Butuh `session:control`. Untuk tugas berstatus `review` atau `failed`. `passed: true` membuatnya `done`, lalu tugas yang
+         *     menunggunya berjalan. `passed: false` membuatnya `failed`. `409 not_reviewable` untuk status lain.
+         */
+        post: operations["reviewTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ulangi
+         * @description Butuh `session:control`. Untuk tugas `failed`, `cancelled`, atau `review`. Akun, model, dan effort boleh diganti;
+         *     yang tidak dikirim sama seperti sebelumnya. Dari user tidak dibatasi; AI paling banyak dua kali per tugas.
+         *     Kalau akunnya sama, agent melanjutkan percakapan sebelumnya. `409 not_retryable` untuk status lain,
+         *     dan kode yang sama seperti `POST /v1/ai/runs` kalau pilihannya tidak boleh dipakai.
+         */
+        post: operations["retryTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batalkan satu tugas
+         * @description Butuh `session:control`. Tugas yang menunggunya tetap menunggu. `409 task_finished` kalau sudah selesai.
+         */
+        post: operations["cancelTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Akun AI beserta status dan pemakaiannya
+         * @description Butuh `session:read`. Jentera tidak menyimpan kredensial akun; login disimpan CLI resmi di setiap server.
+         *     Perubahannya dikirim sebagai event `ai_account.updated` dengan isi yang sama, dan `ai_account.deleted` berisi `id`.
+         */
+        get: operations["listAIAccounts"];
+        put?: never;
+        /**
+         * Tambah akun
+         * @description `subscription` dan `team` butuh `session:control`, dan pembuatnya menjadi pemilik. `api_key` butuh `settings:manage`
+         *     dan bisa dipakai semua anggota. `409 name_taken` kalau label sudah dipakai untuk provider itu.
+         */
+        post: operations["createAIAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail akun
+         * @description Butuh `session:read`.
+         */
+        get: operations["getAIAccount"];
+        put?: never;
+        post?: never;
+        /**
+         * Hapus akun dari Jentera
+         * @description Pemilik akun, atau `settings:manage`. Login di server tidak ikut dihapus; keluarkan dulu lewat `/logout`.
+         *     `409 account_in_use` kalau masih ada sesi atau tugas yang memakainya.
+         */
+        delete: operations["deleteAIAccount"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah akun
+         * @description Pemilik akun, atau `settings:manage`. Field yang tidak dikirim tidak berubah. Mematikan model atau server hanya mencegah
+         *     sesi baru; sesi yang berjalan tidak dihentikan dan akunnya tidak diganti.
+         */
+        patch: operations["updateAIAccount"];
+        trace?: never;
+    };
+    "/v1/ai/accounts/{id}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Model yang tersedia untuk akun ini
+         * @description Butuh `session:read`. Diambil dari CLI di server yang sudah login, lalu disimpan satu jam. `fetched_at` null berarti
+         *     belum pernah berhasil diambil, dan untuk Claude Code yang ditampilkan adalah alias resminya.
+         */
+        get: operations["listAIModels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/accounts/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cek status login sekarang
+         * @description Butuh `session:read`. Semua server akun itu yang sedang tersambung diperiksa. Dipakai tombol Cek status.
+         */
+        post: operations["checkAIAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/accounts/{id}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mulai login lewat browser
+         * @description Pemilik akun, atau `settings:manage`. Jentera menjalankan CLI resmi di server itu dan menyampaikan link-nya.
+         *
+         *     1. Panggil endpoint ini saat user menekan tombol, bukan saat halaman dibuka, karena kodenya cepat kedaluwarsa.
+         *        Login yang masih berjalan untuk akun dan server yang sama dipakai lagi, kecuali `restart` true ("Minta link baru").
+         *     2. Panggil `GET /v1/ai/logins/{id}` setiap 2 detik sampai statusnya akhir. Tidak ada event untuk ini, karena isinya
+         *        hanya untuk user yang memulai.
+         *     3. `waiting_browser`: tampilkan `url` dengan tombol Buka dan Salin.
+         *        Codex: tampilkan juga `user_code`, yang diketik user di halaman ChatGPT.
+         *        Claude Code: setelah login, browser menampilkan kode. Tampilkan kolom untuk menempelkannya, lalu kirim ke `/code`.
+         *     4. `succeeded`: selesai, dan tugas yang menunggu lanjut sendiri. `failed`, `expired`, `cancelled`: tampilkan `error` dan
+         *        tombol Minta link baru.
+         *
+         *     Halaman web untuk link dari AI: `/akun-ai/login?account=ID&server=ID`.
+         *     Gagal: `409 server_not_connected`, `409 cli_missing`, `409 account_not_allowed` (server tidak ada di daftar akun).
+         */
+        post: operations["startAILogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/logins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Keadaan login
+         * @description Hanya user yang memulainya.
+         */
+        get: operations["getAILogin"];
+        put?: never;
+        post?: never;
+        /**
+         * Batalkan login
+         * @description Hanya user yang memulainya.
+         */
+        delete: operations["cancelAILogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/logins/{id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kirim kode dari browser (Claude Code)
+         * @description Hanya user yang memulainya. Kode diteruskan ke CLI dan tidak disimpan. `409 login_finished` kalau login sudah berakhir.
+         */
+        post: operations["sendAILoginCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/accounts/{id}/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keluarkan akun dari satu server
+         * @description Pemilik akun, atau `settings:manage`. Menghapus login, token, dan API key akun itu di server tersebut. `409 account_in_use` kalau masih ada sesi yang memakainya di sana.
+         */
+        post: operations["logoutAIAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/accounts/{id}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pasang atau ganti API key
+         * @description Butuh `settings:manage`, dan untuk akun milik orang lain ditolak. Key diteruskan ke setiap server lewat SSH, tidak disimpan
+         *     dan tidak dicatat, kecuali empat karakter terakhirnya. Selalu dijawab 200; lihat hasil per server.
+         *     `api_key` berlaku untuk semua jenis akun, tetapi satu akun hanya punya satu cara login per server.
+         */
+        put: operations["installAIKey"];
+        post?: never;
+        /**
+         * Hapus API key dari server
+         * @description Butuh `settings:manage`. Server yang terputus dijawab `ok` false dan key-nya belum terhapus. Kalau key bocor, cabut juga di konsol penyedia.
+         */
+        delete: operations["removeAIKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Akun AI di satu server
+         * @description Butuh `server:read`.
+         */
+        get: operations["getServerAI"];
+        /**
+         * Pilih akun yang boleh dipakai di server ini, dan urutan prioritasnya
+         * @description Butuh `settings:manage`, atau pemilik dari setiap akun yang diubah. Mematikan akun hanya mencegah sesi baru.
+         *     Urutan `account_ids` adalah prioritas di server ini. Akun pertama dari setiap provider menjadi pilihan awal saat user memulai
+         *     sesi. Leader mendapat urutan ini lewat MCP sebagai data, dan tetap memilih sendiri. Sesi yang berjalan tidak pernah berpindah akun.
+         */
+        put: operations["updateServerAI"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/servers/{id}/ai/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pasang atau perbarui Codex atau Claude Code
+         * @description Butuh `session:control` dan `server:write`. Tampilkan `install_command` dari `GET /v1/servers/{id}/ai` dulu dan minta persetujuan user.
+         *     Membuka sesi terminal yang menjalankan installer resmi sebagai user OS Jentera, tanpa sudo. Status CLI dicek lagi setelah sesinya berakhir.
+         */
+        post: operations["installAICLI"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sesi Codex dan Claude Code beserta pemakaiannya
+         * @description Butuh `session:read`. Urut dari yang terbaru.
+         */
+        get: operations["listAIRuns"];
+        put?: never;
+        /**
+         * Mulai Codex atau Claude Code sendiri
+         * @description Butuh `session:control`. Membuka sesi terminal yang langsung menjalankan CLI, dan pembuatnya memegang kendali.
+         *     Sesinya manual: tidak terlihat lewat MCP dan tidak ikut stop darurat.
+         *
+         *     Gagal, semuanya 409 kecuali disebut lain: `account_not_allowed` (akun tidak diizinkan di server ini atau milik orang lain),
+         *     `account_full` (batas sesi tercapai), `account_logged_out`, `model_not_allowed` (daftar yang boleh ada di `data.models`),
+         *     `cli_missing`, `server_not_connected`, `400 working_directory_missing`, `502 terminal_failed`.
+         */
+        post: operations["startAIRun"];
         delete?: never;
         options?: never;
         head?: never;
@@ -703,7 +2327,7 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 name: string;
-                /** @description Bisa kosong */
+                /** @description Bisa kosong. Kalau kosong, diisi otomatis dari CLI setelah login berhasil. Untuk `builtin` selalu mengikuti akun yang login. */
                 email: string;
                 /** @description Untuk admin sudah berisi semua permission, jadi cukup dicek satu per satu */
                 permissions: components["schemas"]["Permission"][];
@@ -713,8 +2337,10 @@ export interface components {
         Environment: "development" | "staging" | "production";
         ServerCreate: {
             name: string;
-            /** @description IP atau nama domain */
-            host: string;
+            platform?: components["schemas"]["Platform"];
+            /** @description IP atau nama domain. Wajib untuk `linux`. Untuk `windows`, `host`, `port`, dan `username` tidak diisi; Agent yang menghubungi Jentera. */
+            host?: string;
+            public_key?: components["schemas"]["PublicKey"];
             /** @default 22 */
             port?: number;
             /**
@@ -753,6 +2379,12 @@ export interface components {
             expires_at: string;
         };
         /**
+         * @description `linux` dihubungi Jentera lewat SSH. `windows` PC yang Agent-nya menghubungi Jentera.
+         * @default linux
+         * @enum {string}
+         */
+        Platform: "linux" | "windows";
+        /**
          * @description `pending` belum pernah terhubung, `connected` terhubung, `disconnected` sedang dicoba lagi,
          *     `host_key_changed` host key berbeda dan koneksi dihentikan, `disabled` dinonaktifkan user.
          * @enum {string}
@@ -762,7 +2394,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            platform: components["schemas"]["Platform"];
+            /** @description Untuk `windows`: nama PC, kosong sebelum tersambung pertama kali */
             host: string;
+            /** @description 0 untuk `windows` */
             port: number;
             username: string;
             environment: components["schemas"]["Environment"];
@@ -789,8 +2424,8 @@ export interface components {
                 used_at: string | null;
             } | null;
             agent_version: string | null;
-            /** @description Berbeda dari `agent_version` berarti ada pembaruan */
-            latest_agent_version: string;
+            /** @description Berbeda dari `agent_version` berarti ada pembaruan. null untuk `windows`. */
+            latest_agent_version: string | null;
             /**
              * @description `off` tidak dipasang, `active` lewat persetujuan, `held` ditahan karena keamanan file tidak lolos
              * @enum {string}
@@ -845,10 +2480,20 @@ export interface components {
             purpose: string;
             working_directory: string;
             /**
-             * @description Bertambah saat MCP tersedia
+             * @description `manual` dibuka user di Jentera, `ai` dibuka koneksi AI, `pc` dibuka di PC Windows-nya sendiri
              * @enum {string}
              */
-            origin: "manual";
+            origin: "manual" | "ai" | "pc";
+            /** @description Koneksi AI yang membuka sesi ini. null kecuali `origin` bernilai `ai`. */
+            connection: components["schemas"]["Ref"] | null;
+            /** @description Chat yang memegang sesi ini sekarang. null untuk sesi manual. */
+            chat: components["schemas"]["Ref"] | null;
+            /** @description Project dari `chat`. null berarti "Tanpa project" atau sesi manual. */
+            project: components["schemas"]["Ref"] | null;
+            /** @description Codex atau Claude Code yang berjalan di sesi ini. null untuk terminal biasa. */
+            agent: components["schemas"]["AIRun"] | null;
+            /** @description Sesi ini direkam. Rekamannya bisa sudah lewat masa simpan. */
+            recording: boolean;
             /**
              * @description `running` tersambung ke terminal. `disconnected` koneksi ke server putus, terminalnya mungkin
              *     masih hidup, dan Jentera menyambung lagi sendiri. `ended` sudah berakhir.
@@ -867,10 +2512,17 @@ export interface components {
             cols: number;
             rows: number;
             control: {
+                /**
+                 * @description `ai` berarti `holder` adalah chat, bukan user
+                 * @enum {string|null}
+                 */
+                kind: "user" | "ai" | null;
                 /** @description null berarti tidak ada yang memegang */
                 holder: components["schemas"]["Ref"] | null;
                 /** Format: date-time */
                 since: string | null;
+                /** @description Orang di depan PC Windows sedang memegang kendali, jadi `holder` null. `take` mengambilnya kembali */
+                local: boolean;
             };
             created_by: components["schemas"]["Ref"];
             /** Format: date-time */
@@ -951,9 +2603,15 @@ export interface components {
         SudoConfirmation: "off" | "basic" | "mfa";
         Settings: {
             sudo_confirmation: components["schemas"]["SudoConfirmation"];
+            recording_days: components["schemas"]["RecordingDays"];
         };
+        /**
+         * @description Berapa hari rekaman terminal disimpan. 0 mematikan perekaman dan menghapus semua rekaman.
+         * @default 7
+         */
+        RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.interrupt" | "session.terminate" | "session.end" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.interrupt" | "session.terminate" | "session.end" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "session.input" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.start" | "task.end" | "task.review" | "task.retry" | "agent.start" | "agent.end" | "agent.prompt" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -973,6 +2631,603 @@ export interface components {
             };
             ip: string;
             request_id: string;
+        };
+        /**
+         * @description `terminal` membuka terminal, mengetik, dan menjalankan command. `files` membaca, menulis, dan menghapus file.
+         *     `agent` menjalankan Codex dan Claude Code, termasuk tugas. `agent` butuh `terminal`.
+         * @enum {string}
+         */
+        ConnectionCapability: "terminal" | "files" | "agent";
+        ConnectionAccessInput: {
+            /** @description Semua server, termasuk yang ditambahkan nanti */
+            all_servers: boolean;
+            /** @description Diabaikan kalau `all_servers` true */
+            server_ids: string[];
+            /**
+             * @description Folder yang boleh dipakai, berlaku di semua server yang dipilih. Kosong berarti tidak dibatasi.
+             *     File dibatasi penuh. Command hanya dibatasi tempat mulainya, karena shell bisa membuka apa pun yang boleh dibuka user OS.
+             */
+            folders: string[];
+            capabilities: components["schemas"]["ConnectionCapability"][];
+            /**
+             * @description Semua akun AI yang boleh dipakai user ini
+             * @default true
+             */
+            all_accounts?: boolean;
+            /** @description Diabaikan kalau `all_accounts` true */
+            account_ids?: string[];
+        };
+        ConnectionAccess: {
+            all_servers: boolean;
+            servers: components["schemas"]["Ref"][];
+            folders: string[];
+            capabilities: components["schemas"]["ConnectionCapability"][];
+            all_accounts: boolean;
+            accounts: components["schemas"]["Ref"][];
+        };
+        /** @description Aplikasi AI. Nama berasal dari aplikasi itu sendiri dan bisa ditiru, jadi selalu tampilkan `host` bersamanya. */
+        App: {
+            /**
+             * @example ChatGPT
+             * @example Claude
+             * @example Claude Code
+             */
+            name: string;
+            /**
+             * @description Host asal aplikasi. Kosong kalau aplikasi hanya mendaftar sendiri tanpa alamat.
+             * @example chatgpt.com
+             */
+            host: string;
+        };
+        Connection: {
+            /** Format: uuid */
+            id: string;
+            app: components["schemas"]["App"];
+            label: string;
+            owner: components["schemas"]["Ref"];
+            /**
+             * @description `blocked` berarti pemiliknya tidak lagi punya `mcp:manage`. Aktif lagi setelah pemiliknya login dengan permission itu.
+             * @enum {string}
+             */
+            status: "active" | "blocked";
+            access: components["schemas"]["ConnectionAccess"];
+            chat_account: components["schemas"]["Ref"] | null;
+            /** @description Jumlah chat yang pernah mendaftar */
+            chats: number;
+            active_sessions: number;
+            /** Format: date-time */
+            last_used_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ConnectionRequest: {
+            id: string;
+            app: components["schemas"]["App"];
+            /** @description Ke mana browser kembali setelah dijawab */
+            callback_host: string;
+            /** @description Kembali ke `localhost`, jadi identitas aplikasinya tidak bisa dipastikan */
+            callback_local: boolean;
+            /** @description Koneksi milik user ini dari aplikasi yang sama. Tawarkan memperbarui atau membuat baru. */
+            existing: components["schemas"]["Connection"][];
+            /** Format: date-time */
+            expires_at: string;
+        };
+        AccessRequest: {
+            /** Format: uuid */
+            id: string;
+            connection: components["schemas"]["Ref"];
+            chat: components["schemas"]["Ref"] | null;
+            /** @enum {string} */
+            kind: "server" | "folder" | "session" | "task_list" | "handover";
+            server: components["schemas"]["Ref"] | null;
+            folder: string | null;
+            session: components["schemas"]["Ref"] | null;
+            task_list: components["schemas"]["Ref"] | null;
+            /** @description Pernyataan AI, bukan bukti */
+            reason: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "denied";
+            decided_by: components["schemas"]["Ref"] | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Chat: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            connection: components["schemas"]["Ref"];
+            app: components["schemas"]["App"];
+            project: components["schemas"]["Ref"] | null;
+            active_sessions: number;
+            /** Format: date-time */
+            last_active_at: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Project: {
+            /** Format: uuid */
+            id: string | null;
+            name: string;
+            /** @description Nama yang dikirim chat */
+            original_name: string;
+            /** @description null untuk "Tanpa project" */
+            app: components["schemas"]["App"] | null;
+            chats: components["schemas"]["Chat"][];
+            servers: components["schemas"]["Ref"][];
+            /** @description Folder kerja yang pernah dipakai sesi di project ini, terbaru dulu */
+            folders: {
+                server: components["schemas"]["Ref"];
+                path: string;
+                /** @description Branch git saat terakhir diketahui. null kalau tidak diketahui. */
+                branch: string | null;
+                chat: components["schemas"]["Ref"];
+                /** Format: date-time */
+                last_used_at: string;
+            }[];
+            active_sessions: number;
+            /** Format: date-time */
+            last_active_at: string | null;
+        };
+        AIAction: {
+            /** Format: uuid */
+            id: string;
+            connection: components["schemas"]["Ref"];
+            chat: components["schemas"]["Ref"] | null;
+            server: components["schemas"]["Ref"] | null;
+            session: components["schemas"]["Ref"] | null;
+            /**
+             * @description `check` adalah command pemeriksaan tugas
+             * @enum {string}
+             */
+            kind: "open_session" | "command" | "input" | "prompt" | "file_read" | "file_write" | "file_mkdir" | "file_move" | "file_delete" | "check";
+            /** @description Command, isi yang diketik, atau path. Dipotong di 4000 karakter; isi file tidak disimpan. */
+            content: string;
+            purpose: string;
+            /** @enum {string} */
+            status: "running" | "success" | "failed" | "timed_out" | "interrupted" | "unknown";
+            exit_code: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        /**
+         * @description | Status | Tampilan | Arti |
+         *     |---|---|---|
+         *     | `queued` | Antre | Belum mulai. Alasannya di `waiting_for` |
+         *     | `running` | Dikerjakan | Agent sedang bekerja |
+         *     | `waiting_input` | Menunggu kamu | Agent bertanya atau meminta izin. Buka terminalnya untuk menjawab |
+         *     | `waiting_login` | Menunggu login | Akun AI ter-logout. Buka login untuk `account` di `server`; tugas lanjut sendiri setelah berhasil |
+         *     | `checking` | Diperiksa | Agent selesai, dan command pemeriksaan sedang berjalan |
+         *     | `review` | Menunggu pemeriksaan | Agent selesai, dan tidak ada command pemeriksaan. AI atau user yang menyatakan hasilnya |
+         *     | `done` | Selesai | Pemeriksaan berhasil |
+         *     | `failed` | Gagal | Agent gagal, pemeriksaan gagal, atau hasilnya tidak pasti. Penjelasannya di `error` |
+         *     | `cancelled` | Dibatalkan | Dibatalkan AI atau user |
+         * @enum {string}
+         */
+        TaskStatus: "queued" | "running" | "waiting_input" | "waiting_login" | "checking" | "review" | "done" | "failed" | "cancelled";
+        Task: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            list_id: string;
+            title: string;
+            /** @description Kosong kalau AI memakai file instruksi, yang path-nya ada di `instructions_file` */
+            instructions: string;
+            instructions_file?: string | null;
+            /** @description Kapan tugas dianggap selesai */
+            criteria: string;
+            /** @description Dijalankan Jentera setelah agent selesai */
+            check_command: string | null;
+            server: components["schemas"]["Ref"];
+            working_directory: string;
+            branch: string | null;
+            provider: components["schemas"]["AIProvider"];
+            account: components["schemas"]["Ref"];
+            /** @description Kenapa AI memilih akun ini. Kosong kalau tidak disebutkan. */
+            account_reason: string;
+            /** @description Dipakai hanya kalau `account` penuh saat tugas akan mulai */
+            backup_account: components["schemas"]["Ref"] | null;
+            /** @description Yang diminta */
+            model: string;
+            /** @description Yang benar-benar dipakai menurut CLI */
+            model_used: string | null;
+            model_reason: string;
+            effort: string | null;
+            /** @description Tugas di daftar yang sama yang harus `done` dulu */
+            depends_on: string[];
+            status: components["schemas"]["TaskStatus"];
+            /**
+             * @description Hanya untuk `queued`: `tasks` menunggu tugas lain, `account` akun penuh, `parallel` batas paralel tercapai,
+             *     `server` server terputus, `paused` daftar dijeda, `stopped` AI sedang dihentikan, `access` akses koneksi berubah.
+             * @enum {string|null}
+             */
+            waiting_for: "tasks" | "account" | "parallel" | "server" | "paused" | "stopped" | "access" | null;
+            /** @description 0 sebelum mulai, 1 untuk percobaan pertama */
+            attempt: number;
+            /** @description Terminal percobaan terakhir */
+            session: components["schemas"]["Ref"] | null;
+            /** @description Hasil. Pesan terakhir agent, atau ringkasan dari AI yang memeriksanya. */
+            summary: string;
+            /** @description Misalnya link pull request */
+            links: string[];
+            /** @description Kalimat untuk ditampilkan */
+            error: string | null;
+            /** @description Hasil command pemeriksaan terakhir */
+            check: {
+                /** @description null kalau tidak pasti */
+                exit_code: number | null;
+                /** @description Bagian akhir output */
+                output: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            /** @description Jumlah dari semua percobaan. null berarti tidak tersedia. */
+            usage: components["schemas"]["AIUsage"] | null;
+            position: number;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TaskList: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /**
+             * @description `done` berarti semua tugas selesai atau dibatalkan. Tugas gagal membuat daftar tetap `active`.
+             * @enum {string}
+             */
+            status: "active" | "paused" | "done" | "cancelled";
+            max_parallel: number;
+            connection: components["schemas"]["Ref"];
+            chat: components["schemas"]["Ref"];
+            project: components["schemas"]["Ref"] | null;
+            tasks: components["schemas"]["Task"][];
+            usage: components["schemas"]["AIUsage"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        /**
+         * @description `codex` Codex CLI, `claude` Claude Code
+         * @enum {string}
+         */
+        AIProvider: "codex" | "claude";
+        /**
+         * @description `subscription` langganan pribadi, `team` akun dari paket tim, `api_key` API key perusahaan. `builtin` login Codex atau
+         *     Claude Code yang sudah ada di mesin itu ("Bawaan"). Jentera membuatnya sendiri saat menemukannya, tidak bisa dibuat lewat API,
+         *     hanya bisa dipakai di `machine`, dan hanya oleh pemiliknya. Login dan pengaturannya tidak pernah diubah Jentera, jadi login,
+         *     logout, API key, dan hapus dijawab `409 builtin_account`. Mematikannya lewat `PUT /v1/servers/{id}/ai`.
+         * @default subscription
+         * @enum {string}
+         */
+        AIAccountKind: "subscription" | "team" | "api_key" | "builtin";
+        /**
+         * @description Menurut CLI di server itu. `logged_in` siap dipakai, `logged_out` belum pernah login di sana, `expired` pernah login tetapi
+         *     loginnya sudah habis atau dicabut, `cli_missing` CLI-nya belum terpasang. `disconnected` berarti server terputus, dan status
+         *     terakhirnya tidak bisa dipastikan. `unknown` belum pernah dicek. `other_account` berarti CLI-nya login dengan email lain dari `email` akun ini. Sesi baru ditolak dengan
+         *     `409 other_account`, juga untuk AI, sampai user memilih "Login ulang" (`/login` dengan `restart`) atau "Pakai akun ini"
+         *     (`PATCH` akun dengan `email` dari server itu). Sesi yang berjalan tidak dihentikan.
+         * @enum {string}
+         */
+        AILoginStatus: "logged_in" | "other_account" | "logged_out" | "expired" | "cli_missing" | "disconnected" | "unknown";
+        AIAccountServer: {
+            server: components["schemas"]["Ref"];
+            status: components["schemas"]["AILoginStatus"];
+            /** @description Email yang login menurut CLI resmi. null berarti CLI tidak menyebutnya, jadi kecocokannya tidak bisa dicek. */
+            email: string | null;
+            /**
+             * @description `token` token langganan Claude yang dipasang user lewat SSH
+             * @enum {string|null}
+             */
+            method: "browser" | "token" | "api_key" | null;
+            /**
+             * Format: date-time
+             * @description Perkiraan paling lambat. null berarti tidak tersedia. Peringatkan kalau kurang dari 7 hari.
+             */
+            expires_at: string | null;
+            key_last4: string | null;
+            installed_by: components["schemas"]["Ref"] | null;
+            /** Format: date-time */
+            installed_at: string | null;
+            /** Format: date-time */
+            checked_at: string | null;
+            /** @description Hanya untuk Claude Code: perintah siap salin untuk memasang token langganan dari SSH milik user. Tokennya diketik di sana dan tidak lewat Jentera. */
+            token_command: string | null;
+        };
+        AIModel: {
+            /** @example sonnet */
+            id: string;
+            name: string;
+            description: string;
+            /** @description Kosong berarti model ini tidak punya pilihan effort atau tidak diketahui */
+            efforts: string[];
+        };
+        AILimit: {
+            used_percent: number;
+            /** Format: date-time */
+            resets_at: string | null;
+        };
+        /** @description Perkiraan dari CLI. null di setiap angka berarti tidak tersedia, bukan nol. */
+        AIUsage: {
+            input_tokens: number | null;
+            output_tokens: number | null;
+            cached_tokens: number | null;
+            total_tokens: number | null;
+            cost_usd: number | null;
+            /** Format: date-time */
+            measured_at: string;
+        };
+        AIAccount: {
+            /** Format: uuid */
+            id: string;
+            provider: components["schemas"]["AIProvider"];
+            label: string;
+            /** @description Bisa kosong */
+            email: string;
+            kind: components["schemas"]["AIAccountKind"];
+            /** @description Mesin tempat login `builtin` ditemukan. null untuk jenis lain. */
+            machine: components["schemas"]["Ref"] | null;
+            /** @description Paket menurut CLI, misalnya `max` atau `plus`. null kalau CLI tidak menyebutnya. */
+            plan: string | null;
+            /** @description null untuk `api_key`, yang dipakai bersama, dan untuk `builtin` di server yang pendaftarnya tidak diketahui */
+            owner: components["schemas"]["Ref"] | null;
+            /** @description User ini boleh mengubah, login, dan menghapusnya. Tidak ada di event. */
+            can_manage: boolean;
+            /** @description User ini boleh memulai sesi dengannya. Tidak ada di event. */
+            can_use: boolean;
+            max_sessions: number;
+            /** @description Model yang boleh dipakai */
+            models: {
+                id: string;
+                efforts: string[];
+            }[];
+            default_model: string | null;
+            /** @description Server tempat akun ini dipasang, urut nama, dengan statusnya masing-masing. Hanya server yang boleh dilihat user ini. */
+            servers: components["schemas"]["AIAccountServer"][];
+            /** @description Sesi yang sedang memakai akun ini */
+            active: components["schemas"]["AIRun"][];
+            /** @description Tugas yang menunggu akun ini */
+            queued: number;
+            /** @description Koneksi yang chat-nya memakai akun ini menurut user */
+            chat_connections: components["schemas"]["Ref"][];
+            /** @description Sisa limit dari penyedia. null berarti tidak tersedia, misalnya untuk API key. */
+            limits: {
+                five_hour: components["schemas"]["AILimit"] | null;
+                seven_day: components["schemas"]["AILimit"] | null;
+                /** Format: date-time */
+                measured_at: string;
+            } | null;
+            /** @description Pemakaian lewat Jentera dalam 24 jam terakhir. null berarti tidak tersedia. */
+            today: components["schemas"]["AIUsage"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AIRun: {
+            /** Format: uuid */
+            id: string;
+            session: components["schemas"]["Ref"];
+            server: components["schemas"]["Ref"];
+            provider: components["schemas"]["AIProvider"];
+            account: components["schemas"]["Ref"];
+            /** @description Yang diminta */
+            model: string;
+            /** @description Yang benar-benar dipakai menurut CLI. null berarti belum diketahui. */
+            model_used: string | null;
+            effort: string | null;
+            /**
+             * @description `starting` baru dimulai, `working` sedang bekerja, `waiting_input` bertanya atau meminta izin, `idle` gilirannya
+             *     selesai, `logged_out` akun ter-logout, `limited` kena limit, `finished` program berakhir, `failed` program gagal,
+             *     `unknown` tidak bisa dipastikan.
+             * @enum {string}
+             */
+            state: "starting" | "working" | "waiting_input" | "idle" | "logged_out" | "limited" | "finished" | "failed" | "unknown";
+            chat: components["schemas"]["Ref"] | null;
+            task: components["schemas"]["Ref"] | null;
+            started_by: components["schemas"]["Ref"];
+            usage: components["schemas"]["AIUsage"] | null;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        AILogin: {
+            /** Format: uuid */
+            id: string;
+            account: components["schemas"]["Ref"];
+            server: components["schemas"]["Ref"];
+            provider: components["schemas"]["AIProvider"];
+            /** @enum {string} */
+            status: "starting" | "waiting_browser" | "checking" | "succeeded" | "failed" | "expired" | "cancelled";
+            /** @description Link dari CLI resmi */
+            url: string | null;
+            /** @description Codex: kode yang diketik di halaman ChatGPT */
+            user_code: string | null;
+            /** @description Claude Code: tampilkan kolom untuk menempelkan kode dari browser */
+            needs_code: boolean;
+            /** @description Kalimat untuk ditampilkan */
+            error: string | null;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ServerAI: {
+            clis: {
+                provider: components["schemas"]["AIProvider"];
+                /** @description null kalau server belum pernah tersambung */
+                installed: boolean | null;
+                version: string | null;
+                /** @description Versinya di bawah `min_version`. Tampilkan tombol Perbarui, yang memanggil endpoint yang sama dengan Pasang. Tidak menghalangi pemakaian. */
+                outdated: boolean;
+                /** @description Versi terlama yang sudah diuji dengan Jentera */
+                min_version: string;
+                /** @description Installer resmi yang akan dijalankan, juga untuk memperbarui. Tampilkan sebelum memasang. */
+                install_command: string;
+            }[];
+            /**
+             * @description Semua akun yang bisa dipakai di server ini, dengan `enabled`. Yang aktif lebih dulu, sesuai urutan prioritas server ini.
+             *     Tidak ada urutan prioritas global.
+             */
+            accounts: {
+                /** Format: uuid */
+                id: string;
+                provider: components["schemas"]["AIProvider"];
+                label: string;
+                kind: components["schemas"]["AIAccountKind"];
+                enabled: boolean;
+                can_manage: boolean;
+                status: components["schemas"]["AILoginStatus"];
+            }[];
+            /**
+             * Format: uuid
+             * @description Akun Codex pertama dalam urutan prioritas
+             */
+            default_codex_id: string | null;
+            /**
+             * Format: uuid
+             * @description Akun Claude Code pertama dalam urutan prioritas
+             */
+            default_claude_id: string | null;
+        };
+        Info: {
+            /** @description `JENTERA_NAME` */
+            name: string;
+            /**
+             * @description Sama dengan `info.version` di dokumen ini
+             * @example 0.2.0
+             */
+            api_version: string;
+            /** @description Halaman unduhan aplikasi Windows dan Android (`APPS_URL`). Kosong kalau pengelola belum mengisinya */
+            apps_url: string;
+        };
+        AppToken: {
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        Login: {
+            /** Format: uuid */
+            id: string;
+            /** @description Nama perangkat dari aplikasi, atau `Browser` */
+            name: string;
+            app: boolean;
+            current: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        Emergency: {
+            stopped: boolean;
+            /** @description Yang terakhir menghentikan atau mengizinkan lagi. null kalau belum pernah. */
+            by: components["schemas"]["Ref"] | null;
+            /** Format: date-time */
+            at: string | null;
+            note: string;
+            /** @description Sesi AI yang berjalan saat dihentikan. Kosong kalau `stopped` false. */
+            sessions: {
+                session: components["schemas"]["Ref"];
+                server: components["schemas"]["Ref"];
+                /**
+                 * @description `ended` terbukti berhenti. `interrupted` Ctrl+C terkirim, tetapi belum terbukti berhenti;
+                 *     tawarkan mengakhiri sesinya. `unreachable` servernya terputus dan Ctrl+C belum terkirim.
+                 * @enum {string}
+                 */
+                state: "ended" | "interrupted" | "unreachable";
+            }[];
+        };
+        File: {
+            name: string;
+            path: string;
+            /** @enum {string} */
+            type: "file" | "directory" | "symlink" | "other";
+            size: number;
+            /** @example 0644 */
+            mode: string;
+            /** Format: date-time */
+            modified_at: string;
+            /** @description Tujuan symlink */
+            target: string | null;
+            /**
+             * @description Jenis tujuan symlink. null kalau bukan symlink atau tujuannya tidak ada.
+             * @enum {string|null}
+             */
+            target_type: "file" | "directory" | "other" | null;
+        };
+        FileList: {
+            /** @description Path lengkap yang sebenarnya, symlink sudah diurai */
+            path: string;
+            entries: components["schemas"]["File"][];
+            truncated: boolean;
+        };
+        Upload: {
+            /** Format: uuid */
+            id: string;
+            path: string;
+            size: number;
+            /** @description Offset potongan berikutnya */
+            received: number;
+            /** @example 2097152 */
+            chunk_size: number;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /**
+         * @description `approval` permintaan sudo menunggu, hanya sampai ke pemilik `sudo:approve`. `agent_waiting` AI
+         *     menunggu jawaban, `agent_done` selesai, `agent_failed` gagal. `ai_login` akun AI hampir atau
+         *     sudah ter-logout.
+         * @enum {string}
+         */
+        PushKind: "approval" | "agent_waiting" | "agent_done" | "agent_failed" | "ai_login";
+        Push: {
+            public_key: string;
+            /** @description Milik user ini */
+            subscriptions: components["schemas"]["PushSubscription"][];
+        };
+        PushSubscribe: {
+            /** Format: uri */
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+            /** @description Nama perangkat */
+            name: string;
+            kinds: components["schemas"]["PushKind"][];
+        };
+        PushSubscription: {
+            /** Format: uuid */
+            id: string;
+            endpoint: string;
+            name: string;
+            kinds: components["schemas"]["PushKind"][];
+            /** @description Didaftarkan oleh login ini */
+            current: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description Public key Ed25519 PC dalam format OpenSSH. Private key-nya tidak pernah meninggalkan PC
+         * @example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...
+         */
+        PublicKey: string;
+        /** @description Yang disimpan Agent di PC. Tidak ada rahasia di dalamnya. */
+        AgentAccess: {
+            /** Format: uuid */
+            jentera_id: string;
+            jentera_name: string;
+            /** Format: uuid */
+            server_id: string;
+            /**
+             * @description Public key Jentera dalam format OpenSSH. Agent hanya menerima login dengan key ini
+             * @example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...
+             */
+            login_key: string;
         };
     };
     responses: {
@@ -1055,6 +3310,133 @@ export interface components {
                 "application/json": {
                     message: string;
                     data: components["schemas"]["Settings"];
+                };
+            };
+        };
+        /** @description Buka alamat ini di browser */
+        Redirect: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: {
+                        redirect_url: string;
+                    };
+                };
+            };
+        };
+        /** @description Koneksi */
+        Connection: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["Connection"];
+                };
+            };
+        };
+        /** @description Permintaan akses */
+        AccessRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["AccessRequest"];
+                };
+            };
+        };
+        /** @description Project */
+        Project: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["Project"];
+                };
+            };
+        };
+        /** @description Daftar tugas */
+        TaskList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["TaskList"];
+                };
+            };
+        };
+        /** @description Tugas */
+        Task: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["Task"];
+                };
+            };
+        };
+        /** @description Akun AI */
+        AIAccount: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["AIAccount"];
+                };
+            };
+        };
+        /** @description Login yang sedang berjalan */
+        AILogin: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["AILogin"];
+                };
+            };
+        };
+        /** @description Akun AI di satu server */
+        ServerAI: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["ServerAI"];
+                };
+            };
+        };
+        /** @description Hasil per server */
+        AIKeyResult: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: {
+                        server: components["schemas"]["Ref"];
+                        ok: boolean;
+                        /** @description Kalimat untuk ditampilkan */
+                        error: string | null;
+                    }[];
                 };
             };
         };
@@ -1292,7 +3674,10 @@ export interface operations {
                         message: string;
                         data: {
                             server: components["schemas"]["Server"];
-                            enrollment: components["schemas"]["EnrollmentCommand"];
+                            /** @description null untuk `windows` */
+                            enrollment: components["schemas"]["EnrollmentCommand"] | null;
+                            /** @description Untuk aplikasi di PC yang didaftarkan. null untuk `linux` */
+                            agent: components["schemas"]["AgentAccess"] | null;
                         };
                     };
                 };
@@ -1349,6 +3734,40 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["Server"];
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    replaceAgentKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    public_key: components["schemas"]["PublicKey"];
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["AgentAccess"];
+                    };
+                };
+            };
             400: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
@@ -1458,6 +3877,10 @@ export interface operations {
                 server_id?: string;
                 /** @description true hanya sesi yang belum berakhir, false hanya yang sudah */
                 active?: boolean;
+                project_id?: string;
+                chat_id?: string;
+                connection_id?: string;
+                origin?: "manual" | "ai" | "pc";
             };
             header?: never;
             path?: never;
@@ -1750,7 +4173,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    sudo_confirmation: components["schemas"]["SudoConfirmation"];
+                    sudo_confirmation?: components["schemas"]["SudoConfirmation"];
+                    recording_days?: components["schemas"]["RecordingDays"];
                     return_to?: string;
                 };
             };
@@ -1759,6 +4183,902 @@ export interface operations {
             200: components["responses"]["Settings"];
             400: components["responses"]["Error"];
             403: components["responses"]["ConfirmationRequired"];
+        };
+    };
+    info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Info"];
+                    };
+                };
+            };
+        };
+    };
+    appLogin: {
+        parameters: {
+            query: {
+                /** @description `jentera://auth`, atau `http://127.0.0.1:PORT/auth` dengan port bebas */
+                redirect_uri: string;
+                /** @description BASE64URL(SHA256(code_verifier)), 43 karakter */
+                code_challenge: string;
+                /** @description Nilai acak dari aplikasi, 16 sampai 200 karakter */
+                state: string;
+                /** @description Nama perangkat, paling panjang 100 karakter */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ke halaman login penyedia */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    appToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    code_verifier: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["AppToken"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    appConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    confirmation_code: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Message"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listLogins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Login"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getEmergency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Emergency"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    stopAI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Emergency"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    resumeAI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Emergency"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listFiles: {
+        parameters: {
+            query?: {
+                /** @description Path lengkap. Kosong berarti home. */
+                path?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["FileList"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    statFile: {
+        parameters: {
+            query: {
+                /** @description Path lengkap */
+                path: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["File"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    searchFiles: {
+        parameters: {
+            query: {
+                /** @description Path lengkap */
+                path: string;
+                /** @description Bagian dari nama, huruf besar dan kecil dianggap sama */
+                q: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["FileList"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    readFile: {
+        parameters: {
+            query: {
+                /** @description Path lengkap */
+                path: string;
+                /** @description Kirim sebagai lampiran */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Isi file */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Sebagian isi file */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            416: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    writeFile: {
+        parameters: {
+            query: {
+                /** @description Path lengkap */
+                path: string;
+                /** @description Untuk apa file ini, opsional */
+                purpose?: string;
+            };
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["File"];
+                    };
+                };
+            };
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    makeDirectory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    path: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["File"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    moveFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    from: string;
+                    to: string;
+                    /** @default false */
+                    overwrite?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["File"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    copyFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    from: string;
+                    to: string;
+                    /** @default false */
+                    overwrite?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["File"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    chmodFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    path: string;
+                    /** @example 0644 */
+                    mode: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["File"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    deleteFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    path: string;
+                    /** @default false */
+                    recursive?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    startUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    path: string;
+                    size: number;
+                    /** @default false */
+                    overwrite?: boolean;
+                    purpose?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Upload"];
+                    };
+                };
+            };
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    getUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Upload"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    uploadChunk: {
+        parameters: {
+            query: {
+                offset: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Upload"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    cancelUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+        };
+    };
+    completeUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["File"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    getRecording: {
+        parameters: {
+            query?: {
+                /** @description Kirim sebagai lampiran */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rekaman */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-asciicast": string;
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Push"];
+                    };
+                };
+            };
+        };
+    };
+    subscribePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscribe"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["PushSubscription"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+        };
+    };
+    unsubscribePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updatePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    kinds: components["schemas"]["PushKind"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["PushSubscription"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    testPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    connectAgent: {
+        parameters: {
+            query: {
+                server_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Beralih ke WebSocket */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Error"];
+            429: components["responses"]["Error"];
         };
     };
     listAudit: {
@@ -1813,6 +5133,1216 @@ export interface operations {
                 content?: never;
             };
             426: components["responses"]["Error"];
+        };
+    };
+    oauthAuthorize: {
+        parameters: {
+            query: {
+                response_type: "code";
+                client_id: string;
+                redirect_uri: string;
+                code_challenge: string;
+                code_challenge_method: "S256";
+                /** @description `PUBLIC_URL/mcp` */
+                resource: string;
+                state?: string;
+                scope?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ke halaman persetujuan, atau ke `redirect_uri` dengan `error` */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["Error"];
+        };
+    };
+    oauthToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    [key: string]: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description `{error, error_description}` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    oauthRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Aplikasi terdaftar */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description `{error, error_description}` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            429: components["responses"]["Error"];
+        };
+    };
+    oauthRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    [key: string]: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Selalu berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    oauthMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    resourceMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    resourceMetadataMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    mcp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Jawaban JSON-RPC */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Token tidak ada atau tidak berlaku. `WWW-Authenticate` menunjuk metadata. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getConnectionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `request` dari alamat halaman */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Permintaan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ConnectionRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    approveConnectionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    connection_id?: string | null;
+                    /** @description Kosong berarti nama aplikasi */
+                    label?: string;
+                    access: components["schemas"]["ConnectionAccessInput"];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Redirect"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    denyConnectionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Redirect"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar koneksi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Connection"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    getConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Connection"];
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sudah diputus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            active_sessions: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    updateConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label?: string;
+                    access?: components["schemas"]["ConnectionAccessInput"];
+                    /**
+                     * Format: uuid
+                     * @description Akun AI yang dipakai chat di aplikasi ini. Hanya penanda, supaya akun itu terlihat sedang dipakai.
+                     */
+                    chat_account_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Connection"];
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listAccessRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar permintaan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["AccessRequest"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    approveAccessRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AccessRequest"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    denyAccessRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AccessRequest"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar project */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Project"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Project"];
+            404: components["responses"]["Error"];
+        };
+    };
+    renameProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Project"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label?: string;
+                    /** Format: uuid */
+                    project_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Chat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Chat"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listAIActions: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+                session_id?: string;
+                chat_id?: string;
+                server_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar langkah */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["AIAction"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    listTaskLists: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+                /** @description true hanya yang belum selesai atau dibatalkan */
+                active?: boolean;
+                project_id?: string;
+                chat_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["TaskList"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    getTaskList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TaskList"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateTaskList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    order?: string[];
+                    max_parallel?: number;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["TaskList"];
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    pauseTaskList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TaskList"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    resumeTaskList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TaskList"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    cancelTaskList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TaskList"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Task"];
+            404: components["responses"]["Error"];
+        };
+    };
+    reviewTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    passed: boolean;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Task"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    retryTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    account_id?: string;
+                    model?: string;
+                    effort?: string | null;
+                    /** @description Petunjuk tambahan untuk agent */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Task"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    cancelTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Task"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listAIAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar akun */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["AIAccount"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    createAIAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider: components["schemas"]["AIProvider"];
+                    label: string;
+                    /** @description Hanya penanda */
+                    email?: string;
+                    kind?: components["schemas"]["AIAccountKind"];
+                    /** @default 1 */
+                    max_sessions?: number;
+                    server_ids?: string[];
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["AIAccount"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    getAIAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AIAccount"];
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteAIAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    updateAIAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label?: string;
+                    email?: string;
+                    max_sessions?: number;
+                    /** @description Server yang boleh memakai akun ini. Mengganti daftar lama. */
+                    server_ids?: string[];
+                    /** @description Model yang boleh dipakai. Mengganti daftar lama. Boleh berisi ID yang tidak ada di `/models`. */
+                    models?: {
+                        id: string;
+                        /** @description Kosong berarti semua effort model itu */
+                        efforts?: string[];
+                    }[];
+                    /** @description Harus ada di `models` */
+                    default_model?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AIAccount"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listAIModels: {
+        parameters: {
+            query?: {
+                /** @description Ambil ulang sekarang */
+                refresh?: boolean;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar model */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            models: components["schemas"]["AIModel"][];
+                            /** Format: date-time */
+                            fetched_at: string | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    checkAIAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AIAccount"];
+            404: components["responses"]["Error"];
+        };
+    };
+    startAILogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    server_id: string;
+                    /** @default false */
+                    restart?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AILogin"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    getAILogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AILogin"];
+            404: components["responses"]["Error"];
+        };
+    };
+    cancelAILogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+        };
+    };
+    sendAILoginCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AILogin"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    logoutAIAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    server_id: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AIAccount"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    installAIKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    key: string;
+                    server_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AIKeyResult"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    removeAIKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    server_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AIKeyResult"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getServerAI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ServerAI"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateServerAI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Akun yang boleh dipakai, dari prioritas tertinggi */
+                    account_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["ServerAI"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    installAICLI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider: components["schemas"]["AIProvider"];
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["Session"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listAIRuns: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+                account_id?: string;
+                server_id?: string;
+                active?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["AIRun"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    startAIRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    server_id: string;
+                    /** Format: uuid */
+                    account_id: string;
+                    /** @description Kosong berarti `default_model` akun itu */
+                    model?: string | null;
+                    effort?: string | null;
+                    /** @description Kosong berarti nama CLI dan akunnya */
+                    name?: string;
+                    working_directory: string;
+                    prompt?: string;
+                    /** @default 80 */
+                    cols?: number;
+                    /** @default 24 */
+                    rows?: number;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["Session"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
         };
     };
 }

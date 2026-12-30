@@ -11,12 +11,13 @@
 		label: string;
 		icon: IconName;
 		danger?: boolean;
+		disabled?: boolean;
 		/** The dialog closes when this succeeds and shows the error when it does not. */
 		onconfirm: () => Promise<void>;
 		onclose: () => void;
 		children: Snippet;
 	};
-	let { title, label, icon, danger = false, onconfirm, onclose, children }: Props = $props();
+	let { title, label, icon, danger = false, disabled = false, onconfirm, onclose, children }: Props = $props();
 	const action = new Action();
 
 	async function confirm() {
@@ -29,6 +30,6 @@
 	{#if action.error}<Alert tone="danger" title={action.error} />{/if}
 	{#snippet actions()}
 		<Button kind="ghost" icon="close" onclick={onclose}>Batal</Button>
-		<Button kind={danger ? 'danger' : 'primary'} {icon} busy={action.busy} onclick={confirm}>{label}</Button>
+		<Button kind={danger ? 'danger' : 'primary'} {icon} {disabled} busy={action.busy} onclick={confirm}>{label}</Button>
 	{/snippet}
 </Dialog>

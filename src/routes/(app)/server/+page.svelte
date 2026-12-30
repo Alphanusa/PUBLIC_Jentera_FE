@@ -5,6 +5,7 @@
 	import { openTerminal } from '#lib/session/open.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import PageHead from '#lib/ui/PageHead.svelte';
 	import Status from '#lib/ui/Status.svelte';
 	import { user } from '#lib/user.svelte.ts';
@@ -51,17 +52,18 @@
 						<tr>
 							<td>
 								<a class="name" href="/server/{server.id}">{server.name}</a>
+								{#if server.platform === 'windows'}<span class="kind"><Icon name="computer" size={16} />Komputer</span>{/if}
 								{#if server.description}
 									<span class="description">{server.description}</span>
 								{:else}
-									<span class="mono address">{server.username}@{server.host}:{server.port}</span>
+									<span class="mono address">{server.platform === 'windows' ? server.host : `${server.username}@${server.host}:${server.port}`}</span>
 								{/if}
 							</td>
 							<td class="muted">{environments[server.environment]}</td>
 							<td class="mono">{server.active_sessions}</td>
 							<td>
 								{#if !server.agent_version}<span class="muted">Belum ada</span>
-								{:else if server.agent_version !== server.latest_agent_version}
+								{:else if server.latest_agent_version && server.agent_version !== server.latest_agent_version}
 									<span class="update">{server.agent_version}, ada {server.latest_agent_version}</span>
 								{:else}<span class="muted">{server.agent_version}</span>{/if}
 							</td>
@@ -78,7 +80,7 @@
 											void opening.run(() => openTerminal({ server_id: server.id }));
 										}}>Buka terminal</Button
 									>
-								{:else if user.can('server:write') && server.status === 'pending'}
+								{:else if user.can('server:write') && server.status === 'pending' && server.platform === 'linux'}
 									<Button icon="link" href="/server/{server.id}">Lanjutkan</Button>
 								{/if}
 							</td>
@@ -109,6 +111,7 @@
 		font-size: 12px;
 		color: var(--text-secondary);
 	}
+	.kind { display: flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--info); }
 	.update { color: var(--warning); }
 	.action { text-align: right; }
 	.sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }

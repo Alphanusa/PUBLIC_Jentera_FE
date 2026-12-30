@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type ApprovalRule } from '#lib/api/client.ts';
 	import { sessionLabel } from '#lib/approval/approve.ts';
@@ -7,6 +8,7 @@
 	import Outcome from '#lib/approval/Outcome.svelte';
 	import Warnings from '#lib/approval/Warnings.svelte';
 	import { now } from '#lib/clock.svelte.ts';
+	import AccessRequests from '#lib/mcp/AccessRequests.svelte';
 	import { isPending, live } from '#lib/live.svelte.ts';
 	import { countdown } from '#lib/text.ts';
 	import ActionDialog from '#lib/ui/ActionDialog.svelte';
@@ -20,8 +22,9 @@
 	// Answered requests stay in their place until the page is opened again. Removing them would
 	// move the next request under a click that was already on its way.
 	const requests = $derived([...live.approvals.values()]);
-	const waiting = $derived(live.pending.length);
-	let openedId = $state<string>();
+	const waiting = $derived(live.pending.length + live.accessRequests.size);
+	// A notification leads straight to its request.
+	let openedId = $derived(page.url.searchParams.get('id') ?? undefined);
 	const opened = $derived(openedId ? live.approvals.get(openedId) : undefined);
 
 	let rules = $state.raw<ApprovalRule[]>();
@@ -45,6 +48,7 @@
 	{#if !user.can('session:read')}
 		<Alert tone="warning" title="Akunmu tidak punya izin melihat permintaan">Izin yang dibutuhkan: session:read.</Alert>
 	{:else}
+		<AccessRequests />
 		{#each requests as approval (approval.id)}
 			{const open = $derived(isPending(approval))}
 			<article class={['panel', { open }]} aria-label="Permintaan dari {approval.server.name}">
@@ -66,7 +70,7 @@
 				{/if}
 			</article>
 		{:else}
-			{#if live.loaded}<p class="panel muted">Permintaan sudo dari server akan muncul di sini.</p>{/if}
+			{#if live.loaded && !live.accessRequests.size}<p class="panel muted">Permintaan sudo dari server akan muncul di sini.</p>{/if}
 		{/each}
 
 		<div>

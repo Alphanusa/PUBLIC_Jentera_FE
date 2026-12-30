@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, ApiError, call, type Session } from '#lib/api/client.ts';
-	import { endedReason, sessionStatus } from '#lib/labels.ts';
+	import { MediaQuery } from 'svelte/reactivity';
+	import Steps from '#lib/ai/Steps.svelte';
+	import { endedReason, providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
+	import { fileHref } from '#lib/files/path.ts';
 	import { TerminalLink } from '#lib/terminal/link.ts';
 	import Terminal from '#lib/terminal/Terminal.svelte';
 	import ActionDialog from '#lib/ui/ActionDialog.svelte';
@@ -14,16 +17,26 @@
 	import Status from '#lib/ui/Status.svelte';
 	import ToolButton from '#lib/ui/ToolButton.svelte';
 	import { toSignIn, user } from '#lib/user.svelte.ts';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import { sessionLook } from './look';
 	import { openTerminal } from './open';
 
 	/** One session. The parent recreates this component when the id changes. */
 	let { id }: { id: string } = $props();
 
 	const session = $derived(live.sessions.get(id));
-	const status = $derived(session && sessionStatus[session.status]);
+	const status = $derived(session && sessionLook(session));
 	const mayControl = $derived(user.can('session:control'));
 	const holder = $derived(session?.control.holder);
-	const mine = $derived(!!holder && holder.id === user.me?.id);
+	/** Someone at the computer itself is typing, so there is no holder to name. */
+	const local = $derived(!!session?.control.local);
+	const byAI = $derived(!!holder && session?.control.kind === 'ai');
+	const mine = $derived(!!holder && !byAI && holder.id === user.me?.id);
+	/** Chats work in this session, so releasing it hands it back to them. */
+	const forAI = $derived(session?.origin === 'ai');
+	const agent = $derived(session?.agent);
+	const wide = new MediaQuery('min-width: 1200px');
+	let steps = $state(false);
 
 	let screen = $state.raw<ReturnType<typeof Terminal>>();
 	let link: TerminalLink | undefined;
@@ -86,7 +99,7 @@
 
 	/** Nobody is interrupted when the terminal is free, so that needs no question. */
 	function take() {
-		if (holder) ask('take');
+		if (holder || local) ask('take');
 		else void quick.run(() => control('take'));
 	}
 
@@ -101,6 +114,7 @@
 		quick.run(() => openTerminal({ server_id: from.server.id, name: from.name, working_directory: from.working_directory }));
 </script>
 
+<div class="split">
 <section class="view" aria-label={session?.name ?? 'Sesi'}>
 	<header>
 		<div class="title">
@@ -108,10 +122,19 @@
 			<h1>{session?.name ?? 'Sesi'}</h1>
 			{#if status}<Status tone={status.tone} icon={status.icon}>{status.label}</Status>{/if}
 			<span class="space"></span>
-			{#if session && session.status !== 'ended' && holder}
+			{#if session && session.status !== 'ended' && (holder || local)}
 				<span class={['holder', { mine }]}>
-					<Icon name="person" size={16} />{mine ? 'Dikendalikan kamu' : `Dikendalikan ${holder.name}`}
+					<Icon name={byAI ? 'smart_toy' : 'person'} size={16} />{mine ? 'Dikendalikan kamu' : byAI ? 'Dikendalikan AI' : holder ? `Dikendalikan ${holder.name}` : 'Dikendalikan dari komputernya'}
 				</span>
+			{/if}
+			{#if forAI && !wide.current}
+				<ToolButton icon="history" label="Langkah AI" onclick={() => (steps = true)} />
+			{/if}
+			{#if session?.recording}
+				<ToolButton icon="smart_display" label="Lihat rekaman" href="/sesi/{id}/rekaman" />
+			{/if}
+			{#if mayControl && session && live.servers.get(session.server.id)?.status === 'connected'}
+				<ToolButton icon="folder_open" label="Buka folder sesi" href={fileHref(session.server.id, session.working_directory)} />
 			{/if}
 			{#if mayControl && session?.status === 'running'}
 				<ToolButton icon="delete" label="Akhiri terminal" onclick={() => ask('terminate')} />
@@ -122,7 +145,14 @@
 			<dl>
 				<Meta label="Server" value={session.server.name} />
 				<Meta label="Folder" value={session.working_directory || '~'} />
-				<Meta label="Dibuka oleh" value={session.created_by.name} />
+				{#if agent}
+					<Meta label="AI dan profil" value="{providers[agent.provider]}, {agent.account.name}" />
+					<Meta label="Model" value={agent.model_used ?? agent.model} />
+				{/if}
+				{#if session.chat}<Meta label="Chat" value={session.chat.name} />{/if}
+				{#if session.origin !== 'ai'}
+					<Meta label="Dibuka oleh" value={session.origin === 'pc' ? 'User di komputer itu' : session.created_by.name} />
+				{/if}
 			</dl>
 		{/if}
 	</header>
@@ -144,6 +174,12 @@
 			<div class="notice" role="status"><Icon name="warning" />{notice}<ToolButton icon="close" label="Tutup pesan" onclick={() => (notice = undefined)} /></div>
 		{/if}
 		{#if quick.error}<Alert tone="danger" title={quick.error} />{/if}
+		{#if agent?.state === 'logged_out' && session?.status === 'running'}
+			<div class="notice" role="status">
+				<Icon name="logout" />{providers[agent.provider]}, {agent.account.name} sudah logout.
+				{#if live.accounts.get(agent.account.id)?.can_manage}<a href="/akun-ai/login?account={agent.account.id}&server={agent.server.id}">Login lagi</a>{/if}
+			</div>
+		{/if}
 		{#if session}
 			<footer>
 				<div class="state" role="status">
@@ -178,7 +214,7 @@
 				{:else if session.status === 'running' && mayControl}
 					<Button icon="stop_circle" busy={quick.busy} onclick={interrupt}>Interrupt</Button>
 					{#if mine}
-						<Button icon="lock_open" onclick={() => ask('release')}>Lepaskan</Button>
+						<Button icon={forAI ? 'smart_toy' : 'lock_open'} onclick={() => ask('release')}>{forAI ? 'Kembalikan ke AI' : 'Lepaskan'}</Button>
 					{:else}
 						<Button kind="primary" icon="front_hand" busy={quick.busy} onclick={take}>Ambil alih</Button>
 					{/if}
@@ -187,7 +223,21 @@
 		{/if}
 	{/if}
 </section>
+{#if session && forAI && wide.current}
+	<aside aria-label="Langkah AI">
+		<h2>Langkah AI</h2>
+		<p class="caption">Command dan file, beserta alasannya menurut AI</p>
+		<Steps query={{ session_id: id }} stamp={session.last_activity_at} />
+	</aside>
+{/if}
+</div>
 
+{#if session && steps && !wide.current}
+	<Dialog title="Langkah AI" onclose={() => (steps = false)}>
+		<Steps query={{ session_id: id }} stamp={session.last_activity_at} />
+		{#snippet actions()}<Button icon="close" onclick={() => (steps = false)}>Tutup</Button>{/snippet}
+	</Dialog>
+{/if}
 {#if session && dialog === 'take'}
 	<ActionDialog
 		title="Ambil alih {session.name}?"
@@ -197,20 +247,20 @@
 		onclose={() => (dialog = undefined)}
 	>
 		<p class="muted">
-			Ketikan dari {holder?.name ?? 'pemegang sebelumnya'} berhenti masuk ke terminal ini, dan kamu yang mengetik. Command
+			Ketikan dari {byAI ? 'AI' : (holder?.name ?? (local ? 'orang di depan komputernya' : 'pemegang sebelumnya'))} berhenti masuk ke terminal ini, dan kamu yang mengetik. Command
 			yang sedang berjalan tetap berjalan.
 		</p>
 		<Field label="Alasan" hint="Opsional. Masuk audit." maxlength={500} bind:value={note} />
 	</ActionDialog>
 {:else if session && dialog === 'release'}
 	<ActionDialog
-		title="Lepaskan kendali?"
-		label="Lepaskan"
-		icon="lock_open"
+		title={forAI ? 'Kembalikan ke AI?' : 'Lepaskan kendali?'}
+		label={forAI ? 'Kembalikan' : 'Lepaskan'}
+		icon={forAI ? 'smart_toy' : 'lock_open'}
 		onconfirm={() => control('release')}
 		onclose={() => (dialog = undefined)}
 	>
-		<p class="muted">Terminal tetap berjalan, dan orang lain bisa mengambil alih.</p>
+		<p class="muted">{forAI ? 'AI di chat bisa mengetik lagi di terminal ini, dan ketikan kamu berhenti masuk.' : 'Terminal tetap berjalan, dan orang lain bisa mengambil alih.'}</p>
 		<Field label="Catatan" hint="Opsional. Masuk audit." maxlength={500} bind:value={note} />
 	</ActionDialog>
 {:else if session && dialog === 'terminate'}
@@ -227,6 +277,8 @@
 {/if}
 
 <style>
+	.split { display: flex; flex: 1; min-width: 0; min-height: 0; }
+	aside { flex: 0 0 288px; overflow: auto; padding: var(--space-4); border-left: 1px solid var(--border); background: var(--glass-2); }
 	.view { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 	header { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--border); background: var(--surface); }
 	.title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-height: var(--control-md); }

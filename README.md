@@ -1,6 +1,6 @@
 # Jentera Web
 
-Aplikasi web Jentera: daftar server, terminal SSH langsung di browser, ambil alih sesi, persetujuan sudo, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya layar yang sama nanti bisa dipakai di aplikasi desktop.
+Aplikasi web Jentera: server dan komputer, terminal SSH di browser, file, rekaman terminal, persetujuan sudo, akun Codex dan Claude Code, tugas yang dibagi AI, koneksi MCP, stop darurat, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya layar yang sama nanti bisa dipakai di aplikasi desktop.
 
 ## Menjalankan di laptop
 
@@ -19,7 +19,7 @@ Butuh Node.js 22 atau lebih baru. Untuk mencoba tanpa Logto dan server sungguhan
 5. Perintah instalasi yang tampil dijalankan di server tiruan: `docker exec -it jentera-mock-server bash`, lalu tempel perintahnya. Jawab `y` saat ditanya soal sudo.
 6. Cocokkan fingerprint, lalu buka terminal. Jalankan `jentera-sudo id` di sana untuk mencoba permintaan izin.
 
-Browser hanya berbicara dengan dev server. Dev server meneruskan `/v1` (termasuk WebSocket), `/s/`, dan `/agent/` ke `JENTERA_API`, dengan nilai bawaan `http://127.0.0.1:8080`.
+Browser hanya berbicara dengan dev server. Dev server meneruskan `/v1` (termasuk WebSocket), `/mcp`, `/oauth/`, `/.well-known/`, `/s/`, dan `/agent/` ke `JENTERA_API`, dengan nilai bawaan `http://127.0.0.1:8080`.
 
 | Perintah | Fungsi |
 |---|---|
@@ -37,7 +37,9 @@ Jalankan `npx playwright install chromium` sekali sebelum `npm run e2e`.
 |---|---|
 | `src/routes/` | Halaman |
 | `src/lib/ui/` | Komponen umum tanpa data Jentera |
-| `src/lib/{inventory,session,terminal,approval,audit}/` | Komponen dan logika per fitur |
+| `src/lib/{inventory,session,terminal,recording,files,approval,audit}/` | Server, sesi, rekaman, file, izin sudo, dan audit |
+| `src/lib/{ai,tasks,mcp}/` | Akun AI dan langkahnya, tugas, serta koneksi MCP |
+| `src/lib/{emergency,push,settings}/` | Stop darurat, notifikasi browser, dan pengaturan |
 | `src/lib/api/` | Client bertipe dari kontrak backend |
 | `src/lib/live.svelte.ts` | Data server, sesi, dan izin yang selalu diperbarui |
 | `src/lib/user.svelte.ts` | Login, logout, dan permission user |
@@ -51,7 +53,8 @@ Isi `build/` adalah file statis. Web server harus:
 
 - menyajikan `build/` dan API dari origin yang sama, karena login memakai cookie `HttpOnly`;
 - mengembalikan `200.html` untuk path yang tidak cocok dengan file;
-- meneruskan `/v1` (termasuk WebSocket), `/s/`, dan `/agent/` ke backend. Dua yang terakhir dipakai perintah instalasi Jentera Agent;
+- meneruskan `/v1` (termasuk WebSocket), `/mcp`, `/oauth/`, `/.well-known/`, `/s/`, dan `/agent/` ke backend. `/mcp`, `/oauth/`, dan `/.well-known/` dipakai aplikasi AI, sedangkan `/s/` dan `/agent/` dipakai perintah instalasi Jentera Agent;
+- menyajikan `sw.js` tanpa cache lama (`Cache-Control: no-cache`), dan memakai HTTPS. Notifikasi browser tidak jalan tanpa HTTPS, kecuali di `localhost`;
 - mengirim header `Content-Security-Policy: frame-ancestors 'none'`. CSP lainnya sudah ada di HTML, tetapi `frame-ancestors` hanya berlaku lewat header.
 
 Tombol muncul sesuai permission user, tetapi pemeriksaan sebenarnya ada di backend.

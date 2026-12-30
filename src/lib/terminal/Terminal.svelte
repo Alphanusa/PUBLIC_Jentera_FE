@@ -147,4 +147,6 @@
 	}
 	/* FitAddon only leaves room for padding that is on this element. */
 	.terminal > :global(.xterm) { padding: var(--space-3) var(--space-4); }
+	/* xterm.js 6 scrolls another element, so this one only shows a black frame and an empty scrollbar. */
+	.terminal :global(.xterm-viewport) { background: none; overflow: hidden; }
 </style>

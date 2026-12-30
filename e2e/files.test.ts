@@ -105,6 +105,16 @@ test.describe('editor', () => {
 		expect(backend.calls[1].body.match).toBe('"dua"');
 	});
 
+	test('file kosong bisa dibuka dan diisi', async ({ page, backend }) => {
+		backend.on(`GET ${files}/content`, () => ({ body: '', headers: { etag: '"satu"', 'content-length': '0' } }));
+		backend.on(`PUT ${files}/content`, () => reply(file('/srv/app/.env')));
+		await page.goto('/file?path=/srv/app&buka=/srv/app/.env');
+		await page.getByRole('textbox', { name: 'Isi .env' }).fill('A=1');
+		await page.getByRole('button', { name: 'Simpan' }).click();
+		await expect(page.getByRole('button', { name: 'Simpan' })).toBeDisabled();
+		expect(backend.calls[0].body).toEqual({ raw: 'A=1', match: '"satu"' });
+	});
+
 	test('bertanya sebelum membuang perubahan', async ({ page }) => {
 		await page.goto('/file?path=/srv/app&buka=/srv/app/.env');
 		await page.getByRole('textbox', { name: 'Isi .env' }).fill('baru');

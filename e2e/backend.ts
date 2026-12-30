@@ -10,7 +10,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 export const everything: Me['permissions'] = [
 	'server:read', 'server:write', 'session:read', 'session:control', 'sudo:approve', 'mcp:manage', 'settings:manage', 'admin'
 ];
-export const me: Me = { id: uuid(1), name: 'Dana Contoh', email: 'dana@contoh.test', permissions: everything };
+export const me: Me = { id: uuid(1), name: 'Dana Contoh', email: 'dana@contoh.test', local: false, permissions: everything };
 export const other = { id: uuid(2), name: 'Raka Contoh' };
 
 export const server = (change: Partial<Server> = {}): Server => ({

@@ -30,7 +30,11 @@
 </script>
 
 {#if enrollment && (left > 0 || used)}
-	<p class="muted">Tempel di terminal server. Izin sudo ditanyakan di sana.</p>
+	{#if enrollment.run_on === 'computer'}
+		<p class="muted">Tempel di terminal komputermu sendiri, bukan di server. Di Windows pakai PowerShell. Command ini mengirim script lewat SSH, lalu meminta user admin dan password server.</p>
+	{:else}
+		<p class="muted">Tempel di terminal server. Izin sudo ditanyakan di sana.</p>
+	{/if}
 	<CopyCommand value={enrollment.command} />
 	{#if used}
 		<Status tone="success" icon="check_circle">Script sudah diunduh. Tunggu sampai selesai di terminal server.</Status>
@@ -39,7 +43,7 @@
 	{/if}
 {:else}
 	<p class="muted">
-		{enrollment ? 'Perintah tadi sudah kedaluwarsa.' : 'Buat satu baris perintah untuk dijalankan di server. Perintahnya hanya tampil sekali.'}
+		{enrollment ? 'Perintah tadi sudah kedaluwarsa.' : 'Buat satu baris perintah untuk memasang Agent. Perintahnya hanya tampil sekali.'}
 	</p>
 {/if}
 {#if making.error}<Alert tone="danger" title={making.error} />{/if}

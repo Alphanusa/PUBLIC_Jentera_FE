@@ -187,7 +187,7 @@ export interface paths {
         put?: never;
         /**
          * Daftarkan server dan buat link instalasi
-         * @description Butuh `server:write`. `409 name_taken` kalau nama sudah dipakai.
+         * @description Butuh `server:write`. `409 name_taken` kalau nama sudah dipakai. Di workspace Lokal, `409 unsupported` untuk `windows`.
          *
          *     PC Windows didaftarkan oleh aplikasi Jentera di PC itu sendiri, dengan login user, nama, deskripsi, dan
          *     `public_key` yang dibuat di sana. Web tidak bisa mendaftarkannya, karena key-nya hanya ada di PC.
@@ -989,7 +989,7 @@ export interface paths {
         put?: never;
         /**
          * Pindahkan atau ganti nama
-         * @description Butuh `session:control`. `409 file_exists` kalau tujuan sudah ada.
+         * @description Butuh `session:control`. `409 file_exists` kalau tujuan sudah ada. `overwrite` hanya menimpa file, tidak pernah folder.
          */
         post: operations["moveFile"];
         delete?: never;
@@ -1011,7 +1011,7 @@ export interface paths {
         put?: never;
         /**
          * Salin file atau folder
-         * @description Butuh `session:control`. `409 file_exists` kalau tujuan sudah ada. Folder disalin beserta isinya.
+         * @description Butuh `session:control`. `409 file_exists` kalau tujuan sudah ada. `overwrite` hanya menimpa file, tidak pernah folder. Folder disalin beserta isinya.
          */
         post: operations["copyFile"];
         delete?: never;
@@ -2331,6 +2331,11 @@ export interface components {
                 email: string;
                 /** @description Untuk admin sudah berisi semua permission, jadi cukup dicek satu per satu */
                 permissions: components["schemas"]["Permission"][];
+                /**
+                 * @description `true` hanya di workspace Lokal aplikasi desktop. Di sana hanya ada satu user tanpa login, jadi
+                 *     sembunyikan logout, daftar perangkat, dan verifikasi ulang sebelum sudo.
+                 */
+                local: boolean;
             };
         };
         /** @enum {string} */
@@ -2375,6 +2380,13 @@ export interface components {
              * @example curl -fsSL https://jentera.contoh.id/s/7Kq2mX9d | sudo bash
              */
             command: string;
+            /**
+             * @description Tempat menempel `command`. `server` di terminal server itu. `computer` di terminal komputer user
+             *     sendiri (PowerShell di Windows), hanya di workspace Lokal: server tidak bisa menghubungi komputer
+             *     itu, jadi script-nya dikirim dari sana lewat SSH.
+             * @enum {string}
+             */
+            run_on: "server" | "computer";
             /** Format: date-time */
             expires_at: string;
         };
@@ -3172,7 +3184,10 @@ export interface components {
             size: number;
             /** @description Offset potongan berikutnya */
             received: number;
-            /** @example 2097152 */
+            /**
+             * @description Potongan terbesar. Kirim yang lebih kecil kalau koneksi lambat: satu request harus selesai dalam 15 detik
+             * @example 1048576
+             */
             chunk_size: number;
             /** Format: date-time */
             expires_at: string;

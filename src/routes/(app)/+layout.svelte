@@ -140,7 +140,7 @@
 				</p>
 				<Select label="Tampilan" options={modes} bind:value={() => theme.mode, (v) => (theme.mode = v as Mode)} />
 				{#if leaving.error}<Alert tone="danger" title={leaving.error} />{/if}
-				<div><Button kind="ghost" icon="logout" busy={leaving.busy} onclick={() => leaving.run(signOut)}>Keluar</Button></div>
+				{#if !user.local}<div><Button kind="ghost" icon="logout" busy={leaving.busy} onclick={() => leaving.run(signOut)}>Keluar</Button></div>{/if}
 			</div>
 		</header>
 		<nav aria-label="Menu utama">

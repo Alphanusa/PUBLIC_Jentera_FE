@@ -24,7 +24,7 @@
 			cast = undefined;
 			gone = false;
 			try {
-				const text = await call(api.GET('/v1/sessions/{id}/recording', { params: { path: { id: of } }, parseAs: 'text' }));
+				const text = await call(api.GET('/v1/sessions/{id}/recording', { params: { path: { id: of } }, parseAs: 'text' }), '');
 				if (of !== id) return;
 				try {
 					cast = parseCast(text);

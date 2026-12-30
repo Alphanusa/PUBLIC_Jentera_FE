@@ -15,7 +15,7 @@
 	import PathDialog from './PathDialog.svelte';
 	import { base, crumbs, fileHref, join, modeText, nameProblem, parent } from './path';
 	import Uploads from './Uploads.svelte';
-	import { uploads } from './uploads.svelte';
+	import { uploads } from './queue.svelte';
 
 	/** The folder comes from the address, so the back button walks back through folders. */
 	let { server, path }: { server: Server; path: string } = $props();

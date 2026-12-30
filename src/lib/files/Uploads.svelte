@@ -5,7 +5,7 @@
 	import ToolButton from '#lib/ui/ToolButton.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
 	import type { Tone } from '#lib/ui/tone.ts';
-	import { uploads, type UploadState } from './uploads.svelte';
+	import { uploads, type UploadState } from './queue.svelte';
 
 	const looks: Record<UploadState, { label: string; tone: Tone; icon: IconName }> = {
 		waiting: { label: 'Antre', tone: 'neutral', icon: 'schedule' },

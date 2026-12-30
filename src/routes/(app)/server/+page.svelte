@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
-	import { environments, serverStatus } from '#lib/labels.ts';
+	import { environments, serverLook } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import { openTerminal } from '#lib/session/open.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -48,7 +48,7 @@
 				</thead>
 				<tbody>
 					{#each servers as server (server.id)}
-						{const status = $derived(serverStatus[server.status])}
+						{const status = $derived(serverLook(server))}
 						<tr>
 							<td>
 								<a class="name" href="/server/{server.id}">{server.name}</a>

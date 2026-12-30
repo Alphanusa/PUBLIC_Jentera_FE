@@ -5,7 +5,7 @@
 	import ServerAI from '#lib/ai/ServerAI.svelte';
 	import { fileHref } from '#lib/files/path.ts';
 	import { api, call } from '#lib/api/client.ts';
-	import { environments, serverStatus, statusReason } from '#lib/labels.ts';
+	import { environments, serverLook, statusReason } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Enroll from '#lib/inventory/Enroll.svelte';
 	import InstallCommand from '#lib/inventory/InstallCommand.svelte';
@@ -24,7 +24,7 @@
 
 	const id = $derived(page.params.id!);
 	const server = $derived(live.servers.get(id));
-	const status = $derived(server && serverStatus[server.status]);
+	const status = $derived(server && serverLook(server));
 	const canWrite = $derived(user.can('server:write'));
 	/** A computer signs itself up from the desktop app, so nothing is installed or matched here. */
 	const windows = $derived(server?.platform === 'windows');
@@ -127,7 +127,7 @@
 		{#if checking.error}<Alert tone="danger" title={checking.error} />{/if}
 		{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
 		{#if server.status !== 'connected' && server.status_reason}
-			<Alert tone="warning" title="Belum terhubung">{windows ? 'Komputernya mati, sedang tidak login, atau aplikasi Jentera di komputer itu tidak berjalan.' : statusReason[server.status_reason]}</Alert>
+			<Alert tone={windows ? 'info' : 'warning'} title={windows ? 'Komputer offline' : 'Belum terhubung'}>{windows ? 'Komputernya mati, sedang tidak login, atau aplikasi Jentera di komputer itu tidak berjalan.' : statusReason[server.status_reason]}</Alert>
 		{/if}
 		{#if server.sudo === 'held'}
 			<Alert tone="danger" title="Izin sudo ditahan">

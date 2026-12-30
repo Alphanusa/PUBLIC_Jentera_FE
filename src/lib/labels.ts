@@ -2,7 +2,7 @@ import type { AIAccountServer, AIProvider, AIRun, AuditEvent, Environment, Serve
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
-type Look = { label: string; tone: Tone; icon: IconName };
+export type Look = { label: string; tone: Tone; icon: IconName };
 
 export const environments: Record<Environment, string> = {
 	development: 'Development',
@@ -10,13 +10,17 @@ export const environments: Record<Environment, string> = {
 	production: 'Production'
 };
 
-export const serverStatus: Record<Server['status'], Look> = {
+const serverStatus: Record<Server['status'], Look> = {
 	pending: { label: 'Belum terhubung', tone: 'warning', icon: 'hourglass_top' },
 	connected: { label: 'Terhubung', tone: 'success', icon: 'check_circle' },
 	disconnected: { label: 'Terputus', tone: 'danger', icon: 'link_off' },
 	host_key_changed: { label: 'Identitas berubah', tone: 'danger', icon: 'error' },
 	disabled: { label: 'Dinonaktifkan', tone: 'neutral', icon: 'pause' }
 };
+
+/** A computer is often switched off, so that is not shown as a fault. */
+export const serverLook = (server: Pick<Server, 'platform' | 'status'>): Look =>
+	server.platform === 'windows' && server.status === 'disconnected' ? { label: 'Offline', tone: 'neutral', icon: 'cloud_off' } : serverStatus[server.status];
 
 export const statusReason: Record<NonNullable<Server['status_reason']>, string> = {
 	unreachable: 'Server tidak bisa dihubungi. Cek alamat, port SSH, dan jaringan atau VPN.',
@@ -121,7 +125,7 @@ export function accountName(account: { provider: AIProvider; label: string; mach
 
 export const loginStatus: Record<AIAccountServer['status'], Look> = {
 	logged_in: { label: 'Sudah login', tone: 'success', icon: 'check_circle' },
-	other_account: { label: 'Akun tidak cocok', tone: 'warning', icon: 'warning' },
+	other_account: { label: 'Akun tidak cocok', tone: 'warning', icon: 'person_alert' },
 	logged_out: { label: 'Belum login', tone: 'warning', icon: 'logout' },
 	expired: { label: 'Login habis', tone: 'warning', icon: 'schedule' },
 	cli_missing: { label: 'CLI belum ada', tone: 'neutral', icon: 'download' },

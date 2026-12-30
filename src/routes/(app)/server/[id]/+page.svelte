@@ -38,6 +38,14 @@
 	} as const;
 	const basics = { tmux: 'Sesi tetap hidup walau koneksi putus', git: 'Branch bisa dibaca', sftp: 'File bisa dikirim' };
 
+	const fileNames: Record<string, string> = {
+		'/etc/ssh/jentera/authorized_keys': 'Kunci login',
+		'/etc/ssh/sshd_config.d/00-jentera.conf': 'Pengaturan SSH',
+		'/usr/local/bin/jentera-sudo': 'Program izin sudo',
+		'/etc/sudoers.d/jentera': 'Aturan sudo',
+		'/etc/jentera/izin.pub': 'Kunci pemeriksa izin'
+	};
+
 	const checking = new Action();
 	const opening = new Action();
 	const saving = new Action();
@@ -161,7 +169,7 @@
 					<h2>Keamanan file</h2>
 					<p class="muted">Semua file ini harus milik root dan tidak bisa diubah AI. Dicek setiap kali Jentera terhubung.</p>
 					{#each server.readiness.files as file (file.path)}
-						{@render row(file.ok, file.path, file.detail, file.ok ? 'Aman' : 'Berubah')}
+						{@render row(file.ok, fileNames[file.path] ?? file.path, `${file.path}, ${file.detail}`, file.ok ? 'Aman' : 'Berubah')}
 					{/each}
 				</section>
 				<section class="panel">

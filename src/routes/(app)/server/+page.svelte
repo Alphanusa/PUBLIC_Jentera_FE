@@ -51,7 +51,11 @@
 						<tr>
 							<td>
 								<a class="name" href="/server/{server.id}">{server.name}</a>
-								<span class="mono address">{server.username}@{server.host}:{server.port}</span>
+								{#if server.description}
+									<span class="description">{server.description}</span>
+								{:else}
+									<span class="mono address">{server.username}@{server.host}:{server.port}</span>
+								{/if}
 							</td>
 							<td class="muted">{environments[server.environment]}</td>
 							<td class="mono">{server.active_sessions}</td>
@@ -94,6 +98,17 @@
 	.name { display: block; color: var(--text); font-weight: 500; }
 	.name:hover { color: var(--brand); }
 	.address { font-size: 12px; color: var(--text-secondary); }
+	.description {
+		display: -webkit-box;
+		max-width: 420px;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow-wrap: anywhere;
+		font-size: 12px;
+		color: var(--text-secondary);
+	}
 	.update { color: var(--warning); }
 	.action { text-align: right; }
 	.sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }

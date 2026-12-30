@@ -102,6 +102,8 @@ test('deskripsi server bisa diubah dan tampil di detail', async ({ page, backend
 	await page.getByLabel('Deskripsi').fill('Database produksi.\nJangan restart siang hari.');
 	await page.getByRole('button', { name: 'Simpan' }).click();
 	await expect(page.getByText('Jangan restart siang hari.')).toBeVisible();
+	await page.getByRole('link', { name: 'Server', exact: true }).click();
+	await expect(page.getByRole('row', { name: /dev-jkt-01/ })).toContainText('Database produksi.');
 	expect(backend.calls).toHaveLength(1);
 	expect(backend.calls[0].body.description).toBe('Database produksi.\nJangan restart siang hari.');
 });

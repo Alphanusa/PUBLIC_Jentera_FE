@@ -5,14 +5,16 @@
 	import { confirmationUrl } from '#lib/approval/approve.ts';
 	import ConfirmationResult from '#lib/approval/ConfirmationResult.svelte';
 	import Alert from '#lib/ui/Alert.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
+	import type { IconName } from '#lib/ui/icons.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import PageHead from '#lib/ui/PageHead.svelte';
 	import { user } from '#lib/user.svelte.ts';
 
-	const choices: { value: SudoConfirmation; label: string; detail: string }[] = [
-		{ value: 'off', label: 'Mati', detail: 'Cukup satu tekan untuk mengizinkan sudo' },
-		{ value: 'basic', label: 'Verifikasi biasa', detail: 'Masuk ulang di Logto, misalnya dengan password' },
-		{ value: 'mfa', label: 'Passkey atau 2FA', detail: 'Verifikasi yang lebih kuat di Logto' }
+	const choices: { value: SudoConfirmation; label: string; detail: string; icon: IconName }[] = [
+		{ value: 'off', label: 'Mati', detail: 'Cukup satu tekan untuk mengizinkan sudo', icon: 'lock_open' },
+		{ value: 'basic', label: 'Verifikasi biasa', detail: 'Masuk ulang di Logto, misalnya dengan password', icon: 'key' },
+		{ value: 'mfa', label: 'Passkey atau 2FA', detail: 'Verifikasi yang lebih kuat di Logto', icon: 'lock' }
 	];
 
 	let saved = $state<SudoConfirmation>();
@@ -55,10 +57,7 @@
 			<fieldset disabled={!canManage || saving.busy || leaving}>
 				<legend class="caption">Cara konfirmasi</legend>
 				{#each choices as choice (choice.value)}
-					<label>
-						<input type="radio" name="konfirmasi" value={choice.value} bind:group={picked} />
-						<span><strong>{choice.label}</strong><span class="caption">{choice.detail}</span></span>
-					</label>
+					<Choice name="konfirmasi" {...choice} bind:group={picked} />
 				{/each}
 			</fieldset>
 			{#if saving.error}<Alert tone="danger" title={saving.error} />{/if}
@@ -79,9 +78,4 @@
 	section { max-width: 600px; }
 	fieldset { display: flex; flex-direction: column; gap: var(--space-2); border: 0; padding: 0; }
 	legend { padding: 0 0 var(--space-2); }
-	label { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); cursor: pointer; }
-	label:has(:checked) { border-color: var(--brand); background: var(--brand-subtle); }
-	strong, label .caption { display: block; }
-	strong { font-weight: 500; }
-	input { accent-color: var(--brand); width: 16px; height: 16px; }
 </style>

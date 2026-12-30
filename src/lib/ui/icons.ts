@@ -38,13 +38,42 @@ import stop_circle from '@material-symbols/svg-300/sharp/stop_circle.svg?raw';
 import terminal from '@material-symbols/svg-300/sharp/terminal.svg?raw';
 import visibility from '@material-symbols/svg-300/sharp/visibility.svg?raw';
 import warning from '@material-symbols/svg-300/sharp/warning.svg?raw';
+import arrow_downward from '@material-symbols/svg-300/sharp/arrow_downward.svg?raw';
+import arrow_forward from '@material-symbols/svg-300/sharp/arrow_forward.svg?raw';
+import arrow_upward from '@material-symbols/svg-300/sharp/arrow_upward.svg?raw';
+import badge from '@material-symbols/svg-300/sharp/badge.svg?raw';
+import bar_chart from '@material-symbols/svg-300/sharp/bar_chart.svg?raw';
+import chat from '@material-symbols/svg-300/sharp/chat.svg?raw';
+import circle from '@material-symbols/svg-300/sharp/circle.svg?raw';
+import computer from '@material-symbols/svg-300/sharp/computer.svg?raw';
+import conversion_path from '@material-symbols/svg-300/sharp/conversion_path.svg?raw';
+import create_new_folder from '@material-symbols/svg-300/sharp/create_new_folder.svg?raw';
+import description from '@material-symbols/svg-300/sharp/description.svg?raw';
+import download from '@material-symbols/svg-300/sharp/download.svg?raw';
+import draft from '@material-symbols/svg-300/sharp/draft.svg?raw';
+import drive_file_move from '@material-symbols/svg-300/sharp/drive_file_move.svg?raw';
+import folder from '@material-symbols/svg-300/sharp/folder.svg?raw';
+import key from '@material-symbols/svg-300/sharp/key.svg?raw';
+import lock from '@material-symbols/svg-300/sharp/lock.svg?raw';
+import more_vert from '@material-symbols/svg-300/sharp/more_vert.svg?raw';
+import open_in_browser from '@material-symbols/svg-300/sharp/open_in_browser.svg?raw';
+import open_in_new from '@material-symbols/svg-300/sharp/open_in_new.svg?raw';
+import save from '@material-symbols/svg-300/sharp/save.svg?raw';
+import search from '@material-symbols/svg-300/sharp/search.svg?raw';
+import send from '@material-symbols/svg-300/sharp/send.svg?raw';
+import smart_display from '@material-symbols/svg-300/sharp/smart_display.svg?raw';
+import tune from '@material-symbols/svg-300/sharp/tune.svg?raw';
+import upload from '@material-symbols/svg-300/sharp/upload.svg?raw';
 
 export const icons = {
 	add, arrow_back, check, check_circle, chevron_right, close, content_copy, dashboard,
 	delete: del, dns, edit, error, expand_more, folder_open, front_hand, help, history,
 	hourglass_top, hub, info, link, link_off, lock_open, login, logout, looks_one,
 	all_inclusive, notifications, pause, person, play_arrow, refresh, schedule, settings, smart_toy,
-	stop_circle, terminal, visibility, warning
+	stop_circle, terminal, visibility, warning,
+	arrow_downward, arrow_forward, arrow_upward, badge, bar_chart, chat, circle, computer, conversion_path,
+	create_new_folder, description, download, draft, drive_file_move, folder, key, lock, more_vert,
+	open_in_browser, open_in_new, save, search, send, smart_display, tune, upload
 };
 
 export type IconName = keyof typeof icons;

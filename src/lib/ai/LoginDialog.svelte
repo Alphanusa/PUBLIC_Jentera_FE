@@ -44,7 +44,7 @@
 		});
 
 	/** The program on the server is signed in with another email than this account has. */
-	const mismatch = $derived(target.status === 'other_account' && (step === 'choose' || done));
+	const mismatch = $derived(target.status === 'other_account' && (step === 'choose' || done || ended));
 	const again = () => {
 		step = 'browser';
 		login = undefined;

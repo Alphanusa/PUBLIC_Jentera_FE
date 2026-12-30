@@ -476,3 +476,38 @@ test('pilihan tampilan mengikuti tab lain', async ({ page, backend, context }) =
 	await other.evaluate(() => localStorage.removeItem('jentera:mode'));
 	await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
+
+test('di workspace Lokal, aplikasi AI disambungkan lewat command', async ({ page, backend }) => {
+	const mcp_command = '"C:\\Program Files\\Jentera\\Jentera.exe" mcp';
+	backend.on('GET /v1/info', () => reply({ name: 'Lokal', api_version: '0.2.0', apps_url: '', mcp_command }));
+	await page.goto('/koneksi');
+	await expect(page.getByText(`claude mcp add jentera-lokal -- ${mcp_command}`)).toBeVisible();
+	await expect(page.getByText(`codex mcp add jentera-lokal -- ${mcp_command}`)).toBeVisible();
+	await expect(page.getByText('/mcp', { exact: false }).filter({ hasText: 'http' })).toHaveCount(0);
+});
+
+test('kalau login memakai email lain, akun itu bisa langsung dipakai', async ({ page, backend }) => {
+	const at = account().servers[0];
+	backend.accounts = [account({ email: 'kantor@contoh.test' })];
+	const login = { id: 'l1', account_id: account().id, server_id: server().id, status: 'failed', url: null, user_code: null, needs_code: false, error: 'Kamu login sebagai lain@contoh.test', expires_at: '2099-01-01T00:00:00Z' };
+	backend.on(`POST /v1/ai/accounts/${account().id}/login`, () => {
+		backend.push('ai_account.updated', account({ email: 'kantor@contoh.test', servers: [{ ...at, status: 'other_account', email: 'lain@contoh.test' }] }));
+		return reply(login);
+	});
+	await page.goto(`/akun-ai/login?account=${account().id}&server=${server().id}`);
+	await page.getByRole('button', { name: 'Lanjut' }).click();
+	await expect(page.getByRole('button', { name: 'Pakai akun ini' })).toBeVisible();
+});
+
+test('mulai sesi AI memilih model yang diizinkan', async ({ page, backend }) => {
+	const at = account().servers[0];
+	backend.accounts = [account({ models: [{ id: 'model-a', efforts: [] }], default_model: null, servers: [{ ...at, status: 'logged_in' }] })];
+	backend.on('POST /v1/ai/runs', () => reply(session({ id: 'baru' }), 201));
+	await page.goto('/sesi?baru');
+	const dialog = page.getByRole('dialog');
+	await dialog.getByText('Claude Code', { exact: true }).click();
+	await dialog.getByLabel('Folder kerja').fill('/srv');
+	await dialog.getByRole('button', { name: 'Mulai sesi' }).click();
+	await expect(page).toHaveURL('/sesi/baru');
+	expect(backend.calls[0].body).toMatchObject({ model: 'model-a' });
+});

@@ -55,7 +55,8 @@
 		return account?.servers.find((s) => s.server.id === server_id)?.status === 'logged_in' && account.active.length < account.max_sessions;
 	};
 	const account = $derived(offered.find((a) => a.id === wanted) ?? offered.find((a) => ready(a.id)) ?? offered[0]);
-	let model = $derived(account?.default_model ?? '');
+	// Without a choice the CLI picks a model by itself, which is refused when only some are allowed.
+	let model = $derived(account?.default_model ?? account?.models[0]?.id ?? '');
 	const effortsOf = $derived(account?.models.find((m) => m.id === model)?.efforts ?? []);
 	let chosenEffort = $state('');
 	// A choice for another model may not exist here.
@@ -126,7 +127,7 @@
 						{/each}
 					</fieldset>
 					{#if account.models.length}
-						<Select label="Model" options={[{ value: '', label: 'Bawaan CLI' }, ...account.models.map((m) => ({ value: m.id, label: m.id === account.default_model ? `${m.id}, default profil ini` : m.id }))]} bind:value={model} />
+						<Select label="Model" options={account.models.map((m) => ({ value: m.id, label: m.id === account.default_model ? `${m.id}, default profil ini` : m.id }))} bind:value={model} />
 					{/if}
 					{#if effortsOf.length}
 						<Select label="Effort" options={[{ value: '', label: 'Bawaan model' }, ...effortsOf.map((e) => ({ value: e, label: e }))]} bind:value={() => effort, (value) => (chosenEffort = value)} />

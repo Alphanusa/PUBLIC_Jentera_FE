@@ -18,6 +18,8 @@
 	import { user } from '#lib/user.svelte.ts';
 
 	const address = jentera.url('/mcp');
+	/** Only in the Local workspace: the program that AI apps on this computer start, instead of an address. */
+	let command = $state<string>();
 	const allowed = $derived(user.can('mcp:manage'));
 	let connections = $state.raw<Connection[]>();
 	let editing = $state.raw<Connection>();
@@ -26,6 +28,7 @@
 	const loading = new Action();
 	const load = () => loading.run(async () => { connections = (await call(api.GET('/v1/connections'))).data; });
 	if (user.can('mcp:manage')) void load();
+	void call(api.GET('/v1/info')).then(({ data }) => (command = data.mcp_command), () => {});
 	$effect(() => live.watch('connection', load));
 
 	async function disconnect(item: Connection) {
@@ -45,15 +48,22 @@
 		<AccessRequests />
 		<section class="panel stack">
 			<h2>Sambungkan aplikasi AI</h2>
-			<p class="muted">Tempel link ini di ChatGPT, Claude, atau aplikasi lain. Jentera lalu menanyakan izinnya ke kamu.</p>
-			<CopyCommand value={address} label="Salin link" />
-			<details>
-				<summary>Lebih suka terminal?</summary>
-				<div class="stack">
-					<div><h3>Claude Code</h3><CopyCommand value="claude mcp add --transport http jentera {address}" /></div>
-					<div><h3>Codex</h3><CopyCommand value="codex mcp add jentera --url {address}" /></div>
-				</div>
-			</details>
+			{#if command}
+				<p class="muted">Jalankan salah satu command ini di komputer ini. Jentera lalu menanyakan izinnya ke kamu.</p>
+				<div><h3>Claude Code</h3><CopyCommand value="claude mcp add jentera-lokal -- {command}" /></div>
+				<div><h3>Codex</h3><CopyCommand value="codex mcp add jentera-lokal -- {command}" /></div>
+				<p class="caption">Hanya untuk aplikasi AI di komputer ini, selama aplikasi Jentera terbuka. ChatGPT dan Claude versi web tidak bisa memakainya.</p>
+			{:else if !user.local}
+				<p class="muted">Tempel link ini di ChatGPT, Claude, atau aplikasi lain. Jentera lalu menanyakan izinnya ke kamu.</p>
+				<CopyCommand value={address} label="Salin link" />
+				<details>
+					<summary>Lebih suka terminal?</summary>
+					<div class="stack">
+						<div><h3>Claude Code</h3><CopyCommand value="claude mcp add --transport http jentera {address}" /></div>
+						<div><h3>Codex</h3><CopyCommand value="codex mcp add jentera --url {address}" /></div>
+					</div>
+				</details>
+			{/if}
 		</section>
 		{#if left}
 			<Alert tone="info" title="{left.name} sudah diputus">

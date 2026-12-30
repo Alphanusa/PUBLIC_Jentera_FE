@@ -160,6 +160,7 @@ test.describe('akun AI', () => {
 		);
 		backend.on('GET /v1/ai/logins/l1', () => failure(404, 'not_found', 'Tidak ada'));
 		await page.goto('/akun-ai');
+		await page.getByRole('button', { name: 'Lihat server Codex, Kantor' }).click();
 		await page.getByRole('button', { name: 'Login Codex, Kantor di dev-jkt-01' }).click();
 		await expect(page.getByRole('radio', { name: /token Claude/ })).toHaveCount(0);
 		await page.getByRole('button', { name: 'Lanjut' }).click();
@@ -408,12 +409,13 @@ test('login dengan email lain harus dipilih dulu', async ({ page, backend }) => 
 	backend.on(`PATCH /v1/ai/accounts/${account().id}`, () => reply(account({ email: at.email, servers: [{ ...at, status: 'logged_in' }] })));
 	await page.goto('/akun-ai');
 	await expect(page.getByText('Akun tidak cocok')).toBeVisible();
-	await page.getByRole('button', { name: 'Login Claude Code, Kantor di dev-jkt-01' }).click();
+	await page.getByRole('button', { name: 'Lihat server Claude Code, Kantor' }).click();
+	await page.getByRole('button', { name: 'Periksa Claude Code, Kantor di dev-jkt-01' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Akun yang login tidak cocok' });
 	await expect(dialog).toContainText('kantor@contoh.test');
 	await dialog.getByRole('button', { name: 'Pakai akun ini' }).click();
 	await expect(dialog).toHaveCount(0);
-	await expect(page.getByText('Sudah login')).toBeVisible();
+	await expect(page.getByText('Semua siap')).toBeVisible();
 	expect(backend.calls[0].body).toEqual({ email: 'pribadi@contoh.test' });
 });
 
@@ -423,4 +425,22 @@ test('kendali dari depan komputernya terlihat dan bisa diambil', async ({ page, 
 	await expect(page.getByText('Dikendalikan dari komputernya')).toBeVisible();
 	await page.getByRole('button', { name: 'Ambil alih' }).click();
 	await expect(page.getByRole('dialog')).toContainText('orang di depan komputernya');
+});
+
+test('profil menunjukkan terpasang di server mana saja, yang bermasalah lebih dulu', async ({ page, backend }) => {
+	backend.servers = [server(), server({ id: 'pc', name: 'laptop', platform: 'windows', status: 'disconnected' })];
+	const at = account().servers[0];
+	const many = Array.from({ length: 7 }, (_, i) => ({ ...at, server: { id: `s${i}`, name: `srv-${i}` }, status: 'logged_in' as const }));
+	backend.accounts = [account({ servers: [...many, { ...at, server: { id: 'pc', name: 'laptop' }, status: 'disconnected' }, { ...at, server: { id: 'z', name: 'zeta' }, status: 'expired' }] })];
+	await page.goto('/akun-ai');
+	const row = page.getByRole('row', { name: /Claude Code, Kantor/ });
+	await expect(row).toContainText('9 server');
+	await expect(row).toContainText('laptop, srv-0, dan 7 lainnya');
+	await expect(row).toContainText('Login habis');
+	await row.getByRole('button', { name: 'Lihat server Claude Code, Kantor' }).click();
+	const places = page.getByRole('rowheader');
+	await expect(places.nth(1)).toContainText('zeta');
+	await expect(page.getByRole('row', { name: /laptop Komputer/ })).toContainText('Komputer offline');
+	await page.getByRole('button', { name: 'Tampilkan 4 server lagi' }).click();
+	await expect(places).toHaveCount(10);
 });

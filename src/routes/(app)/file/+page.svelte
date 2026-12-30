@@ -4,7 +4,7 @@
 	import FileBrowser from '#lib/files/FileBrowser.svelte';
 	import FileEditor from '#lib/files/FileEditor.svelte';
 	import { fileHref } from '#lib/files/path.ts';
-	import { serverStatus } from '#lib/labels.ts';
+	import { serverLook } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import PageHead from '#lib/ui/PageHead.svelte';
@@ -17,7 +17,7 @@
 		live.servers.get(query.get('server') ?? '') ?? servers.find((s) => s.status === 'connected') ?? servers[0]
 	);
 	const options = $derived(
-		servers.map((s) => ({ value: s.id, label: s.status === 'connected' ? s.name : `${s.name}, ${serverStatus[s.status].label.toLowerCase()}` }))
+		servers.map((s) => ({ value: s.id, label: s.status === 'connected' ? s.name : `${s.name}, ${serverLook(s).label.toLowerCase()}` }))
 	);
 	const opened = $derived(query.get('buka'));
 </script>

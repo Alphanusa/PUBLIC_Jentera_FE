@@ -162,6 +162,9 @@ test.describe('terminal', () => {
 		const box = page.getByRole('region', { name: /terminal/i });
 		const over = () => box.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
 		await expect.poll(over).toEqual([0, 0]);
+		const unused = box.locator('.xterm-viewport');
+		await expect(unused).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await expect(unused).toHaveCSS('overflow-y', 'hidden');
 	});
 
 	test('ukuran terminal mengikuti jendela', async ({ page, backend }) => {

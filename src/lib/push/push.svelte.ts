@@ -77,13 +77,13 @@ export class Push {
 			throw new ApiError(0, 'push_unavailable', 'Layanan notifikasi browser ini tidak bisa dihubungi. Coba lagi, atau pakai browser lain.');
 		}
 		const { endpoint, keys } = made.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-		const { data } = await call(
+		await call(
 			api.POST('/v1/push/subscriptions', {
 				body: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, name: deviceName(), kinds }
 			})
 		);
-		this.#endpoint = endpoint;
-		this.#put(data);
+		// One sign-in has one subscription, so this may have replaced an older one.
+		await this.load();
 	}
 
 	async choose(device: PushDevice, kinds: PushKind[]) {
@@ -101,7 +101,13 @@ export class Push {
 	}
 
 	async test(device: PushDevice) {
-		await call(api.POST('/v1/push/subscriptions/{id}/test', { params: { path: { id: device.id } } }));
+		try {
+			await call(api.POST('/v1/push/subscriptions/{id}/test', { params: { path: { id: device.id } } }));
+		} catch (error) {
+			// Jentera forgets a subscription that the push service no longer knows.
+			if (error instanceof ApiError && error.code === 'push_failed') await this.load();
+			throw error;
+		}
 	}
 
 	#put(device: PushDevice) {

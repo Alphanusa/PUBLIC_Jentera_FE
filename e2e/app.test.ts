@@ -297,3 +297,32 @@ test('permission yang dicabut langsung mengubah tampilan', async ({ page, backen
 	await expect(page.getByRole('link', { name: 'Tambah server' })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Sesi' })).toHaveCount(0);
 });
+
+test('notifikasi yang sudah mati bisa langsung dinyalakan lagi', async ({ page, context, backend }) => {
+	await context.grantPermissions(['notifications']);
+	// The test browser has no push service of its own.
+	await page.addInitScript(() => {
+		const endpoint = 'https://push.contoh.test/1';
+		let made: PushSubscription | null = null;
+		PushManager.prototype.getSubscription = async () => made;
+		PushManager.prototype.subscribe = async () =>
+			(made = { endpoint, unsubscribe: async () => true, toJSON: () => ({ endpoint, keys: { p256dh: 'a', auth: 'b' } }) } as unknown as PushSubscription);
+	});
+	let subscriptions: unknown[] = [];
+	const answer = (data: unknown) => ({ body: { message: 'ok', data } });
+	backend.on('GET /v1/push', () => answer({ public_key: 'BContoh', subscriptions }));
+	backend.on('POST /v1/push/subscriptions', (body) => {
+		subscriptions = [{ ...body, id: 'p1', current: true, created_at: new Date().toISOString() }];
+		return answer(subscriptions[0]);
+	});
+	backend.on('POST /v1/push/subscriptions/p1/test', () => {
+		subscriptions = [];
+		return { status: 502, body: { message: 'Layanan notifikasi perangkat ini menolak', error: 'push_failed' } };
+	});
+	await page.goto('/pengaturan');
+	const enable = page.getByRole('button', { name: 'Nyalakan di perangkat ini' });
+	await enable.click();
+	await page.getByRole('button', { name: 'Kirim percobaan' }).click();
+	await expect(page.getByText('Layanan notifikasi perangkat ini menolak')).toBeVisible();
+	await expect(enable).toBeVisible();
+});

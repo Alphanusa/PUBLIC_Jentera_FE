@@ -31,11 +31,11 @@ export function fromServer(server: Server): ServerForm {
 }
 
 /** Checks what the browser can know. The backend validates everything again. */
-export function check(form: ServerForm, windows = false): Record<string, string> {
+export function check(form: ServerForm, computer = false): Record<string, string> {
 	const errors: Record<string, string> = {};
 	if (!form.name.trim()) errors.name = 'Wajib diisi';
 	// A PC reaches out to Jentera itself, so it has no address to fill in.
-	if (windows) return errors;
+	if (computer) return errors;
 	const host = form.host.trim();
 	if (!host) errors.host = 'Wajib diisi';
 	else if (/[\s/@]/.test(host)) errors.host = 'Isi alamatnya saja, tanpa user atau http://';

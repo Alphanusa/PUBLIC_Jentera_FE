@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type TaskList } from '#lib/api/client.ts';
-	import { listStatus, providers, taskStatus } from '#lib/labels.ts';
+	import { listStatus, modelName, providers, taskStatus } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import { tokens } from '#lib/text.ts';
 	import ActionDialog from '#lib/ui/ActionDialog.svelte';
@@ -72,7 +72,7 @@
 						<span class="caption detail">{taskDetail(task, list)}</span>
 					</td>
 					<td><Status tone={status.tone} icon={status.icon}>{status.label}</Status></td>
-					<td>{providers[task.provider]}, {task.account.name}<span class="caption">{task.model_used ?? task.model}, {task.server.name}</span></td>
+					<td>{providers[task.provider]}, {task.account.name}<span class="caption">{modelName(task)}, {task.server.name}</span></td>
 					<td class="muted">{task.started_at ? tokens(task.usage?.total_tokens) : 'Belum ada'}</td>
 					<td class="action">
 						{#if mayControl && task.status === 'queued' && queued > 1}

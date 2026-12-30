@@ -3,7 +3,7 @@
 	import { api, ApiError, call, type Session } from '#lib/api/client.ts';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Steps from '#lib/ai/Steps.svelte';
-	import { endedReason, providers } from '#lib/labels.ts';
+	import { endedReason, modelName, providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import { fileHref } from '#lib/files/path.ts';
 	import { TerminalLink } from '#lib/terminal/link.ts';
@@ -147,7 +147,7 @@
 				<Meta label="Folder" value={session.working_directory || '~'} />
 				{#if agent}
 					<Meta label="AI dan profil" value="{providers[agent.provider]}, {agent.account.name}" />
-					<Meta label="Model" value={agent.model_used ?? agent.model} />
+					<Meta label="Model" value={modelName(agent)} />
 				{/if}
 				{#if session.chat}<Meta label="Chat" value={session.chat.name} />{/if}
 				{#if session.origin !== 'ai'}

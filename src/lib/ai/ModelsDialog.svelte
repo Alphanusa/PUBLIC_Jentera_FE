@@ -69,7 +69,9 @@
 </script>
 
 <Dialog title="Model di {accountName(account)}" {onclose}>
-	<p class="muted">AI di chat hanya bisa memakai model yang menyala buat tugas.</p>
+	<p class="muted" role="status">
+		{Object.keys(allowed).length ? 'AI di chat hanya bisa memakai model yang menyala buat tugas.' : 'Tidak ada yang dipilih, jadi AI di chat boleh memakai semua model.'}
+	</p>
 	{#if loading.error}<Alert tone="danger" title={loading.error} />{/if}
 	{#each shown as model (model.id)}
 		<div class="model">

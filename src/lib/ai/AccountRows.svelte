@@ -19,7 +19,7 @@
 	const id = $props.id();
 	const name = $derived(accountName(account));
 
-	const isComputer = (at: AIAccountServer) => live.servers.get(at.server.id)?.platform === 'windows';
+	const isComputer = (at: AIAccountServer) => live.servers.get(at.server.id)?.agent;
 	/** A computer that is switched off is normal, unlike a server that went away. */
 	const asleep = (at: AIAccountServer) => at.status === 'disconnected' && isComputer(at);
 	const daysLeft = (at: AIAccountServer) =>

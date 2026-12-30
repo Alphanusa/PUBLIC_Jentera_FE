@@ -52,11 +52,11 @@
 						<tr>
 							<td>
 								<a class="name" href="/server/{server.id}">{server.name}</a>
-								{#if server.platform === 'windows'}<span class="kind"><Icon name="computer" size={16} />Komputer</span>{/if}
+								{#if server.agent}<span class="kind"><Icon name="computer" size={16} />Komputer</span>{/if}
 								{#if server.description}
 									<span class="description">{server.description}</span>
 								{:else}
-									<span class="mono address">{server.platform === 'windows' ? server.host : `${server.username}@${server.host}:${server.port}`}</span>
+									<span class="mono address">{server.agent ? server.host : `${server.username}@${server.host}:${server.port}`}</span>
 								{/if}
 							</td>
 							<td class="muted">{environments[server.environment]}</td>
@@ -80,7 +80,7 @@
 											void opening.run(() => openTerminal({ server_id: server.id }));
 										}}>Buka terminal</Button
 									>
-								{:else if user.can('server:write') && server.status === 'pending' && server.platform === 'linux'}
+								{:else if user.can('server:write') && server.status === 'pending' && !server.agent}
 									<Button icon="link" href="/server/{server.id}">Lanjutkan</Button>
 								{/if}
 							</td>

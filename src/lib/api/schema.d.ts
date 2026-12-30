@@ -3140,6 +3140,11 @@ export interface components {
             api_version: string;
             /** @description Halaman unduhan aplikasi Windows dan Android (`APPS_URL`). Kosong kalau pengelola belum mengisinya */
             apps_url: string;
+            /**
+             * @description Hanya di workspace Lokal: command yang dijalankan aplikasi AI di komputer ini untuk tersambung lewat stdio. Di server Jentera field ini tidak ada, dan alamatnya `/mcp`
+             * @example "C:\Program Files\Jentera\Jentera.exe" mcp
+             */
+            mcp_command?: string;
         };
         AppToken: {
             token: string;

@@ -13,7 +13,7 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			// A static SPA, so the same build can later be loaded by Tauri.
+			// A static SPA, so the desktop app can later load the same screens.
 			adapter: adapter({ fallback: '200.html' }),
 			csp: {
 				mode: 'hash',

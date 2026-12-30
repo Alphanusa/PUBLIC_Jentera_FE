@@ -1,6 +1,7 @@
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { api, ApiError, call, handleDenied, type Me } from './api/client';
+import { connection } from './connection';
 import { allows, type Permission } from './permissions';
 
 let me = $state.raw<Me>();
@@ -32,12 +33,13 @@ export function stillSignedIn(): Promise<boolean> {
 }
 
 export function signIn(returnTo: string) {
-	location.assign(`/v1/auth/login?${new URLSearchParams({ return_to: returnTo })}`);
+	connection.leave(`/v1/auth/login?${new URLSearchParams({ return_to: returnTo })}`);
 }
 
 export async function signOut() {
 	const { data } = await call(api.POST('/v1/auth/logout'));
-	location.assign(data.logout_url ?? '/masuk');
+	if (data.logout_url) connection.leave(data.logout_url);
+	else location.assign('/masuk');
 }
 
 export function toSignIn() {

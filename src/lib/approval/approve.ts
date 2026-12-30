@@ -1,4 +1,5 @@
 import { api, ApiError, call, type Approval } from '../api/client';
+import { connection } from '../connection';
 
 /** The address to verify at, when the backend asks for a fresh confirmation in Logto. */
 export function confirmationUrl(error: unknown): string | undefined {
@@ -19,7 +20,7 @@ export async function approve(id: string, always: boolean): Promise<Approval | u
 	} catch (error) {
 		const url = confirmationUrl(error);
 		if (!url) throw error;
-		location.assign(url);
+		connection.leave(url);
 	}
 }
 

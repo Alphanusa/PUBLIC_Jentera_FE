@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
+	import { connection } from '#lib/connection.ts';
 	import { api, call, type SudoConfirmation } from '#lib/api/client.ts';
 	import { confirmationUrl } from '#lib/approval/approve.ts';
 	import ConfirmationResult from '#lib/approval/ConfirmationResult.svelte';
@@ -37,7 +38,7 @@
 				const url = confirmationUrl(error);
 				if (!url) throw error;
 				leaving = true;
-				location.assign(url);
+				connection.leave(url);
 			}
 		});
 </script>

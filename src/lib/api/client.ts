@@ -1,4 +1,5 @@
 import createClient from 'openapi-fetch';
+import { connection } from '../connection';
 import type { components, paths } from './schema';
 
 type Schemas = components['schemas'];
@@ -38,7 +39,7 @@ export function serverNow(): number {
 	return Date.now() + clockOffset;
 }
 
-export const api = createClient<paths>({ baseUrl: '/' });
+export const api = createClient<paths>({ baseUrl: connection.address });
 api.use({
 	onResponse({ response }) {
 		const date = Date.parse(response.headers.get('date') ?? '');

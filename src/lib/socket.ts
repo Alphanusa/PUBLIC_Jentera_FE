@@ -1,3 +1,5 @@
+import { connection } from './connection';
+
 export type CloseReason = 'signed_out' | 'forbidden' | 'gone';
 
 const final: Record<number, CloseReason> = {
@@ -51,9 +53,7 @@ export class Socket {
 
 	#open() {
 		this.#options.onstate?.('connecting');
-		const url = new URL(this.#options.path(), location.href);
-		url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-		const ws = new WebSocket(url);
+		const ws = connection.socket(this.#options.path());
 		ws.binaryType = 'arraybuffer';
 		this.#ws = ws;
 		ws.onopen = () => this.#options.onstate?.('open');

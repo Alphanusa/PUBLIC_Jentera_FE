@@ -1,6 +1,6 @@
 # Jentera Web
 
-Aplikasi web Jentera: daftar server, terminal SSH langsung di browser, ambil alih sesi, persetujuan sudo, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya build yang sama nanti bisa dipakai di Tauri.
+Aplikasi web Jentera: daftar server, terminal SSH langsung di browser, ambil alih sesi, persetujuan sudo, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya layar yang sama nanti bisa dipakai di aplikasi desktop.
 
 ## Menjalankan di laptop
 
@@ -22,6 +22,20 @@ Browser hanya berbicara dengan dev server. Semua permintaan ke `/v1`, termasuk W
 | `npm run api:types -- <openapi.yaml>` | Membuat ulang `src/lib/api/schema.d.ts` dari kontrak backend |
 
 Jalankan `npx playwright install chromium` sekali sebelum `npm run e2e`.
+
+## Pembagian kode
+
+| Path | Isi |
+|---|---|
+| `src/routes/` | Halaman |
+| `src/lib/ui/` | Komponen umum tanpa data Jentera |
+| `src/lib/{inventory,session,terminal,approval,audit}/` | Komponen dan logika per fitur |
+| `src/lib/api/` | Client bertipe dari kontrak backend |
+| `src/lib/live.svelte.ts` | Data server, sesi, dan izin yang selalu diperbarui |
+| `src/lib/user.svelte.ts` | Login, logout, dan permission user |
+| `src/lib/connection.ts` | Alamat Jentera, pembukaan WebSocket, dan perpindahan ke Logto |
+
+Halaman dan komponen hanya mengenal kontrak API. Hanya `connection.ts` yang tahu di mana Jentera berjalan, jadi aplikasi desktop cukup mengganti file itu untuk memakai server lain atau engine lokal. Permission selalu dicek lewat `user.can()`.
 
 ## Memasang
 

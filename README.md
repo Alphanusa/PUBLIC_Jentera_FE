@@ -1,3 +1,39 @@
+# Jentera Web
+
+Aplikasi web Jentera: daftar server, terminal SSH langsung di browser, ambil alih sesi, persetujuan sudo, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya build yang sama nanti bisa dipakai di Tauri.
+
+## Menjalankan di laptop
+
+Butuh Node.js 22 atau lebih baru, dan backend Jentera (`PUBLIC_Jentera_BE`) yang sedang berjalan.
+
+```sh
+npm ci
+JENTERA_API=http://127.0.0.1:8080 npm run dev
+```
+
+Browser hanya berbicara dengan dev server. Semua permintaan ke `/v1`, termasuk WebSocket, diteruskan ke `JENTERA_API`. Nilai bawaannya `http://127.0.0.1:8080`.
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run check` | Memeriksa tipe TypeScript dan Svelte |
+| `npm test` | Unit test |
+| `npm run e2e` | Test di Chromium memakai build produksi dan backend tiruan dari `e2e/backend.ts` |
+| `npm run build` | Membuat `build/` |
+| `npm run api:types -- <openapi.yaml>` | Membuat ulang `src/lib/api/schema.d.ts` dari kontrak backend |
+
+Jalankan `npx playwright install chromium` sekali sebelum `npm run e2e`.
+
+## Memasang
+
+Isi `build/` adalah file statis. Web server harus:
+
+- menyajikan `build/` dan API `/v1` dari origin yang sama, karena login memakai cookie `HttpOnly`;
+- mengembalikan `200.html` untuk path yang tidak cocok dengan file;
+- meneruskan WebSocket di `/v1`;
+- mengirim header `Content-Security-Policy: frame-ancestors 'none'`. CSP lainnya sudah ada di HTML, tetapi `frame-ancestors` hanya berlaku lewat header.
+
+Tombol muncul sesuai permission user, tetapi pemeriksaan sebenarnya ada di backend.
+
 # Vibe Code Starter Pack
 
 Folder `.claude/` siap pakai untuk Claude Code. Isinya membuat Claude:

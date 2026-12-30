@@ -32,6 +32,7 @@ import person from '@material-symbols/svg-300/sharp/person.svg?raw';
 import play_arrow from '@material-symbols/svg-300/sharp/play_arrow.svg?raw';
 import refresh from '@material-symbols/svg-300/sharp/refresh.svg?raw';
 import schedule from '@material-symbols/svg-300/sharp/schedule.svg?raw';
+import settings from '@material-symbols/svg-300/sharp/settings.svg?raw';
 import smart_toy from '@material-symbols/svg-300/sharp/smart_toy.svg?raw';
 import stop_circle from '@material-symbols/svg-300/sharp/stop_circle.svg?raw';
 import terminal from '@material-symbols/svg-300/sharp/terminal.svg?raw';
@@ -42,7 +43,7 @@ export const icons = {
 	add, arrow_back, check, check_circle, chevron_right, close, content_copy, dashboard,
 	delete: del, dns, edit, error, expand_more, folder_open, front_hand, help, history,
 	hourglass_top, hub, info, link, link_off, lock_open, login, logout, looks_one,
-	all_inclusive, notifications, pause, person, play_arrow, refresh, schedule, smart_toy,
+	all_inclusive, notifications, pause, person, play_arrow, refresh, schedule, settings, smart_toy,
 	stop_circle, terminal, visibility, warning
 };
 

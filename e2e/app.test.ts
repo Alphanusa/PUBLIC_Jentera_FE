@@ -156,6 +156,14 @@ test.describe('terminal', () => {
 		await expect.poll(() => backend.typed).toBe('ls\r');
 	});
 
+	test('terminal pas di tempatnya, tanpa scrollbar', async ({ page, backend }) => {
+		await page.goto(path);
+		await expect.poll(() => backend.sizes.length).toBeGreaterThan(0);
+		const box = page.getByRole('region', { name: /terminal/i });
+		const over = () => box.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+		await expect.poll(over).toEqual([0, 0]);
+	});
+
 	test('ukuran terminal mengikuti jendela', async ({ page, backend }) => {
 		await page.goto(path);
 		await expect.poll(() => backend.sizes.length).toBeGreaterThan(0);

@@ -79,6 +79,8 @@
 			lineHeight: 1.4,
 			scrollback: 10_000,
 			theme: theme(),
+			// Programs pick colors for a dark screen, and some of those pairs cannot be read on a light one.
+			minimumContrastRatio: 4.5,
 			// Links come from untrusted output, so they are never opened.
 			linkHandler: { activate: () => {} }
 		});
@@ -141,7 +143,8 @@
 		min-height: 0;
 		min-width: 0;
 		overflow: auto;
-		padding: var(--space-3) var(--space-4);
 		background: var(--bg);
 	}
+	/* FitAddon only leaves room for padding that is on this element. */
+	.terminal > :global(.xterm) { padding: var(--space-3) var(--space-4); }
 </style>

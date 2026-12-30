@@ -1,0 +1,109 @@
+/* Design tokens from Penpot, file "Jentara — UI": sets core, jentara/type, mode/light
+   and mode/dark. Change a value there first, then here. */
+:root {
+	color-scheme: light;
+	--bg: #f2f7f8;
+	--surface: #ffffff;
+	--border: #c9d6d9;
+	--hover: #0f22260f;
+	--inverse: #0f2226;
+	--glass-1: #ffffff99;
+	--glass-2: #ffffffb8;
+	--glass-3: #ffffffd9;
+	--glass-border: #ffffffa6;
+	--aurora-1: #96d9e1;
+	--aurora-2: #7fa8f5;
+	--text: #0f2226;
+	--text-secondary: #4a5e63;
+	--text-muted: #56696e;
+	--text-inverse: #e4eff1;
+	--brand: #206b77;
+	--brand-hover: #185760;
+	--brand-subtle: #206b771a;
+	--brand-on: #ffffff;
+	--success: #1a7f4b;
+	--success-subtle: #1a7f4b1a;
+	--warning: #9a5b00;
+	--warning-subtle: #9a5b001a;
+	--danger: #b42318;
+	--danger-subtle: #b423181a;
+	--info: #2f5fb3;
+	--info-subtle: #2f5fb31a;
+
+	--font-sans: 'Plus Jakarta Sans Variable', sans-serif;
+	--font-mono: 'Kode Mono Variable', monospace;
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 20px;
+	--space-6: 24px;
+	--space-8: 32px;
+	--control-sm: 32px;
+	--control-md: 40px;
+	--glass-blur: 20px;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--bg: #0a1418;
+	--surface: #16272c;
+	--border: #2c3e43;
+	--hover: #e4eff10f;
+	--inverse: #e4eff1;
+	--glass-1: #10222899;
+	--glass-2: #102228b8;
+	--glass-3: #102228d9;
+	--glass-border: #ffffff14;
+	--aurora-1: #10404a;
+	--aurora-2: #1b2f5c;
+	--text: #e4eff1;
+	--text-secondary: #a6babf;
+	--text-muted: #97adb2;
+	--text-inverse: #0f2226;
+	--brand: #3fb6c4;
+	--brand-hover: #5cc6d2;
+	--brand-subtle: #3fb6c424;
+	--brand-on: #062a30;
+	--success: #4acb8a;
+	--success-subtle: #4acb8a24;
+	--warning: #f2b544;
+	--warning-subtle: #f2b54424;
+	--danger: #f97066;
+	--danger-subtle: #f9706624;
+	--info: #7fa8f5;
+	--info-subtle: #7fa8f524;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		color-scheme: dark;
+		--bg: #0a1418;
+		--surface: #16272c;
+		--border: #2c3e43;
+		--hover: #e4eff10f;
+		--inverse: #e4eff1;
+		--glass-1: #10222899;
+		--glass-2: #102228b8;
+		--glass-3: #102228d9;
+		--glass-border: #ffffff14;
+		--aurora-1: #10404a;
+		--aurora-2: #1b2f5c;
+		--text: #e4eff1;
+		--text-secondary: #a6babf;
+		--text-muted: #97adb2;
+		--text-inverse: #0f2226;
+		--brand: #3fb6c4;
+		--brand-hover: #5cc6d2;
+		--brand-subtle: #3fb6c424;
+		--brand-on: #062a30;
+		--success: #4acb8a;
+		--success-subtle: #4acb8a24;
+		--warning: #f2b544;
+		--warning-subtle: #f2b54424;
+		--danger: #f97066;
+		--danger-subtle: #f9706624;
+		--info: #7fa8f5;
+		--info-subtle: #7fa8f524;
+	}
+}

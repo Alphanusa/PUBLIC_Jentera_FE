@@ -725,6 +725,7 @@ export interface components {
             environment?: components["schemas"]["Environment"];
             tags?: string[];
             notes?: string;
+            description?: string;
         };
         ServerUpdate: {
             name?: string;
@@ -733,6 +734,7 @@ export interface components {
             environment?: components["schemas"]["Environment"];
             tags?: string[];
             notes?: string;
+            description?: string;
             enabled?: boolean;
         };
         HostKey: {
@@ -766,6 +768,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             tags: string[];
             notes: string;
+            description: string;
             enabled: boolean;
             status: components["schemas"]["ServerStatus"];
             /**

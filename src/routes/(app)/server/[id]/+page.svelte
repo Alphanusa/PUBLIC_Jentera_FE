@@ -62,11 +62,17 @@
 
 	async function save() {
 		if (!form) return;
-		const { name, host, port, environment } = form;
+		const { name, host, port, environment, description } = form;
 		errors = check(form);
 		if (Object.keys(errors).length) return;
 		const saved = await saving.run(async () => {
-			const body = { name: name.trim(), host: host.trim(), port: Number(port), environment };
+			const body = {
+				name: name.trim(),
+				host: host.trim(),
+				port: Number(port),
+				environment,
+				description: description.trim()
+			};
 			live.put.server((await call(api.PATCH('/v1/servers/{id}', { params, body }))).data);
 		});
 		if (saved) dialog = undefined;
@@ -124,6 +130,15 @@
 
 		{#if setup && canWrite}
 			<Enroll {server} />
+		{/if}
+
+		{#if server.description || canWrite}
+			<section class="panel">
+				<h2>Deskripsi</h2>
+				<p class={['description', { muted: !server.description }]}>
+					{server.description || 'Belum diisi. Tulis kegunaan server ini lewat tombol Ubah, supaya AI tahu.'}
+				</p>
+			</section>
 		{/if}
 
 		{#if server.readiness}
@@ -252,6 +267,7 @@
 <style>
 	.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-5); align-items: start; }
 	section > p { margin-top: var(--space-1); }
+	.description { white-space: pre-line; overflow-wrap: anywhere; }
 	.line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 	.line > .check { flex: 1 1 200px; }
 	.check { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; }

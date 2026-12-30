@@ -2,6 +2,7 @@
 	import { environments } from '#lib/labels.ts';
 	import Field from '#lib/ui/Field.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import TextArea from '#lib/ui/TextArea.svelte';
 	import type { ServerForm } from './form';
 
 	type Props = { form: ServerForm; errors: Record<string, string>; disabled?: boolean };
@@ -15,6 +16,15 @@
 	<Field label="Nama server" hint="Tampil di daftar server" maxlength={100} {disabled} error={errors.name} bind:value={form.name} />
 	<Select label="Environment" hint="Untuk membedakan server" {options} {disabled} bind:value={form.environment} />
 </div>
+<TextArea
+	label="Deskripsi"
+	hint="Opsional. AI membaca ini untuk tahu kegunaan server, jadi jangan menulis password atau token."
+	placeholder="Contoh: server staging untuk API booking dan database-nya. Jangan restart saat jam kerja."
+	maxlength={2000}
+	{disabled}
+	error={errors.description}
+	bind:value={form.description}
+/>
 
 <style>
 	.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-4); }

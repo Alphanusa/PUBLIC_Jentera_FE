@@ -1,13 +1,22 @@
 import type { Environment, Server } from '../api/client';
 
-export type ServerForm = { name: string; host: string; port: string; environment: Environment; username: string };
+export type ServerForm = {
+	name: string;
+	host: string;
+	port: string;
+	environment: Environment;
+	username: string;
+	/** What the server is for. The AI reads it. */
+	description: string;
+};
 
 export const blank: ServerForm = {
 	name: '',
 	host: '',
 	port: '22',
 	environment: 'development',
-	username: 'jentera'
+	username: 'jentera',
+	description: ''
 };
 
 export function fromServer(server: Server): ServerForm {
@@ -16,7 +25,8 @@ export function fromServer(server: Server): ServerForm {
 		host: server.host,
 		port: String(server.port),
 		environment: server.environment,
-		username: server.username
+		username: server.username,
+		description: server.description
 	};
 }
 

@@ -75,8 +75,10 @@ test('wizard mendaftarkan server lalu menghubungkannya setelah fingerprint dicoc
 
 	await page.getByLabel('Host').fill('192.0.2.11');
 	await page.getByLabel('Nama server').fill('dev-jkt-01');
+	await page.getByLabel('Deskripsi').fill('Server staging untuk API booking');
 	await page.getByRole('button', { name: 'Lanjut', exact: true }).click();
 	await expect(page.getByText('| sudo bash')).toBeVisible();
+	expect(backend.calls[0]).toMatchObject({ route: 'POST /v1/servers', body: { description: 'Server staging untuk API booking' } });
 	await expect(page.getByText(/berlaku 1[45] menit/)).toBeVisible();
 
 	backend.push('server.updated', { ...added, enrollment: { expires_at, used_at: new Date().toISOString() } });
@@ -89,6 +91,19 @@ test('wizard mendaftarkan server lalu menghubungkannya setelah fingerprint dicoc
 	await page.getByRole('button', { name: 'Hubungkan' }).click();
 	await expect(page).toHaveURL(`/server/${added.id}`);
 	expect(backend.calls.at(-1)).toEqual({ route: `POST /v1/servers/${added.id}/connect`, body: { fingerprint: 'SHA256:abcdef' } });
+});
+
+test('deskripsi server bisa diubah dan tampil di detail', async ({ page, backend }) => {
+	const { id } = server();
+	backend.on(`PATCH /v1/servers/${id}`, (body) => reply(server(body)));
+	await page.goto(`/server/${id}`);
+	await expect(page.getByText('Belum diisi.')).toBeVisible();
+	await page.getByRole('button', { name: 'Ubah' }).click();
+	await page.getByLabel('Deskripsi').fill('Database produksi.\nJangan restart siang hari.');
+	await page.getByRole('button', { name: 'Simpan' }).click();
+	await expect(page.getByText('Jangan restart siang hari.')).toBeVisible();
+	expect(backend.calls).toHaveLength(1);
+	expect(backend.calls[0].body.description).toBe('Database produksi.\nJangan restart siang hari.');
 });
 
 test('fingerprint yang berubah saat menghubungkan harus dicocokkan ulang', async ({ page, backend }) => {

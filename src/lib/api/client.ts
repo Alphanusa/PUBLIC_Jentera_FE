@@ -89,8 +89,11 @@ export const raw = {
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
-/** Returns the answer body, or throws an ApiError with a message fit for the screen. */
-export async function call<T>(request: Promise<Result<T>>): Promise<T> {
+/**
+ * Returns the answer body, or throws an ApiError with a message fit for the screen.
+ * An answer without a body becomes `empty`, for files that may have nothing in them.
+ */
+export async function call<T>(request: Promise<Result<T>>, empty?: T): Promise<T> {
 	let result: Result<T>;
 	try {
 		result = await request;
@@ -98,6 +101,7 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
 		throw new ApiError(0, 'network', 'Jentera tidak bisa dihubungi. Cek koneksimu, lalu coba lagi.');
 	}
 	if (result.response.ok && result.data !== undefined) return result.data;
+	if (result.response.ok && empty !== undefined) return empty;
 
 	const body = (typeof result.error === 'object' && result.error ? result.error : {}) as Partial<
 		Schemas['Error']

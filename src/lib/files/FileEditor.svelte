@@ -42,7 +42,7 @@
 			}
 			let tag: string | null = null;
 			const request = api.GET('/v1/servers/{id}/files/content', { params, parseAs: 'arrayBuffer' });
-			const bytes = await call(request);
+			const bytes = await call(request, new ArrayBuffer(0));
 			tag = (await request).response.headers.get('etag');
 			const read = readText(bytes);
 			if (!read) {

@@ -9,6 +9,7 @@
 	import Alert from '#lib/ui/Alert.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import PageHead from '#lib/ui/PageHead.svelte';
+	import { user } from '#lib/user.svelte.ts';
 
 	let settings = $state.raw<Settings>();
 	const loading = new Action();
@@ -17,18 +18,18 @@
 </script>
 
 <div class="page">
-	<PageHead title="Pengaturan" subtitle="Berlaku untuk semua orang di Jentera ini, kecuali notifikasi dan perangkat" />
+	<PageHead title="Pengaturan" subtitle={user.local ? 'Berlaku untuk workspace di komputer ini' : 'Berlaku untuk semua orang di Jentera ini, kecuali notifikasi dan perangkat'} />
 	<ConfirmationResult success="Verifikasi berhasil. Pengaturan sudah berubah." />
 	{#if loading.error}
 		<Alert tone="danger" title={loading.error}><Button kind="ghost" icon="refresh" onclick={load}>Coba lagi</Button></Alert>
 	{/if}
 	<div class="columns">
 		{#if settings}
-			<SudoConfirmation bind:settings />
+			{#if !user.local}<SudoConfirmation bind:settings />{/if}
 			<RecordingDays bind:settings />
 		{/if}
 		<PushSettings />
-		<Devices />
+		{#if !user.local}<Devices />{/if}
 	</div>
 </div>
 

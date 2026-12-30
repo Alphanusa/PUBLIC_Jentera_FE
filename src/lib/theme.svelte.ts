@@ -8,14 +8,23 @@ function saved(): Mode {
 
 let mode = $state<Mode>(saved());
 
+function show(next: Mode) {
+	mode = next;
+	if (next === 'system') delete document.documentElement.dataset.theme;
+	else document.documentElement.dataset.theme = next;
+}
+
+// Another tab, or another workspace in the desktop app, changed it.
+addEventListener('storage', (event) => {
+	if (event.key === key || event.key === null) show(event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : 'system');
+});
+
 export const theme = {
 	get mode() {
 		return mode;
 	},
 	set mode(next: Mode) {
-		mode = next;
-		if (next === 'system') delete document.documentElement.dataset.theme;
-		else document.documentElement.dataset.theme = next;
+		show(next);
 		try {
 			if (next === 'system') localStorage.removeItem(key);
 			else localStorage.setItem(key, next);

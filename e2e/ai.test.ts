@@ -444,3 +444,34 @@ test('profil menunjukkan terpasang di server mana saja, yang bermasalah lebih du
 	await page.getByRole('button', { name: 'Tampilkan 4 server lagi' }).click();
 	await expect(places).toHaveCount(10);
 });
+
+test('workspace Lokal tidak punya login, dan memasang Agent dari komputer user', async ({ page, backend }) => {
+	backend.me = { ...me, local: true };
+	const pending = server({ status: 'pending', enrollment: null });
+	backend.servers = [pending];
+	backend.on(`POST /v1/servers/${pending.id}/enrollments`, () => reply({ command: 'contoh | ssh admin@server', run_on: 'computer', expires_at: '2099-01-01T00:00:00Z' }));
+	await page.goto('/pengaturan');
+	await expect(page.getByRole('heading', { name: 'Rekaman terminal' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Konfirmasi izin sudo' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Perangkat yang sedang masuk' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Akun', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Keluar' })).toHaveCount(0);
+	await page.goto('/server/tambah');
+	await expect(page.getByLabel('Host')).toBeVisible();
+	await expect(page.getByRole('radio')).toHaveCount(0);
+	await page.goto(`/server/${pending.id}`);
+	await page.getByRole('button', { name: 'Buat perintah baru' }).click();
+	await expect(page.getByText('Tempel di terminal komputermu sendiri')).toBeVisible();
+});
+
+test('pilihan tampilan mengikuti tab lain', async ({ page, backend, context }) => {
+	backend.sessions = [];
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	const other = await context.newPage();
+	await other.goto('/icon-192.png');
+	await other.evaluate(() => localStorage.setItem('jentera:mode', 'dark'));
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	await other.evaluate(() => localStorage.removeItem('jentera:mode'));
+	await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+});

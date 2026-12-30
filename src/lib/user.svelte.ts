@@ -10,6 +10,10 @@ export const user = {
 	get me() {
 		return me;
 	},
+	/** The Lokal workspace of the desktop app: one user, who never signs in or out. */
+	get local() {
+		return !!me?.local;
+	},
 	/** Shapes the screen only. The backend checks every request again. */
 	can(permission: Permission): boolean {
 		return !!me && allows(me.permissions, permission);

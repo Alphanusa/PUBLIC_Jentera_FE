@@ -56,7 +56,7 @@
 	{#if !user.can('server:write')}
 		<Alert tone="warning" title="Akunmu tidak punya izin menambah server">Izin yang dibutuhkan: server:write.</Alert>
 	{:else}
-		{#if !id}
+		{#if !id && !user.local}
 			<div class="kinds">
 				<Choice name="jenis" value="linux" icon="dns" label="Server Linux" detail="Jentera masuk lewat SSH" bind:group={platform} />
 				<Choice name="jenis" value="windows" icon="computer" label="Komputer" detail="Dihubungkan lewat aplikasi Jentera" bind:group={platform} />

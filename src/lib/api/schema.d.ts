@@ -724,7 +724,7 @@ export interface components {
             username?: string;
             environment?: components["schemas"]["Environment"];
             tags?: string[];
-            notes?: string;
+            /** @description Untuk apa server ini. Informasi untuk manusia dan AI, tidak menentukan izin. */
             description?: string;
         };
         ServerUpdate: {
@@ -733,7 +733,7 @@ export interface components {
             port?: number;
             environment?: components["schemas"]["Environment"];
             tags?: string[];
-            notes?: string;
+            /** @description Untuk apa server ini. Informasi untuk manusia dan AI, tidak menentukan izin. */
             description?: string;
             enabled?: boolean;
         };
@@ -767,7 +767,7 @@ export interface components {
             username: string;
             environment: components["schemas"]["Environment"];
             tags: string[];
-            notes: string;
+            /** @description Kosong berarti tanpa deskripsi */
             description: string;
             enabled: boolean;
             status: components["schemas"]["ServerStatus"];
@@ -889,6 +889,14 @@ export interface components {
             /** Format: uuid */
             id: string;
             server: components["schemas"]["Ref"];
+            /** @description Sesi yang disebut pemintanya. null kalau tidak menyebut sesi yang dikenal. */
+            session: components["schemas"]["Ref"] | null;
+            /**
+             * @description Petunjuk, bukan bukti, karena semua sesi memakai user OS yang sama. `match` nomor login SSH
+             *     cocok dengan sesi itu, `mismatch` tidak cocok, `unknown` tidak bisa diperiksa.
+             * @enum {string}
+             */
+            session_check: "match" | "mismatch" | "unknown";
             /** @description User OS yang meminta */
             username: string;
             argv: string[];

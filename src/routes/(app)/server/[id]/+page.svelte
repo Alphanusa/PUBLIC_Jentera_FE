@@ -83,9 +83,11 @@
 	}
 
 	async function remove() {
+		// Leaving the page changes `id`, and removing the server first would flash "not found".
+		const removed = id;
 		await call(api.DELETE('/v1/servers/{id}', { params }));
 		await goto('/server');
-		live.put.removed(id);
+		live.put.removed(removed);
 	}
 </script>
 

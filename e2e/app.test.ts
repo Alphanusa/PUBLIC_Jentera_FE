@@ -106,6 +106,16 @@ test('deskripsi server bisa diubah dan tampil di detail', async ({ page, backend
 	expect(backend.calls[0].body.description).toBe('Database produksi.\nJangan restart siang hari.');
 });
 
+test('server yang dihapus hilang dari daftar', async ({ page, backend }) => {
+	const { id } = server();
+	backend.on(`DELETE /v1/servers/${id}`, () => reply(null));
+	await page.goto(`/server/${id}`);
+	await page.getByRole('button', { name: 'Hapus' }).click();
+	await page.getByRole('button', { name: 'Hapus server' }).click();
+	await expect(page).toHaveURL('/server');
+	await expect(page.getByText('dev-jkt-01')).toHaveCount(0);
+});
+
 test('fingerprint yang berubah saat menghubungkan harus dicocokkan ulang', async ({ page, backend }) => {
 	backend.servers = [server({ status: 'host_key_changed' })];
 	const id = server().id;
@@ -235,6 +245,13 @@ test.describe('izin sudo', () => {
 		await expect(dialog.getByText('Command ini berisi karakter tersembunyi')).toBeVisible();
 		await expect(dialog.getByText('U+202E')).toBeVisible();
 		await expect(dialog.getByText('Selalu izinkan command persis ini')).toHaveCount(0);
+	});
+
+	test('memperingatkan asal sesi yang tidak cocok', async ({ page, backend }) => {
+		backend.approvals = [approval({ session_check: 'mismatch' })];
+		await page.goto('/izin');
+		await expect(page.getByText('Asal sesinya tidak cocok')).toBeVisible();
+		await expect(page.getByText('Mengaku dari sesi')).toBeVisible();
 	});
 
 	test('membuka Logto kalau butuh konfirmasi', async ({ page, backend }) => {

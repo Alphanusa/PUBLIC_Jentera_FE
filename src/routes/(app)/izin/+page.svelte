@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type ApprovalRule } from '#lib/api/client.ts';
+	import { sessionLabel } from '#lib/approval/approve.ts';
 	import ApprovalDialog from '#lib/approval/ApprovalDialog.svelte';
 	import ConfirmationResult from '#lib/approval/ConfirmationResult.svelte';
 	import Outcome from '#lib/approval/Outcome.svelte';
@@ -54,6 +55,7 @@
 					{#if open}<Warnings {approval} />{/if}
 				</div>
 				<Meta label="Server" value={approval.server.name} />
+				{#if approval.session}<Meta label={sessionLabel(approval)} value={approval.session.name} />{/if}
 				{#if open}
 					<Meta label="Kedaluwarsa dalam" value={countdown(Date.parse(approval.expires_at) - now())} />
 					<Button icon="visibility" onclick={() => (openedId = approval.id)}>

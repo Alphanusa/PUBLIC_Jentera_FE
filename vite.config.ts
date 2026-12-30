@@ -32,6 +32,13 @@ export default defineConfig({
 			}
 		})
 	],
-	server: { proxy: { '/v1': { target: backend, ws: true } } },
+	server: {
+		proxy: {
+			'/v1': { target: backend, ws: true },
+			// The install script and the Agent it downloads. Patterns, so pages like /server stay here.
+			'^/s/': backend,
+			'^/agent/': backend
+		}
+	},
 	test: { include: ['src/**/*.test.ts'] }
 });

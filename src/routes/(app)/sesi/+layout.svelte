@@ -102,7 +102,7 @@
 	<NewSession
 		onclose={() => {
 			creating = false;
-			if (page.url.searchParams.has('baru')) void goto(page.url.pathname, { replaceState: true });
+			if (page.url.searchParams.has('baru')) void goto(page.url.pathname, { replace: true });
 		}}
 	/>
 {/if}

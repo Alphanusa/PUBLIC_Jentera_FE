@@ -28,6 +28,11 @@ export async function deny(id: string): Promise<Approval> {
 	return (await call(api.POST('/v1/approvals/{id}/deny', { params: { path: { id } } }))).data;
 }
 
+/** All sessions share one OS user, so the session is a hint and never proof. */
+export function sessionLabel(approval: Approval): string {
+	return approval.session_check === 'match' ? 'Sesi' : 'Mengaku dari sesi';
+}
+
 /** Results the backend adds to the address after a confirmation. */
 export const confirmationResults: Record<string, string> = {
 	confirmation_failed: 'Verifikasi gagal. Coba lagi.',

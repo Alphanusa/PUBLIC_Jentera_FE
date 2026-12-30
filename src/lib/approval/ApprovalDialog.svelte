@@ -11,7 +11,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Meta from '#lib/ui/Meta.svelte';
 	import { user } from '#lib/user.svelte.ts';
-	import { approve, deny } from './approve';
+	import { approve, deny, sessionLabel } from './approve';
 	import Outcome from './Outcome.svelte';
 	import Warnings from './Warnings.svelte';
 
@@ -37,6 +37,7 @@
 <Dialog title="{approval.server.name} minta izin sudo" tone="warning" {onclose}>
 	<dl>
 		<Meta label="Server" value={approval.server.name} />
+		{#if approval.session}<Meta label={sessionLabel(approval)} value={approval.session.name} />{/if}
 		<Meta label="Diminta user" value={approval.username} />
 		{#if open}<Meta label="Kedaluwarsa dalam" value={countdown(Date.parse(approval.expires_at) - now())} />{/if}
 	</dl>

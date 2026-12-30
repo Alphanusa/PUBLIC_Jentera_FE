@@ -35,6 +35,8 @@ export default defineConfig({
 	server: {
 		proxy: {
 			'/v1': { target: backend, ws: true },
+			// AI apps sign in and call tools here.
+			'^/(oauth/|\\.well-known/|mcp$)': backend,
 			// The install script and the Agent it downloads. Patterns, so pages like /server stay here.
 			'^/s/': backend,
 			'^/agent/': backend

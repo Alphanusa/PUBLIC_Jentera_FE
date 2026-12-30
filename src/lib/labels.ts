@@ -1,4 +1,4 @@
-import type { AuditEvent, Environment, Server, Session } from './api/client';
+import type { AIAccountServer, AIProvider, AIRun, AuditEvent, Environment, Server, Session, Task, TaskList } from './api/client';
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
@@ -68,5 +68,102 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'sudo.cancel': 'Permintaan sudo dibatalkan',
 	'sudo.rule_create': 'Selalu mengizinkan command',
 	'sudo.rule_revoke': 'Mencabut izin permanen',
-	'settings.update': 'Mengubah pengaturan'
+	'settings.update': 'Mengubah pengaturan',
+	'server.agent_key': 'Mendaftarkan kunci PC',
+	'emergency.stop': 'Menghentikan semua AI',
+	'emergency.resume': 'Mengizinkan AI lagi',
+	'file.read': 'Membaca file',
+	'file.write': 'Menyimpan file',
+	'file.mkdir': 'Membuat folder',
+	'file.move': 'Memindahkan file',
+	'file.copy': 'Menyalin file',
+	'file.chmod': 'Mengubah izin file',
+	'file.delete': 'Menghapus file',
+	'recording.read': 'Melihat rekaman',
+	'recording.delete': 'Menghapus rekaman',
+	'connection.create': 'Menyambungkan aplikasi AI',
+	'connection.update': 'Mengubah izin aplikasi AI',
+	'connection.revoke': 'Memutus aplikasi AI',
+	'connection.token_reuse': 'Token lama dipakai lagi, koneksi diputus',
+	'access.request': 'AI meminta akses',
+	'access.approve': 'Memberi akses ke AI',
+	'access.deny': 'Menolak akses AI',
+	'chat.register': 'Chat mendaftar',
+	'session.input': 'Mengetik di terminal lewat AI',
+	'command.run': 'Menjalankan command lewat AI',
+	'task_list.create': 'Membuat daftar tugas',
+	'task_list.update': 'Mengubah daftar tugas',
+	'task_list.pause': 'Menjeda daftar tugas',
+	'task_list.resume': 'Melanjutkan daftar tugas',
+	'task_list.cancel': 'Membatalkan daftar tugas',
+	'task.start': 'Memulai tugas',
+	'task.end': 'Tugas berakhir',
+	'task.review': 'Memeriksa hasil tugas',
+	'task.retry': 'Mengulang tugas',
+	'agent.start': 'Memulai Codex atau Claude Code',
+	'agent.end': 'Codex atau Claude Code berakhir',
+	'agent.prompt': 'Memberi perintah ke agent',
+	'ai_account.create': 'Menambah akun AI',
+	'ai_account.update': 'Mengubah akun AI',
+	'ai_account.delete': 'Menghapus akun AI',
+	'ai_account.login': 'Login akun AI',
+	'ai_account.logout': 'Logout akun AI',
+	'ai_account.key_install': 'Memasang API key',
+	'ai_account.key_remove': 'Menghapus API key'
+};
+
+export const providers: Record<AIProvider, string> = { codex: 'Codex', claude: 'Claude Code' };
+
+/** "Codex, Kantor". One provider can have several accounts, so the label is always shown. */
+export function accountName(account: { provider: AIProvider; label: string; machine?: { name: string } | null }): string {
+	return `${providers[account.provider]}, ${account.label}${account.machine ? ` di ${account.machine.name}` : ''}`;
+}
+
+export const loginStatus: Record<AIAccountServer['status'], Look> = {
+	logged_in: { label: 'Sudah login', tone: 'success', icon: 'check_circle' },
+	logged_out: { label: 'Belum login', tone: 'warning', icon: 'logout' },
+	cli_missing: { label: 'CLI belum ada', tone: 'neutral', icon: 'download' },
+	disconnected: { label: 'Server terputus', tone: 'danger', icon: 'link_off' },
+	unknown: { label: 'Belum dicek', tone: 'neutral', icon: 'help' }
+};
+
+export const runState: Record<AIRun['state'], Look> = {
+	starting: { label: 'Memulai', tone: 'neutral', icon: 'hourglass_top' },
+	working: { label: 'Bekerja', tone: 'success', icon: 'play_arrow' },
+	waiting_input: { label: 'Menunggu kamu', tone: 'warning', icon: 'front_hand' },
+	idle: { label: 'Menunggu perintah', tone: 'neutral', icon: 'pause' },
+	logged_out: { label: 'Akun logout', tone: 'warning', icon: 'logout' },
+	limited: { label: 'Kena limit', tone: 'warning', icon: 'schedule' },
+	finished: { label: 'Selesai', tone: 'info', icon: 'check' },
+	failed: { label: 'Gagal', tone: 'danger', icon: 'error' },
+	unknown: { label: 'Tidak pasti', tone: 'neutral', icon: 'help' }
+};
+
+export const taskStatus: Record<Task['status'], Look> = {
+	queued: { label: 'Antre', tone: 'neutral', icon: 'schedule' },
+	running: { label: 'Dikerjakan', tone: 'success', icon: 'play_arrow' },
+	waiting_input: { label: 'Menunggu kamu', tone: 'warning', icon: 'front_hand' },
+	waiting_login: { label: 'Menunggu login', tone: 'warning', icon: 'pause' },
+	checking: { label: 'Diperiksa', tone: 'info', icon: 'hourglass_top' },
+	review: { label: 'Menunggu pemeriksaan', tone: 'warning', icon: 'visibility' },
+	done: { label: 'Selesai', tone: 'info', icon: 'check' },
+	failed: { label: 'Gagal', tone: 'danger', icon: 'error' },
+	cancelled: { label: 'Dibatalkan', tone: 'neutral', icon: 'close' }
+};
+
+export const waitingFor: Record<NonNullable<Task['waiting_for']>, string> = {
+	tasks: 'Menunggu tugas lain selesai',
+	account: 'Akun AI-nya sedang penuh',
+	parallel: 'Menunggu giliran',
+	server: 'Server terputus',
+	paused: 'Daftar tugas dijeda',
+	stopped: 'AI sedang dihentikan',
+	access: 'Izin aplikasi AI berubah, jadi tugas ini tidak boleh jalan'
+};
+
+export const listStatus: Record<TaskList['status'], Look> = {
+	active: { label: 'Berjalan', tone: 'success', icon: 'play_arrow' },
+	paused: { label: 'Dijeda', tone: 'warning', icon: 'pause' },
+	done: { label: 'Selesai', tone: 'info', icon: 'check' },
+	cancelled: { label: 'Dibatalkan', tone: 'neutral', icon: 'close' }
 };

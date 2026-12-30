@@ -1,5 +1,16 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { api, call, messageOf, type Approval, type Server, type Session } from './api/client';
+import {
+	api,
+	call,
+	messageOf,
+	type AccessRequest,
+	type AIAccount,
+	type Approval,
+	type Emergency,
+	type Server,
+	type Session,
+	type TaskList
+} from './api/client';
 import { now } from './clock.svelte';
 import { Socket } from './socket';
 import { stillSignedIn, toSignIn, user } from './user.svelte';
@@ -9,11 +20,24 @@ type LiveEvent =
 	| { type: 'server.updated'; data: Server }
 	| { type: 'server.deleted'; data: { id: string } }
 	| { type: 'session.updated'; data: Session }
-	| { type: 'approval.updated'; data: Approval };
+	| { type: 'approval.updated'; data: Approval }
+	| { type: 'emergency.updated'; data: Emergency }
+	| { type: 'task_list.updated'; data: TaskList }
+	| { type: 'ai_account.updated'; data: Omit<AIAccount, 'can_manage' | 'can_use'> & Partial<AIAccount> }
+	| { type: 'ai_account.deleted'; data: { id: string } }
+	| { type: 'project.updated' | 'connection.updated' | 'connection.deleted' | 'access_request.updated'; data: { id: string } };
+
+/** Things that differ per user, so an event only says that they changed. */
+export type Topic = 'project' | 'connection' | 'access_request';
 
 const servers = new SvelteMap<string, Server>();
 const sessions = new SvelteMap<string, Session>();
 const approvals = new SvelteMap<string, Approval>();
+const accounts = new SvelteMap<string, AIAccount>();
+const taskLists = new SvelteMap<string, TaskList>();
+const accessRequests = new SvelteMap<string, AccessRequest>();
+const watchers = new Set<{ topic: Topic; reload: () => void }>();
+let emergency = $state.raw<Emergency>();
 let loaded = $state(false);
 let connected = $state(false);
 let failure = $state<string>();
@@ -39,7 +63,50 @@ function apply(event: LiveEvent) {
 			break;
 		case 'approval.updated':
 			approvals.set(event.data.id, event.data);
+			break;
+		case 'emergency.updated':
+			emergency = event.data;
+			break;
+		case 'task_list.updated':
+			taskLists.set(event.data.id, event.data);
+			break;
+		case 'ai_account.updated': {
+			// The event goes to everyone, so what this user may do comes from the last answer.
+			const known = accounts.get(event.data.id);
+			if (known) accounts.set(known.id, { ...known, ...event.data });
+			else void loadAccounts();
+			break;
+		}
+		case 'ai_account.deleted':
+			accounts.delete(event.data.id);
+			break;
+		case 'access_request.updated':
+			void loadAccessRequests();
+			notify('access_request');
+			break;
+		case 'project.updated':
+			notify('project');
+			break;
+		case 'connection.updated':
+		case 'connection.deleted':
+			notify('connection');
 	}
+}
+
+function notify(topic: Topic) {
+	for (const watcher of watchers) if (watcher.topic === topic) watcher.reload();
+}
+
+/** A missed refresh is repaired by the next event or reload, so it never blocks the screen. */
+async function loadAccounts() {
+	const data = await call(api.GET('/v1/ai/accounts')).then((r) => r.data, () => undefined);
+	if (data) replace(accounts, data);
+}
+
+async function loadAccessRequests() {
+	if (!user.can('mcp:manage')) return;
+	const data = await call(api.GET('/v1/access-requests')).then((r) => r.data, () => undefined);
+	if (data) replace(accessRequests, data);
 }
 
 function replace<T extends { id: string }>(map: SvelteMap<string, T>, items: T[]) {
@@ -53,7 +120,7 @@ async function reload() {
 	held = [];
 	try {
 		const seesSessions = user.can('session:read');
-		const [allServers, active, ended, pending] = await Promise.all([
+		const [allServers, active, ended, pending, stop, allAccounts, lists, asked] = await Promise.all([
 			user.can('server:read') ? call(api.GET('/v1/servers')).then((r) => r.data) : [],
 			seesSessions
 				? call(api.GET('/v1/sessions', { params: { query: { active: true, size: 1000 } } })).then((r) => r.data)
@@ -63,12 +130,23 @@ async function reload() {
 				: [],
 			seesSessions
 				? call(api.GET('/v1/approvals', { params: { query: { status: 'pending', size: 1000 } } })).then((r) => r.data)
-				: []
+				: [],
+			seesSessions ? call(api.GET('/v1/emergency')).then((r) => r.data) : undefined,
+			seesSessions ? call(api.GET('/v1/ai/accounts')).then((r) => r.data) : [],
+			seesSessions
+				? call(api.GET('/v1/task-lists', { params: { query: { size: 50 } } })).then((r) => r.data)
+				: [],
+			user.can('mcp:manage') ? call(api.GET('/v1/access-requests')).then((r) => r.data) : []
 		]);
 		if (run !== loading) return;
 		replace(servers, allServers);
 		replace(sessions, [...active, ...ended]);
 		replace(approvals, pending);
+		replace(accounts, allAccounts);
+		replace(taskLists, lists);
+		replace(accessRequests, asked);
+		emergency = stop;
+		for (const { reload } of watchers) reload();
 		loaded = true;
 		failure = undefined;
 	} catch (error) {
@@ -86,6 +164,15 @@ export const live = {
 	sessions,
 	/** Every request seen since the last reload, also the answered ones. */
 	approvals,
+	accounts,
+	/** The 50 newest lists, and every other one that changed since. */
+	taskLists,
+	/** Requests from AI for more access, still waiting. */
+	accessRequests,
+	/** Whether AI is stopped, or undefined when this user may not see it. */
+	get emergency() {
+		return emergency;
+	},
 	get loaded() {
 		return loaded;
 	},
@@ -99,11 +186,24 @@ export const live = {
 		return [...approvals.values()].filter(isPending);
 	},
 	reload,
+	/** Reads all AI accounts again, for one whose rights are not known yet. */
+	reloadAccounts: loadAccounts,
+	/** Runs `reload` whenever something under `topic` changed. Returns how to stop. */
+	watch(topic: Topic, reload: () => void) {
+		const watcher = { topic, reload };
+		watchers.add(watcher);
+		return () => void watchers.delete(watcher);
+	},
 	/** Puts the answer of a request in place without waiting for its event. */
 	put: {
 		server: (data: Server) => apply({ type: 'server.updated', data }),
 		session: (data: Session) => apply({ type: 'session.updated', data }),
 		approval: (data: Approval) => apply({ type: 'approval.updated', data }),
+		emergency: (data: Emergency) => apply({ type: 'emergency.updated', data }),
+		account: (data: AIAccount) => apply({ type: 'ai_account.updated', data }),
+		taskList: (data: TaskList) => apply({ type: 'task_list.updated', data }),
+		answered: (id: string) => void accessRequests.delete(id),
+		removedAccount: (id: string) => apply({ type: 'ai_account.deleted', data: { id } }),
 		removed: (id: string) => apply({ type: 'server.deleted', data: { id } })
 	},
 	start() {
@@ -130,10 +230,13 @@ export const live = {
 			socket?.close();
 			loading++;
 			loaded = connected = false;
-			failure = undefined;
+			failure = emergency = undefined;
 			servers.clear();
 			sessions.clear();
 			approvals.clear();
+			accounts.clear();
+			taskLists.clear();
+			accessRequests.clear();
 		};
 	}
 };

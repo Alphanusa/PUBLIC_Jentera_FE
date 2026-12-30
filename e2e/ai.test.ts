@@ -1,0 +1,384 @@
+import {
+	accessRequest, account, aiSession, connection, event, expect, me, project, run, server, serverAI, session, task, taskList, test, usage
+} from './backend';
+
+const reply = (data: unknown, status = 200) => ({ status, body: { message: 'ok', data } });
+const failure = (status: number, error: string, message: string, data?: unknown) => ({ status, body: { message, error, data } });
+
+test.describe('stop darurat', () => {
+	const stopped = {
+		stopped: true, by: { id: me.id, name: me.name }, at: new Date().toISOString(), note: '',
+		sessions: [
+			{ session: { id: aiSession().id, name: 'Backend booking' }, server: { id: server().id, name: 'dev-jkt-01' }, state: 'interrupted' as const },
+			{ session: { id: 's2', name: 'Halaman jadwal' }, server: { id: 'x', name: 'dev-jkt-02' }, state: 'unreachable' as const }
+		]
+	};
+
+	test('menghentikan dari halaman mana pun dan jujur soal yang belum terbukti berhenti', async ({ page, backend }) => {
+		backend.sessions = [aiSession(), session({ id: 'manual' })];
+		backend.on('POST /v1/emergency/stop', () => reply(stopped));
+		await page.goto('/audit');
+		await page.getByRole('button', { name: 'Hentikan semua AI' }).click();
+		await expect(page.getByRole('dialog')).toContainText('1 sesi AI berhenti sekarang');
+		expect(backend.calls).toHaveLength(0);
+		await page.getByRole('button', { name: 'Hentikan semua', exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: 'AI dihentikan, tapi belum semuanya terbukti berhenti' });
+		await expect(dialog).toContainText('Server terputus, belum terkirim');
+		await expect(dialog.getByRole('button', { name: 'Akhiri' })).toHaveCount(1);
+		await dialog.getByRole('button', { name: 'Tutup' }).click();
+		await expect(page.getByRole('button', { name: 'AI dihentikan' })).toBeVisible();
+	});
+
+	test('hanya pengelola yang bisa mengizinkan AI lagi', async ({ page, backend }) => {
+		backend.me = { ...me, permissions: ['server:read', 'session:read', 'session:control'] };
+		await page.goto('/');
+		await expect(page.getByRole('button', { name: 'Hentikan semua AI' })).toBeVisible();
+		backend.push('emergency.updated', { ...stopped, sessions: [] });
+		await page.getByRole('button', { name: 'AI dihentikan' }).click();
+		await expect(page.getByRole('dialog', { name: 'Semua AI sudah berhenti' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Izinkan AI bekerja lagi' })).toHaveCount(0);
+	});
+});
+
+test.describe('persetujuan koneksi MCP', () => {
+	const path = '/v1/connection-requests/r1';
+	const request = { id: 'r1', app: { name: 'ChatGPT', host: 'chatgpt.com' }, callback_host: 'chatgpt.com', callback_local: false, existing: [], expires_at: '2099-01-01T00:00:00Z' };
+
+	test('tidak memberi akses apa pun sebelum server dipilih', async ({ page, backend }) => {
+		backend.on(`GET ${path}`, () => reply(request));
+		backend.on(`POST ${path}/approve`, () => reply({ redirect_url: '/masuk?kembali=ya' }));
+		await page.goto('/koneksi/izinkan?request=r1');
+		await expect(page.getByRole('heading', { name: 'ChatGPT mau mengakses Jentera' })).toBeVisible();
+		await expect(page.getByRole('navigation')).toHaveCount(0);
+		const allow = page.getByRole('button', { name: 'Izinkan', exact: true });
+		await expect(allow).toBeDisabled();
+		await page.getByRole('switch', { name: 'dev-jkt-01' }).check();
+		await page.getByLabel('Folder yang boleh dibuka').fill('/srv');
+		await allow.click();
+		await expect(page).toHaveURL(/kembali=ya/);
+		expect(backend.calls[0].body).toEqual({
+			connection_id: null, label: 'ChatGPT',
+			access: { all_servers: false, server_ids: [server().id], folders: ['/srv'], capabilities: ['terminal', 'files', 'agent'], all_accounts: true, account_ids: [] }
+		});
+	});
+
+	test('memperingatkan aplikasi lokal dan menawarkan memperbarui yang lama', async ({ page, backend }) => {
+		backend.on(`GET ${path}`, () => reply({ ...request, callback_host: 'localhost', callback_local: true, existing: [connection()] }));
+		await page.goto('/koneksi/izinkan?request=r1');
+		await expect(page.getByText('Pastikan kamu sendiri yang memulainya')).toBeVisible();
+		await expect(page.getByRole('radio', { name: /Perbarui ChatGPT/ })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'dev-jkt-01' })).toBeChecked();
+		await page.getByRole('radio', { name: /Buat koneksi baru/ }).check();
+		await expect(page.getByRole('switch', { name: 'dev-jkt-01' })).not.toBeChecked();
+	});
+
+	test('tidak membuka alamat kembali yang bisa menjalankan script', async ({ page, backend }) => {
+		backend.on(`GET ${path}`, () => reply(request));
+		backend.on(`POST ${path}/deny`, () => reply({ redirect_url: 'javascript:document.title="kena"' }));
+		await page.goto('/koneksi/izinkan?request=r1');
+		await page.getByRole('button', { name: 'Tolak' }).click();
+		await expect(page.getByText('tidak aman, jadi tidak dibuka')).toBeVisible();
+	});
+
+	test('menjelaskan aplikasi yang tidak bisa dipercaya', async ({ page, backend }) => {
+		backend.connections = [];
+		await page.goto('/koneksi/izinkan?error=bad_redirect');
+		await expect(page.getByText('bisa saja ada yang menyamar')).toBeVisible();
+	});
+
+	test('membawa user yang belum masuk kembali ke permintaannya', async ({ page, backend }) => {
+		backend.me = null;
+		await page.goto('/koneksi/izinkan?request=r1');
+		await expect(page).toHaveURL('/masuk?return_to=%2Fkoneksi%2Fizinkan%3Frequest%3Dr1');
+	});
+});
+
+test('koneksi MCP menampilkan akses, lalu bisa diubah dan diputus', async ({ page, backend }) => {
+	backend.connections = [connection()];
+	backend.on(`PATCH /v1/connections/${connection().id}`, (body) => reply(connection({ access: { ...connection().access, folders: (body.access as { folders: string[] }).folders } })));
+	backend.on(`DELETE /v1/connections/${connection().id}`, () => reply({ active_sessions: 2 }));
+	await page.goto('/koneksi');
+	await expect(page.getByText('http://localhost:4173/mcp', { exact: true })).toBeVisible();
+	const row = page.getByRole('article', { name: 'ChatGPT' });
+	await expect(row).toContainText('chatgpt.com');
+	await row.getByRole('button', { name: 'Ubah izin' }).click();
+	await page.getByLabel('Folder yang boleh dibuka').fill('');
+	await page.getByRole('button', { name: 'Simpan' }).click();
+	await expect(row).toContainText('Semua folder');
+	await row.getByRole('button', { name: 'Putuskan' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Putuskan' }).click();
+	await expect(page.getByText('ChatGPT sudah diputus')).toBeVisible();
+	await expect(page.getByText('2 sesi yang dibukanya masih berjalan')).toBeVisible();
+});
+
+test('permintaan akses dari AI bisa dijawab dan ikut dihitung', async ({ page, backend }) => {
+	backend.accessRequests = [accessRequest()];
+	backend.on(`POST /v1/access-requests/${accessRequest().id}/approve`, () => reply(accessRequest({ status: 'approved' })));
+	await page.goto('/izin');
+	await expect(page.getByText('1 izin menunggu')).toBeVisible();
+	const request = page.getByRole('article', { name: 'Minta membuka server dev-jkt-01' });
+	await expect(request).toContainText('Memeriksa log deploy');
+	await request.getByRole('button', { name: 'Izinkan' }).click();
+	await expect(request).toHaveCount(0);
+	await expect(page.getByText('1 izin menunggu')).toHaveCount(0);
+});
+
+test.describe('akun AI', () => {
+	const login = (change = {}) => ({
+		id: 'l1', account: { id: account().id, name: 'Kantor' }, server: { id: server().id, name: 'dev-jkt-01' }, provider: 'claude',
+		status: 'waiting_browser', url: 'https://claude.contoh.test/login', user_code: null, needs_code: true, error: null, expires_at: '2099-01-01T00:00:00Z', ...change
+	});
+
+	test('login Claude Code: link hanya diminta saat ditekan, lalu kode ditempel', async ({ page, backend }) => {
+		backend.accounts = [account()];
+		let state = login();
+		backend.on(`POST /v1/ai/accounts/${account().id}/login`, () => reply(login()));
+		backend.on('GET /v1/ai/logins/l1', () => reply(state));
+		backend.on('POST /v1/ai/logins/l1/code', () => reply((state = login({ status: 'checking' }))));
+		await page.goto(`/akun-ai/login?account=${account().id}&server=${server().id}`);
+		await expect(page.getByRole('dialog', { name: 'Login Claude Code, Kantor' })).toBeVisible();
+		expect(backend.calls).toHaveLength(0);
+		await page.getByRole('button', { name: 'Lanjut' }).click();
+		const link = page.getByRole('link', { name: 'Buka link login' });
+		await expect(link).toHaveAttribute('href', 'https://claude.contoh.test/login');
+		await expect(link).toHaveAttribute('rel', /noreferrer/);
+		await page.getByLabel('Kode dari browser').fill('kode-123');
+		await page.getByRole('button', { name: 'Kirim kode' }).click();
+		await expect(page.getByText('Memeriksa hasil login')).toBeVisible();
+		expect(backend.calls.at(-1)?.body).toEqual({ code: 'kode-123' });
+		state = login({ status: 'succeeded' });
+		await expect(page.getByRole('dialog', { name: 'Claude Code, Kantor sudah login' })).toBeVisible();
+	});
+
+	test('login Codex menampilkan kode, dan link selain https tidak bisa dibuka', async ({ page, backend }) => {
+		const codex = account({ provider: 'codex', servers: [{ ...account().servers[0], token_command: null }] });
+		backend.accounts = [codex];
+		backend.on(`POST /v1/ai/accounts/${codex.id}/login`, (body) =>
+			reply(login({ provider: 'codex', needs_code: false, user_code: 'CNTH-12345', url: body.restart ? 'javascript:alert(1)' : 'https://auth.contoh.test/device' }))
+		);
+		backend.on('GET /v1/ai/logins/l1', () => failure(404, 'not_found', 'Tidak ada'));
+		await page.goto('/akun-ai');
+		await page.getByRole('button', { name: 'Login Codex, Kantor di dev-jkt-01' }).click();
+		await expect(page.getByRole('radio', { name: /token Claude/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Lanjut' }).click();
+		await expect(page.getByText('CNTH-12345')).toBeVisible();
+		await page.getByRole('button', { name: 'Minta link baru' }).click();
+		await expect(page.getByRole('link', { name: 'Buka link login' })).toHaveCount(0);
+	});
+
+	test('API key dikirim ke server yang dipilih dan hilang dari halaman', async ({ page, backend }) => {
+		backend.accounts = [account()];
+		backend.on(`PUT /v1/ai/accounts/${account().id}/key`, () => reply([{ server: { id: server().id, name: 'dev-jkt-01' }, ok: false, error: 'Server terputus' }]));
+		await page.goto('/akun-ai');
+		await page.getByRole('button', { name: 'Tindakan untuk Claude Code, Kantor' }).click();
+		await page.getByRole('button', { name: 'Pasang API key' }).click();
+		await page.getByLabel('API key', { exact: true }).fill('contoh-key-yang-tidak-nyata');
+		await page.getByRole('switch', { name: 'dev-jkt-01' }).check();
+		await page.getByRole('button', { name: 'Kirim ke server' }).click();
+		await expect(page.getByText('dev-jkt-01: Server terputus')).toBeVisible();
+		await page.getByRole('button', { name: 'Coba lagi' }).click();
+		await expect(page.getByLabel('API key', { exact: true })).toHaveValue('');
+	});
+
+	test('pemakaian yang tidak diketahui tidak ditulis nol', async ({ page, backend }) => {
+		backend.accounts = [
+			account(),
+			account({
+				id: 'a2', provider: 'codex', active: [run()], today: usage(412_000),
+				limits: { five_hour: { used_percent: 88, resets_at: null }, seven_day: null, measured_at: new Date().toISOString() }
+			})
+		];
+		await page.goto('/akun-ai/pemakaian');
+		await expect(page.getByText('Codex, Kantor hampir kena limit')).toBeVisible();
+		await expect(page.getByRole('row', { name: /Claude Code, Kantor/ })).toContainText('Tidak diketahui');
+		await expect(page.getByRole('row', { name: /Codex, Kantor/ })).toContainText('412 rb');
+	});
+});
+
+test.describe('tugas', () => {
+	const list = () => taskList([
+		task(1, { title: 'Backend booking', status: 'running', session: { id: session().id, name: 'x' }, started_at: new Date().toISOString() }),
+		task(2, { title: 'Test jadwal', depends_on: [task(1).id], waiting_for: 'tasks' }),
+		task(3, { title: 'Code review', status: 'review', summary: 'Tidak ada masalah', links: ['https://contoh.test/pr/1', 'javascript:alert(1)'] })
+	]);
+
+	test('menampilkan alasan menunggu dan bisa mengubah urutan', async ({ page, backend }) => {
+		backend.taskLists = [list()];
+		backend.taskLists[0].tasks.push(task(4, { title: 'Dokumentasi' }));
+		backend.on(`PATCH /v1/task-lists/${list().id}`, () => reply(list()));
+		await page.goto('/tugas');
+		await expect(page.getByText('Menunggu Backend booking selesai')).toBeVisible();
+		await page.getByRole('button', { name: 'Dahulukan Dokumentasi' }).click();
+		await expect(page.getByText('Dokumentasi')).toHaveCount(0);
+		expect(backend.calls[0].body).toEqual({ order: [1, 2, 4, 3].map((n) => task(n).id) });
+	});
+
+	test('batal semua hanya terkirim setelah dikonfirmasi', async ({ page, backend }) => {
+		backend.taskLists = [list()];
+		backend.on(`POST /v1/task-lists/${list().id}/cancel`, () => reply({ ...list(), status: 'cancelled' }));
+		await page.goto('/tugas');
+		await page.getByRole('button', { name: 'Tindakan untuk Booking API' }).click();
+		await page.getByRole('button', { name: 'Batalkan semua' }).click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		expect(backend.calls).toHaveLength(0);
+		await page.getByRole('dialog').getByRole('button', { name: 'Batalkan semua' }).click();
+		await expect(page.getByText('Tidak ada tugas yang berjalan')).toBeVisible();
+	});
+
+	test('link notifikasi membuka tugasnya, lalu hasilnya bisa dinyatakan', async ({ page, backend }) => {
+		// Not in the newest lists, so it has to be fetched.
+		backend.on(`GET /v1/tasks/${task(3).id}`, () => reply(list().tasks[2]));
+		backend.on(`GET /v1/task-lists/${list().id}`, () => reply(list()));
+		backend.on(`POST /v1/tasks/${task(3).id}/review`, () => reply({ ...list().tasks[2], status: 'done' }));
+		await page.goto(`/tugas/${task(3).id}`);
+		const dialog = page.getByRole('dialog', { name: 'Code review' });
+		await expect(dialog).toContainText('Tidak ada masalah');
+		await expect(dialog.getByRole('link')).toHaveCount(1);
+		await dialog.getByRole('button', { name: 'Nyatakan hasil' }).click();
+		await dialog.getByRole('button', { name: 'Sudah benar' }).click();
+		await expect(dialog.getByRole('button', { name: 'Nyatakan hasil' })).toBeVisible();
+		expect(backend.calls[0].body).toEqual({ passed: true });
+		const done = list();
+		done.tasks[2].status = 'done';
+		backend.push('task_list.updated', done);
+		await expect(dialog.getByRole('button', { name: 'Nyatakan hasil' })).toHaveCount(0);
+		await dialog.getByRole('button', { name: 'Tutup' }).click();
+		await expect(page).toHaveURL('/tugas');
+	});
+});
+
+test('sesi AI menampilkan langkahnya dan kendali bisa dikembalikan ke AI', async ({ page, backend }) => {
+	backend.sessions = [aiSession()];
+	backend.on('GET /v1/ai-actions', () => ({
+		body: {
+			message: 'ok', meta: { total_count: 1, total_page: 1, page: 1, count: 1 },
+			data: [{ id: 'x', kind: 'command', content: 'go test ./...', purpose: '', status: 'running', exit_code: null, created_at: new Date().toISOString() }]
+		}
+	}));
+	const mine = aiSession({ control: { holder: { id: me.id, name: me.name }, kind: 'user', since: null } });
+	backend.on(`POST /v1/sessions/${aiSession().id}/control`, (body) => reply(body.action === 'take' ? mine : aiSession()));
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(`/sesi/${aiSession().id}`);
+	await expect(page.getByText('Dikendalikan AI')).toBeVisible();
+	await expect(page.getByRole('complementary', { name: 'Langkah AI' })).toContainText('Tanpa deskripsi');
+	const groups = page.getByRole('complementary', { name: 'Daftar sesi' });
+	await expect(groups.getByRole('heading', { name: 'Grumin' })).toBeVisible();
+	await expect(groups.getByRole('heading', { name: 'Booking API' })).toBeVisible();
+	await page.getByRole('button', { name: 'Ambil alih' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ambil alih' }).click();
+	await page.getByRole('button', { name: 'Kembalikan ke AI' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Kembalikan' }).click();
+	await expect(page.getByText('Dikendalikan AI')).toBeVisible();
+});
+
+test('memulai Codex atau Claude Code memakai profil yang siap di server itu', async ({ page, backend }) => {
+	const ready = account({ id: 'siap', label: 'Pribadi', servers: [{ ...account().servers[0], status: 'logged_in' }] });
+	backend.accounts = [account(), ready];
+	backend.on('POST /v1/ai/runs', () => reply(session({ id: 'baru', name: 'Claude' }), 201));
+	await page.goto('/sesi?baru');
+	const dialog = page.getByRole('dialog', { name: 'Mulai sesi' });
+	await dialog.getByRole('radio', { name: /Claude Code/ }).check();
+	await expect(dialog.getByRole('radio', { name: /Pribadi/ })).toBeChecked();
+	await expect(dialog.getByRole('radio', { name: /Kantor/ })).toHaveAccessibleName(/Belum login di server ini/);
+	await dialog.getByLabel('Folder kerja').fill('/srv/app');
+	await dialog.getByRole('button', { name: 'Mulai sesi' }).click();
+	await expect(page).toHaveURL('/sesi/baru');
+	expect(backend.calls[0].body).toMatchObject({ account_id: 'siap', model: 'sonnet', working_directory: '/srv/app' });
+});
+
+test('project menampilkan sesi, folder kerja, dan chat', async ({ page, backend }) => {
+	backend.projects = [project()];
+	backend.sessions = [aiSession()];
+	backend.on(`PATCH /v1/projects/${project().id}`, () => reply(project({ name: 'Grumin Baru' })));
+	await page.goto('/project');
+	await expect(page.getByRole('heading', { name: 'Grumin', level: 1 })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Backend booking/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: '/srv/contoh/api' })).toHaveAttribute('href', /path=%2Fsrv%2Fcontoh%2Fapi/);
+	await page.getByRole('button', { name: 'Ubah nama' }).click();
+	await page.getByLabel('Nama', { exact: true }).fill('Grumin Baru');
+	backend.projects = [project({ name: 'Grumin Baru' })];
+	await page.getByRole('button', { name: 'Simpan' }).click();
+	await expect(page.getByRole('heading', { name: 'Grumin Baru', level: 1 })).toBeVisible();
+});
+
+test('PC Windows tampil dengan jenisnya dan aksesnya bisa dicabut', async ({ page, backend }) => {
+	const pc = server({ name: 'PC Rumah', platform: 'windows', host: 'PC-RUMAH', port: 0, username: '', sudo: 'off', latest_agent_version: null });
+	backend.servers = [pc];
+	backend.on(`DELETE /v1/servers/${pc.id}`, () => reply(undefined));
+	await page.goto('/server');
+	await expect(page.getByRole('row', { name: /PC Rumah/ })).toContainText('PC Windows');
+	await page.getByRole('link', { name: 'PC Rumah' }).click();
+	await expect(page.getByRole('heading', { name: 'Keamanan file' })).toHaveCount(0);
+	await expect(page.getByText('Cocokkan, lalu hubungkan')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Cabut akses' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Cabut akses' }).click();
+	await expect(page).toHaveURL('/server');
+	await expect(page.getByRole('link', { name: 'PC Rumah' })).toHaveCount(0);
+});
+
+test('memasang CLI menampilkan command-nya dulu', async ({ page, backend }) => {
+	backend.on(`POST /v1/servers/${server().id}/ai/install`, () => reply(session({ id: 'pasang' }), 201));
+	await page.goto(`/server/${server().id}`);
+	await page.getByRole('button', { name: 'Pasang', exact: true }).click();
+	await expect(page.getByRole('dialog')).toContainText('curl -fsSL https://contoh.test/install.sh | sh');
+	expect(backend.calls).toHaveLength(0);
+	await page.getByRole('button', { name: 'Pasang Codex' }).click();
+	await expect(page).toHaveURL('/sesi/pasang');
+});
+
+test('masa simpan rekaman yang lebih pendek dikonfirmasi karena langsung menghapus', async ({ page, backend }) => {
+	backend.on('PATCH /v1/settings', (body) => reply({ sudo_confirmation: 'off', recording_days: body.recording_days }));
+	await page.goto('/pengaturan');
+	const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Rekaman terminal' }) });
+	await panel.getByLabel('Simpan selama').selectOption('custom');
+	await panel.getByLabel('Jumlah hari').fill('3');
+	await panel.getByRole('button', { name: 'Simpan' }).click();
+	expect(backend.calls).toHaveLength(0);
+	await page.getByRole('dialog').getByRole('button', { name: 'Simpan dan hapus' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	expect(backend.calls[0].body).toEqual({ recording_days: 3 });
+});
+
+test('di ponsel semua halaman tetap bisa dicapai', async ({ page, backend }) => {
+	backend.audit = [event(1)];
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Lainnya' }).click();
+	await page.getByRole('link', { name: 'Akun AI' }).click();
+	await expect(page).toHaveURL('/akun-ai');
+	await expect(page.getByRole('button', { name: 'Hentikan semua AI' })).toBeVisible();
+	for (const path of ['/', '/tugas', '/project', '/file', '/koneksi', '/akun-ai', '/akun-ai/pemakaian', '/pengaturan']) {
+		await page.goto(path);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+		expect(wide, path).toBeLessThanOrEqual(0);
+	}
+});
+
+test('prioritas akun diatur per server, dan akun bawaan tidak bisa dilogout dari Jentera', async ({ page, backend }) => {
+	const path = `/v1/servers/${server().id}/ai`;
+	const builtin = account({ id: 'bawaan', label: 'Bawaan', kind: 'builtin', machine: { id: server().id, name: 'dev-jkt-01' }, plan: 'max' });
+	backend.accounts = [account(), builtin];
+	const state = serverAI();
+	state.clis[1] = { ...state.clis[1], outdated: true, min_version: '2.5.0' };
+	state.accounts.push({ id: 'bawaan', provider: 'claude', label: 'Bawaan', kind: 'builtin', enabled: true, can_manage: true, status: 'logged_out' });
+	backend.on(`GET ${path}`, () => reply(state));
+	backend.on(`PUT ${path}`, () => reply({ ...state, accounts: state.accounts.toReversed() }));
+	await page.goto(`/server/${server().id}`);
+	await expect(page.getByText('diuji mulai versi 2.5.0')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Perbarui', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Login', exact: true })).toHaveCount(1);
+	await page.getByRole('button', { name: 'Atur profil' }).click();
+	await page.getByRole('button', { name: 'Naikkan Claude Code, Bawaan' }).click();
+	await page.getByRole('button', { name: 'Simpan' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	expect(backend.calls[0].body).toEqual({ account_ids: ['bawaan', account().id] });
+
+	await page.goto('/akun-ai');
+	await expect(page.getByRole('row', { name: /Bawaan di dev-jkt-01/ })).toContainText('paket max');
+	await expect(page.getByRole('button', { name: /^Login Claude Code, Bawaan/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Tindakan untuk Claude Code, Bawaan di dev-jkt-01' }).click();
+	await expect(page.getByRole('button', { name: 'Pilih model' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Hapus' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Pasang API key' })).toHaveCount(0);
+});

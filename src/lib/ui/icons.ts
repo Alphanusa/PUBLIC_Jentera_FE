@@ -44,6 +44,7 @@ import arrow_upward from '@material-symbols/svg-300/sharp/arrow_upward.svg?raw';
 import badge from '@material-symbols/svg-300/sharp/badge.svg?raw';
 import bar_chart from '@material-symbols/svg-300/sharp/bar_chart.svg?raw';
 import chat from '@material-symbols/svg-300/sharp/chat.svg?raw';
+import checklist from '@material-symbols/svg-300/sharp/checklist.svg?raw';
 import circle from '@material-symbols/svg-300/sharp/circle.svg?raw';
 import computer from '@material-symbols/svg-300/sharp/computer.svg?raw';
 import conversion_path from '@material-symbols/svg-300/sharp/conversion_path.svg?raw';
@@ -71,7 +72,7 @@ export const icons = {
 	hourglass_top, hub, info, link, link_off, lock_open, login, logout, looks_one,
 	all_inclusive, notifications, pause, person, play_arrow, refresh, schedule, settings, smart_toy,
 	stop_circle, terminal, visibility, warning,
-	arrow_downward, arrow_forward, arrow_upward, badge, bar_chart, chat, circle, computer, conversion_path,
+	arrow_downward, arrow_forward, arrow_upward, badge, bar_chart, chat, checklist, circle, computer, conversion_path,
 	create_new_folder, description, download, draft, drive_file_move, folder, key, lock, more_vert,
 	open_in_browser, open_in_new, save, search, send, smart_display, tune, upload
 };

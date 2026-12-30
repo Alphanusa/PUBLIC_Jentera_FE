@@ -1,0 +1,60 @@
+<script lang="ts">
+	import { accountName } from '#lib/labels.ts';
+	import { live } from '#lib/live.svelte.ts';
+	import Choice from '#lib/ui/Choice.svelte';
+	import TextArea from '#lib/ui/TextArea.svelte';
+	import Toggle from '#lib/ui/Toggle.svelte';
+	import type { AccessForm } from './access';
+
+	let { form = $bindable(), app }: { form: AccessForm; app: string } = $props();
+	const id = $props.id();
+	const servers = $derived([...live.servers.values()].sort((a, b) => a.name.localeCompare(b.name)));
+	const accounts = $derived([...live.accounts.values()].filter((a) => a.can_use || form.accountIds[a.id]));
+</script>
+
+<fieldset>
+	<legend>Server yang boleh dibuka</legend>
+	<Choice name="{id}-server" value="all" icon="dns" label="Semua server" detail="Termasuk server yang kamu tambahkan nanti" bind:group={form.servers} />
+	<Choice name="{id}-server" value="some" icon="check" label="Server tertentu" detail={form.servers === 'some' ? undefined : 'Pilih satu per satu'} bind:group={form.servers} />
+	{#if form.servers === 'some'}
+		<div class="picks">
+			{#each servers as server (server.id)}
+				<Toggle label={server.name} bind:checked={() => !!form.serverIds[server.id], (on) => (form.serverIds[server.id] = on)} />
+			{:else}
+				<p class="muted">Belum ada server.</p>
+			{/each}
+		</div>
+	{/if}
+</fieldset>
+<TextArea
+	label="Folder yang boleh dibuka"
+	hint="Satu folder per baris. Kosong berarti semua folder. Berlaku untuk semua chat di {app}. Command di terminal hanya dibatasi tempat mulainya."
+	placeholder="/srv"
+	rows={2}
+	bind:value={form.folders}
+/>
+<fieldset>
+	<legend>Yang boleh dilakukan</legend>
+	<Toggle label="Membuka terminal dan menjalankan command" bind:checked={form.capabilities.terminal} />
+	<Toggle label="Membaca, menulis, dan menghapus file" bind:checked={form.capabilities.files} />
+	<Toggle label="Membagi tugas ke Codex dan Claude Code" disabled={!form.capabilities.terminal} bind:checked={() => form.capabilities.terminal && form.capabilities.agent, (on) => (form.capabilities.agent = on)} />
+</fieldset>
+{#if form.capabilities.terminal && form.capabilities.agent && accounts.length}
+	<fieldset>
+		<legend>Profil AI yang boleh dipakai</legend>
+		<Toggle label="Semua profilku" bind:checked={() => form.accounts === 'all', (on) => (form.accounts = on ? 'all' : 'some')} />
+		{#if form.accounts === 'some'}
+			<div class="picks">
+				{#each accounts as account (account.id)}
+					<Toggle label={accountName(account)} bind:checked={() => !!form.accountIds[account.id], (on) => (form.accountIds[account.id] = on)} />
+				{/each}
+			</div>
+		{/if}
+	</fieldset>
+{/if}
+
+<style>
+	fieldset { display: flex; flex-direction: column; gap: var(--space-2); padding: 0; border: 0; min-width: 0; }
+	legend { padding: 0 0 var(--space-2); font: 600 12px/1.4 var(--font-sans); }
+	.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+</style>

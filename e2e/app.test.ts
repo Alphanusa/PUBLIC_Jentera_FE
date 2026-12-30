@@ -177,7 +177,7 @@ test.describe('terminal', () => {
 	});
 
 	test('pengamat tidak bisa mengetik sampai mengambil alih', async ({ page, backend }) => {
-		const held = session({ control: { holder: other, since: null } });
+		const held = session({ control: { holder: other, kind: 'user', since: null } });
 		backend.sessions = [held];
 		backend.on(`POST /v1/sessions/${held.id}/control`, () => reply(session()));
 		await page.goto(path);

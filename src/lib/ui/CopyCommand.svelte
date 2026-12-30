@@ -1,7 +1,8 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 
-	let { value }: { value: string } = $props();
+	type Props = { value: string; label?: string; large?: boolean };
+	let { value, label = 'Salin perintah', large = false }: Props = $props();
 	let copied = $state<boolean>();
 
 	async function copy() {
@@ -16,8 +17,8 @@
 </script>
 
 <div>
-	<code>{value}</code>
-	<button type="button" onclick={copy} aria-label="Salin perintah">
+	<code class={{ large }}>{value}</code>
+	<button type="button" onclick={copy} aria-label={label} title={label}>
 		<Icon name={copied ? 'check' : 'content_copy'} size={20} />
 	</button>
 </div>
@@ -36,6 +37,7 @@
 		overflow-wrap: anywhere;
 		user-select: all;
 	}
+	.large { font-size: 24px; color: var(--brand); }
 	button {
 		display: grid;
 		place-items: center;

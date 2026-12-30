@@ -14,7 +14,7 @@ export const me: Me = { id: uuid(1), name: 'Dana Contoh', email: 'dana@contoh.te
 export const other = { id: uuid(2), name: 'Raka Contoh' };
 
 export const server = (change: Partial<Server> = {}): Server => ({
-	id: uuid(10), name: 'dev-jkt-01', platform: 'linux', host: '192.0.2.11', port: 22, username: 'jentera', environment: 'development',
+	id: uuid(10), name: 'dev-jkt-01', platform: 'linux', agent: false, host: '192.0.2.11', port: 22, username: 'jentera', environment: 'development',
 	tags: [], description: '', enabled: true, status: 'connected', status_reason: null,
 	host_key: { algorithm: 'ssh-ed25519', fingerprint: 'SHA256:contoh' }, enrollment: null,
 	agent_version: '1.0.0', latest_agent_version: '1.0.0', sudo: 'active', sudo_held_reason: null,
@@ -43,7 +43,7 @@ export const session = (change: Partial<Session> = {}): Session => ({
 
 export const approval = (change: Partial<Approval> = {}): Approval => ({
 	id: uuid(30), server: { id: uuid(10), name: 'dev-jkt-01' }, username: 'jentera',
-	session: { id: uuid(20), name: 'Backend booking' }, session_check: 'match',
+	session: { id: uuid(20), name: 'Backend booking' }, session_check: 'match', connection: null, chat: null,
 	argv: ['systemctl', 'reload', 'caddy'], exe: '/usr/bin/systemctl', command: 'systemctl reload caddy',
 	has_hidden_characters: false, reason: 'Memuat konfigurasi port yang baru', writable_args: [], can_always_allow: true,
 	status: 'pending', rule_id: null, decided_by: null, decided_at: null, delivered_at: null,
@@ -100,7 +100,7 @@ export const accessRequest = (change: Partial<AccessRequest> = {}): AccessReques
 export const task = (n: number, change: Partial<Task> = {}): Task => ({
 	id: uuid(80 + n), list_id: uuid(80), title: `Tugas ${n}`, instructions: 'Kerjakan bagian ini', criteria: 'Semua test lolos', check_command: null,
 	server: ref(10, 'dev-jkt-01'), working_directory: '/srv/contoh/api', branch: null, provider: 'codex', account: ref(41, 'Kantor'), account_reason: '',
-	backup_account: null, model: 'gpt-contoh', model_used: null, model_reason: '', effort: null, depends_on: [], status: 'queued', waiting_for: null,
+	backup_account: null, model: 'gpt-contoh', model_used: null, model_reason: '', effort: null, max_minutes: 60, depends_on: [], status: 'queued', waiting_for: null,
 	attempt: 0, session: null, summary: '', links: [], error: null, check: null, usage: null, position: n, started_at: null, ended_at: null,
 	created_at: at(-30), ...change
 });
@@ -130,7 +130,7 @@ export const serverAI = (change: Partial<ServerAI> = {}): ServerAI => ({
 		{ provider: 'codex', installed: false, version: null, outdated: false, min_version: '0.50.0', install_command: 'curl -fsSL https://contoh.test/install.sh | sh' },
 		{ provider: 'claude', installed: true, version: '2.1.0', outdated: false, min_version: '2.0.0', install_command: 'curl -fsSL https://contoh.test/claude.sh | bash' }
 	],
-	accounts: [{ id: uuid(40), provider: 'claude', label: 'Kantor', kind: 'subscription', enabled: true, can_manage: true, status: 'logged_out' }],
+	accounts: [{ id: uuid(40), provider: 'claude', label: 'Kantor', kind: 'subscription', enabled: true, can_manage: true, can_use: true, status: 'logged_out' }],
 	default_codex_id: null, default_claude_id: null, ...change
 });
 

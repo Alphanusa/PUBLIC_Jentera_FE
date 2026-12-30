@@ -15,7 +15,7 @@
 	let picked = $state((() => task.account.id)());
 	const account = $derived(live.accounts.get(picked));
 	const models = $derived([
-		...(picked === task.account.id && !account?.models.some((m) => m.id === task.model) ? [{ value: task.model, label: task.model }] : []),
+		...(picked === task.account.id && !account?.models.some((m) => m.id === task.model) ? [{ value: task.model, label: task.model || 'Bawaan CLI' }] : []),
 		...(account?.models ?? []).map((m) => ({ value: m.id, label: m.id }))
 	]);
 	let model = $derived(picked === task.account.id ? task.model : (account?.default_model ?? account?.models[0]?.id ?? ''));

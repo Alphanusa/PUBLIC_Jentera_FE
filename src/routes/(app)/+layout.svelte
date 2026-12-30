@@ -54,7 +54,7 @@
 	void load();
 
 	const findable = $derived<Found[]>([
-		...[...live.servers.values()].map((s): Found => ({ href: `/server/${s.id}`, label: s.name, detail: s.host, icon: s.platform === 'windows' ? 'computer' : 'dns' })),
+		...[...live.servers.values()].map((s): Found => ({ href: `/server/${s.id}`, label: s.name, detail: s.host, icon: s.agent ? 'computer' : 'dns' })),
 		...new Map(
 			[...live.sessions.values()].flatMap((s) => (s.project ? [[s.project.id, { href: `/project/${s.project.id}`, label: s.project.name, detail: 'Project', icon: 'folder_open' } satisfies Found] as const] : []))
 		).values(),

@@ -39,6 +39,7 @@
 		<Meta label="Server" value={approval.server.name} />
 		{#if approval.session}<Meta label={sessionLabel(approval)} value={approval.session.name} />{/if}
 		<Meta label="Diminta user" value={approval.username} />
+		{#if approval.connection}<Meta label="Kemungkinan dari" value={[approval.connection.name, approval.chat?.name].filter(Boolean).join(', ')} />{/if}
 		{#if open}<Meta label="Kedaluwarsa dalam" value={countdown(Date.parse(approval.expires_at) - now())} />{/if}
 	</dl>
 	<Command value={approval.command} />

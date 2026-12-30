@@ -27,10 +27,10 @@
 	const status = $derived(server && serverLook(server));
 	const canWrite = $derived(user.can('server:write'));
 	/** A computer signs itself up from the desktop app, so nothing is installed or matched here. */
-	const windows = $derived(server?.platform === 'windows');
+	const computer = $derived(server?.agent);
 	const outdated = $derived(!!server?.agent_version && !!server.latest_agent_version && server.agent_version !== server.latest_agent_version);
 	const setup = $derived(
-		!windows && (server?.status === 'pending' || server?.status === 'host_key_changed' || server?.status_reason === 'login_rejected')
+		!computer && (server?.status === 'pending' || server?.status === 'host_key_changed' || server?.status_reason === 'login_rejected')
 	);
 
 	const basics = { tmux: 'Sesi tetap hidup walau koneksi putus', git: 'Branch bisa dibaca', sftp: 'File bisa dikirim' };
@@ -68,12 +68,12 @@
 	async function save() {
 		if (!form) return;
 		const { name, host, port, environment, description } = form;
-		errors = check(form, windows);
+		errors = check(form, computer);
 		if (Object.keys(errors).length) return;
 		const saved = await saving.run(async () => {
 			const body = {
 				name: name.trim(),
-				...(!windows && { host: host.trim(), port: Number(port) }),
+				...(!computer && { host: host.trim(), port: Number(port) }),
 				environment,
 				description: description.trim()
 			};
@@ -111,7 +111,7 @@
 		<PageHead title={live.loaded ? 'Server tidak ditemukan' : 'Memuat server'} />
 		{#if live.loaded}<div><Button icon="arrow_back" href="/server">Ke daftar server</Button></div>{/if}
 	{:else}
-		<PageHead title={server.name} subtitle={windows ? `Komputer${server.host ? ` ${server.host}` : ''}, ${environments[server.environment]}` : `${server.username}@${server.host}:${server.port}, ${environments[server.environment]}`}>
+		<PageHead title={server.name} subtitle={computer ? `Komputer${server.host ? ` ${server.host}` : ''}, ${environments[server.environment]}` : `${server.username}@${server.host}:${server.port}, ${environments[server.environment]}`}>
 			{#snippet actions()}
 				<Status tone={status.tone} icon={status.icon}>{status.label}</Status>
 				{#if server.status === 'connected'}
@@ -127,7 +127,7 @@
 		{#if checking.error}<Alert tone="danger" title={checking.error} />{/if}
 		{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
 		{#if server.status !== 'connected' && server.status_reason}
-			<Alert tone={windows ? 'info' : 'warning'} title={windows ? 'Komputer offline' : 'Belum terhubung'}>{windows ? 'Komputernya mati, sedang tidak login, atau aplikasi Jentera di komputer itu tidak berjalan.' : statusReason[server.status_reason]}</Alert>
+			<Alert tone={computer ? 'info' : 'warning'} title={computer ? 'Komputer offline' : 'Belum terhubung'}>{computer ? 'Komputernya mati, sedang tidak login, atau aplikasi Jentera di komputer itu tidak berjalan.' : statusReason[server.status_reason]}</Alert>
 		{/if}
 		{#if server.sudo === 'held'}
 			<Alert tone="danger" title="Izin sudo ditahan">
@@ -148,10 +148,10 @@
 			</section>
 		{/if}
 
-		{#if server.readiness || windows}
+		{#if server.readiness || computer}
 			<div class="columns">
 				<ServerAI {server} />
-				{#if server.readiness && !windows}
+				{#if server.readiness && !computer}
 				<section class="panel">
 					<h2>Keamanan file</h2>
 					<p class="muted">Semua file ini harus milik root dan tidak bisa diubah AI. Dicek setiap kali Jentera terhubung.</p>
@@ -168,22 +168,24 @@
 				</section>
 				{/if}
 				<section class="panel">
-					<h2>{windows ? 'Aplikasi Jentera' : 'Jentera Agent'}</h2>
+					<h2>{computer ? 'Aplikasi Jentera' : 'Jentera Agent'}</h2>
 					<div class="line">
 						{@render row(
 							!outdated && !!server.agent_version,
 							`Versi ${server.agent_version ?? 'tidak diketahui'}`,
-							outdated ? `Ada versi ${server.latest_agent_version}` : windows ? 'Diperbarui dari komputer itu' : 'Versi terbaru'
+							outdated ? `Ada versi ${server.latest_agent_version}` : computer ? 'Diperbarui dari komputer itu' : 'Versi terbaru'
 						)}
-						{#if canWrite && !setup && !windows}
+						{#if canWrite && !setup && !computer}
 							<Button icon="refresh" onclick={() => (dialog = 'reinstall')}>{outdated ? 'Perbarui' : 'Pasang ulang'}</Button>
 						{/if}
 					</div>
-					{@render row(
-						server.sudo !== 'held',
-						windows ? 'Izin Administrator' : 'Izin sudo',
-						windows ? 'Disetujui di layar komputer, tidak bisa dari HP' : { off: 'Tidak dipasang, AI tidak bisa memakai sudo', active: 'Aktif, setiap command butuh persetujuan', held: 'Ditahan' }[server.sudo]
-					)}
+					{#if !computer || server.platform === 'windows'}
+						{@render row(
+							server.sudo !== 'held',
+							server.platform === 'windows' ? 'Izin Administrator' : 'Izin sudo',
+							server.platform === 'windows' ? 'Disetujui di layar komputer, tidak bisa dari HP' : { off: 'Tidak dipasang, AI tidak bisa memakai sudo', active: 'Aktif, setiap command butuh persetujuan', held: 'Ditahan' }[server.sudo]
+						)}
+					{/if}
 				</section>
 			</div>
 		{/if}
@@ -196,14 +198,14 @@
 				{:else}
 					<Button icon="play_arrow" busy={saving.busy} onclick={() => saving.run(() => setEnabled(true))}>Aktifkan</Button>
 				{/if}
-				<Button icon="delete" onclick={() => (dialog = 'delete')}>{windows ? 'Cabut akses' : 'Hapus'}</Button>
+				<Button icon="delete" onclick={() => (dialog = 'delete')}>{computer ? 'Cabut akses' : 'Hapus'}</Button>
 			</div>
 			{#if saving.error && !dialog}<Alert tone="danger" title={saving.error} />{/if}
 		{/if}
 
 		{#if dialog === 'edit' && form}
 			<Dialog title="Ubah {server.name}" onclose={() => (dialog = undefined)}>
-				<ServerFields bind:form errors={{ ...saving.fields, ...errors }} {windows} />
+				<ServerFields bind:form errors={{ ...saving.fields, ...errors }} {computer} />
 				{#if saving.error}<Alert tone="danger" title={saving.error} />{/if}
 				{#snippet actions()}
 					<Button kind="ghost" icon="close" onclick={() => (dialog = undefined)}>Batal</Button>
@@ -219,7 +221,7 @@
 				onclose={() => (dialog = undefined)}
 			>
 				<p class="muted">
-					Jentera memutus koneksi ke server ini. {windows
+					Jentera memutus koneksi ke server ini. {computer
 						? 'Terminal yang terbuka tetap hidup di komputer itu.'
 						: tool('tmux')
 						? 'Terminal yang memakai tmux tetap hidup di server.'
@@ -228,15 +230,15 @@
 			</ActionDialog>
 		{:else if dialog === 'delete'}
 			<ActionDialog
-				title={windows ? `Cabut akses ke ${server.name}?` : `Hapus ${server.name}?`}
-				label={windows ? 'Cabut akses' : 'Hapus server'}
+				title={computer ? `Cabut akses ke ${server.name}?` : `Hapus ${server.name}?`}
+				label={computer ? 'Cabut akses' : 'Hapus server'}
 				icon="delete"
 				danger
 				onconfirm={remove}
 				onclose={() => (dialog = undefined)}
 			>
 				<p class="muted">
-					Riwayat sesi dan izinnya ikut terhapus, auditnya tetap ada. {windows
+					Riwayat sesi dan izinnya ikut terhapus, auditnya tetap ada. {computer
 						? 'Komputer itu langsung terputus dan hilang dari daftar. Untuk menyambung lagi, daftarkan ulang dari aplikasi Jentera di komputer itu.'
 						: `User ${server.username} dan kunci login di server tidak ikut dihapus.`}
 				</p>

@@ -187,10 +187,11 @@ export interface paths {
         put?: never;
         /**
          * Daftarkan server dan buat link instalasi
-         * @description Butuh `server:write`. `409 name_taken` kalau nama sudah dipakai. Di workspace Lokal, `409 unsupported` untuk `windows`.
+         * @description Butuh `server:write`. `409 name_taken` kalau nama sudah dipakai. Di workspace Lokal, `409 unsupported` kalau ada `public_key`.
          *
-         *     PC Windows didaftarkan oleh aplikasi Jentera di PC itu sendiri, dengan login user, nama, deskripsi, dan
-         *     `public_key` yang dibuat di sana. Web tidak bisa mendaftarkannya, karena key-nya hanya ada di PC.
+         *     Komputer user, Windows atau Linux, didaftarkan oleh aplikasi Jentera di komputer itu sendiri, dengan login
+         *     user, nama, deskripsi, dan `public_key` yang dibuat di sana. Web tidak bisa mendaftarkannya, karena key-nya
+         *     hanya ada di komputer itu. Setelah itu Agent di sana yang menghubungi Jentera, dan `agent` di `Server` true.
          */
         post: operations["createServer"];
         delete?: never;
@@ -244,9 +245,9 @@ export interface paths {
         };
         get?: never;
         /**
-         * Ganti key PC Windows
+         * Ganti key komputer yang memakai Agent
          * @description Dipanggil aplikasi di PC, bukan web, misalnya setelah dipasang ulang. Butuh `server:write`.
-         *     Koneksi dengan key lama langsung putus. `409 unsupported` untuk server Linux.
+         *     Koneksi dengan key lama langsung putus. `409 unsupported` kalau `agent` false.
          */
         put: operations["replaceAgentKey"];
         post?: never;
@@ -269,7 +270,7 @@ export interface paths {
         put?: never;
         /**
          * Buat link instalasi baru
-         * @description Butuh `server:write`. Link lama yang belum dipakai langsung tidak berlaku. Dipakai juga untuk memperbarui Jentera Agent. `409 unsupported` untuk PC Windows.
+         * @description Butuh `server:write`. Link lama yang belum dipakai langsung tidak berlaku. Dipakai juga untuk memperbarui Jentera Agent. `409 unsupported` kalau `agent` true.
          */
         post: operations["createEnrollment"];
         delete?: never;
@@ -1201,8 +1202,8 @@ export interface paths {
         put?: never;
         /**
          * Daftarkan perangkat ini
-         * @description Isinya hasil `PushSubscription.toJSON()`. Mendaftarkan `endpoint` yang sama memperbaruinya. Berhenti
-         *     sendiri saat login perangkat itu berakhir.
+         * @description Isinya hasil `PushSubscription.toJSON()`. Mendaftarkan `endpoint` yang sama memperbaruinya. Satu login
+         *     punya satu langganan, jadi yang baru menggantikan yang lama. Berhenti sendiri saat login itu berakhir.
          */
         post: operations["subscribePush"];
         delete?: never;
@@ -1267,7 +1268,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * WebSocket koneksi keluar dari Agent Windows
+         * WebSocket koneksi keluar dari Agent di komputer user
          * @description Dipanggil Agent, bukan frontend. Lihat `docs/agent-windows.md`. `404 server_not_found` kalau servernya sudah dihapus.
          */
         get: operations["connectAgent"];
@@ -1470,7 +1471,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Selalu dijawab 405
+         * @description Jentera tidak mengirim pesan lebih dulu. Client MCP mencoba alamat ini dan menerima 405 sebagai jawaban itu.
+         */
+        get: operations["mcpStream"];
         put?: never;
         /**
          * Server MCP
@@ -1481,7 +1486,11 @@ export interface paths {
          *     `claude mcp add --transport http jentera PUBLIC_URL/mcp` dan `codex mcp add jentera --url PUBLIC_URL/mcp`.
          */
         post: operations["mcp"];
-        delete?: never;
+        /**
+         * Selalu dijawab 405
+         * @description Tidak ada sesi MCP yang disimpan, jadi tidak ada yang perlu diakhiri.
+         */
+        delete: operations["mcpEnd"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1811,7 +1820,7 @@ export interface paths {
         /**
          * Ubah urutan atau jumlah yang boleh paralel
          * @description Butuh `session:control`. `order` berisi semua ID tugas di daftar itu, dan menentukan mana yang mulai lebih dulu
-         *     di antara yang sudah boleh mulai. Tugas yang harus ditunggu tetap ditunggu.
+         *     di antara yang sudah boleh mulai. Tugas yang harus ditunggu tetap ditunggu. `400 bad_order` kalau isinya tidak lengkap.
          */
         patch: operations["updateTaskList"];
         trace?: never;
@@ -1852,6 +1861,7 @@ export interface paths {
         /**
          * Lanjutkan
          * @description Butuh `session:control`. Dipakai juga setelah stop darurat dilepas, karena antrean tidak jalan lagi sendiri.
+         *     Daftar yang dijeda user, stop darurat, atau karena koneksinya diputus tidak bisa dilanjutkan AI.
          */
         post: operations["resumeTaskList"];
         delete?: never;
@@ -1943,7 +1953,8 @@ export interface paths {
          * @description Butuh `session:control`. Untuk tugas `failed`, `cancelled`, atau `review`. Akun, model, dan effort boleh diganti;
          *     yang tidak dikirim sama seperti sebelumnya. Dari user tidak dibatasi; AI paling banyak dua kali per tugas.
          *     Kalau akunnya sama, agent melanjutkan percakapan sebelumnya. `409 not_retryable` untuk status lain,
-         *     dan kode yang sama seperti `POST /v1/ai/runs` kalau pilihannya tidak boleh dipakai.
+         *     `409 connection_ended` kalau koneksi AI-nya sudah diputus, dan kode yang sama seperti `POST /v1/ai/runs` kalau
+         *     akun atau modelnya tidak boleh dipakai oleh user ini atau oleh koneksi itu.
          */
         post: operations["retryTask"];
         delete?: never;
@@ -2281,7 +2292,8 @@ export interface paths {
          *
          *     Gagal, semuanya 409 kecuali disebut lain: `account_not_allowed` (akun tidak diizinkan di server ini atau milik orang lain),
          *     `account_full` (batas sesi tercapai), `account_logged_out`, `model_not_allowed` (daftar yang boleh ada di `data.models`),
-         *     `cli_missing`, `server_not_connected`, `400 working_directory_missing`, `502 terminal_failed`.
+         *     `other_account` (CLI-nya login dengan email lain), `cli_missing`, `server_not_connected`,
+         *     `400 working_directory_missing`, `502 terminal_failed`.
          */
         post: operations["startAIRun"];
         delete?: never;
@@ -2343,8 +2355,9 @@ export interface components {
         ServerCreate: {
             name: string;
             platform?: components["schemas"]["Platform"];
-            /** @description IP atau nama domain. Wajib untuk `linux`. Untuk `windows`, `host`, `port`, dan `username` tidak diisi; Agent yang menghubungi Jentera. */
+            /** @description IP atau nama domain. Wajib tanpa `public_key`. Dengan `public_key`, `host`, `port`, dan `username` diabaikan, karena Agent yang menghubungi Jentera. */
             host?: string;
+            /** @description Hanya dari aplikasi di komputer yang didaftarkan. Wajib untuk `windows` */
             public_key?: components["schemas"]["PublicKey"];
             /** @default 22 */
             port?: number;
@@ -2391,7 +2404,7 @@ export interface components {
             expires_at: string;
         };
         /**
-         * @description `linux` dihubungi Jentera lewat SSH. `windows` PC yang Agent-nya menghubungi Jentera.
+         * @description Sistem operasinya. Siapa yang menghubungi siapa ada di `agent`. `windows` selalu memakai Agent.
          * @default linux
          * @enum {string}
          */
@@ -2407,9 +2420,14 @@ export interface components {
             id: string;
             name: string;
             platform: components["schemas"]["Platform"];
-            /** @description Untuk `windows`: nama PC, kosong sebelum tersambung pertama kali */
+            /**
+             * @description `true` untuk komputer yang Agent-nya menghubungi Jentera, Windows atau Linux. Sembunyikan host, port,
+             *     link instalasi, dan sudo. `false` untuk server yang dihubungi Jentera lewat SSH.
+             */
+            agent: boolean;
+            /** @description Dengan `agent`: nama komputernya, kosong sebelum tersambung pertama kali */
             host: string;
-            /** @description 0 untuk `windows` */
+            /** @description 0 dengan `agent` */
             port: number;
             username: string;
             environment: components["schemas"]["Environment"];
@@ -2436,7 +2454,7 @@ export interface components {
                 used_at: string | null;
             } | null;
             agent_version: string | null;
-            /** @description Berbeda dari `agent_version` berarti ada pembaruan. null untuk `windows`. */
+            /** @description Berbeda dari `agent_version` berarti ada pembaruan. null dengan `agent`. */
             latest_agent_version: string | null;
             /**
              * @description `off` tidak dipasang, `active` lewat persetujuan, `held` ditahan karena keamanan file tidak lolos
@@ -2492,7 +2510,7 @@ export interface components {
             purpose: string;
             working_directory: string;
             /**
-             * @description `manual` dibuka user di Jentera, `ai` dibuka koneksi AI, `pc` dibuka di PC Windows-nya sendiri
+             * @description `manual` dibuka user di Jentera, `ai` dibuka koneksi AI, `pc` dibuka di komputernya sendiri lewat Agent
              * @enum {string}
              */
             origin: "manual" | "ai" | "pc";
@@ -2533,7 +2551,7 @@ export interface components {
                 holder: components["schemas"]["Ref"] | null;
                 /** Format: date-time */
                 since: string | null;
-                /** @description Orang di depan PC Windows sedang memegang kendali, jadi `holder` null. `take` mengambilnya kembali */
+                /** @description Orang di depan komputer itu sedang memegang kendali, jadi `holder` null. `take` mengambilnya kembali */
                 local: boolean;
             };
             created_by: components["schemas"]["Ref"];
@@ -2563,6 +2581,9 @@ export interface components {
              * @enum {string}
              */
             session_check: "match" | "mismatch" | "unknown";
+            /** @description Koneksi AI yang bekerja di sesi itu, atau yang menjalankan command tanpa terminal. Petunjuk, bukan bukti. null untuk sesi manual. */
+            connection: components["schemas"]["Ref"] | null;
+            chat: components["schemas"]["Ref"] | null;
             /** @description User OS yang meminta */
             username: string;
             argv: string[];
@@ -2623,7 +2644,7 @@ export interface components {
          */
         RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.interrupt" | "session.terminate" | "session.end" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "session.input" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.start" | "task.end" | "task.review" | "task.retry" | "agent.start" | "agent.end" | "agent.prompt" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -2810,7 +2831,7 @@ export interface components {
          *     |---|---|---|
          *     | `queued` | Antre | Belum mulai. Alasannya di `waiting_for` |
          *     | `running` | Dikerjakan | Agent sedang bekerja |
-         *     | `waiting_input` | Menunggu kamu | Agent bertanya atau meminta izin. Buka terminalnya untuk menjawab |
+         *     | `waiting_input` | Menunggu kamu | Agent bertanya, meminta izin, dihentikan, atau akunnya kena limit. Kalau `error` terisi, tampilkan itu. Buka terminalnya untuk menjawab |
          *     | `waiting_login` | Menunggu login | Akun AI ter-logout. Buka login untuk `account` di `server`; tugas lanjut sendiri setelah berhasil |
          *     | `checking` | Diperiksa | Agent selesai, dan command pemeriksaan sedang berjalan |
          *     | `review` | Menunggu pemeriksaan | Agent selesai, dan tidak ada command pemeriksaan. AI atau user yang menyatakan hasilnya |
@@ -2848,6 +2869,8 @@ export interface components {
             model_used: string | null;
             model_reason: string;
             effort: string | null;
+            /** @description Batas waktu agent bekerja tanpa jeda */
+            max_minutes: number;
             /** @description Tugas di daftar yang sama yang harus `done` dulu */
             depends_on: string[];
             status: components["schemas"]["TaskStatus"];
@@ -2859,7 +2882,7 @@ export interface components {
             waiting_for: "tasks" | "account" | "parallel" | "server" | "paused" | "stopped" | "access" | null;
             /** @description 0 sebelum mulai, 1 untuk percobaan pertama */
             attempt: number;
-            /** @description Terminal percobaan terakhir */
+            /** @description Terminal percobaan terakhir. Ditutup sendiri setelah agent selesai. */
             session: components["schemas"]["Ref"] | null;
             /** @description Hasil. Pesan terakhir agent, atau ringkasan dari AI yang memeriksanya. */
             summary: string;
@@ -2995,7 +3018,7 @@ export interface components {
             /** @description User ini boleh memulai sesi dengannya. Tidak ada di event. */
             can_use: boolean;
             max_sessions: number;
-            /** @description Model yang boleh dipakai */
+            /** @description Model yang boleh dipakai. Kosong berarti semua model yang ditawarkan CLI. */
             models: {
                 id: string;
                 efforts: string[];
@@ -3028,7 +3051,7 @@ export interface components {
             server: components["schemas"]["Ref"];
             provider: components["schemas"]["AIProvider"];
             account: components["schemas"]["Ref"];
-            /** @description Yang diminta */
+            /** @description Yang diminta. Kosong berarti pilihan bawaan CLI. */
             model: string;
             /** @description Yang benar-benar dipakai menurut CLI. null berarti belum diketahui. */
             model_used: string | null;
@@ -3036,7 +3059,7 @@ export interface components {
             /**
              * @description `starting` baru dimulai, `working` sedang bekerja, `waiting_input` bertanya atau meminta izin, `idle` gilirannya
              *     selesai, `logged_out` akun ter-logout, `limited` kena limit, `finished` program berakhir, `failed` program gagal,
-             *     `unknown` tidak bisa dipastikan.
+             *     `unknown` tidak bisa dipastikan. Di PC Windows statusnya selalu `unknown` sampai program berakhir.
              * @enum {string}
              */
             state: "starting" | "working" | "waiting_input" | "idle" | "logged_out" | "limited" | "finished" | "failed" | "unknown";
@@ -3093,6 +3116,7 @@ export interface components {
                 kind: components["schemas"]["AIAccountKind"];
                 enabled: boolean;
                 can_manage: boolean;
+                can_use: boolean;
                 status: components["schemas"]["AILoginStatus"];
             }[];
             /**
@@ -3689,9 +3713,9 @@ export interface operations {
                         message: string;
                         data: {
                             server: components["schemas"]["Server"];
-                            /** @description null untuk `windows` */
+                            /** @description null kalau didaftarkan dengan `public_key` */
                             enrollment: components["schemas"]["EnrollmentCommand"] | null;
-                            /** @description Untuk aplikasi di PC yang didaftarkan. null untuk `linux` */
+                            /** @description Untuk aplikasi di komputer yang didaftarkan. null tanpa `public_key` */
                             agent: components["schemas"]["AgentAccess"] | null;
                         };
                     };
@@ -5332,6 +5356,31 @@ export interface operations {
             };
         };
     };
+    mcpStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Token tidak ada atau tidak berlaku */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tidak didukung */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     mcp: {
         parameters: {
             query?: never;
@@ -5356,6 +5405,31 @@ export interface operations {
             };
             /** @description Token tidak ada atau tidak berlaku. `WWW-Authenticate` menunjuk metadata. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mcpEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Token tidak ada atau tidak berlaku */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tidak didukung */
+            405: {
                 headers: {
                     [name: string]: unknown;
                 };

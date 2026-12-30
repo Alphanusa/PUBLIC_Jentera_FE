@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type AIAccount, type AIRun } from '#lib/api/client.ts';
-	import { accountName, providers, runState } from '#lib/labels.ts';
+	import { accountName, modelName, providers, runState } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import { tokens, when } from '#lib/text.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -98,7 +98,7 @@
 							{const look = $derived(runState[run.state])}
 							<tr>
 								<td class="name"><a href="/sesi/{run.session.id}">{run.session.name}</a><span class="caption">{run.server.name}</span></td>
-								<td class="muted">{providers[run.provider]}, {run.account.name}<span class="caption">{run.model_used ?? run.model}</span></td>
+								<td class="muted">{providers[run.provider]}, {run.account.name}<span class="caption">{modelName(run)}</span></td>
 								<td class="muted">{when(run.started_at)}</td>
 								<td><Status tone={look.tone} icon={look.icon}>{look.label}</Status></td>
 								<td data-label="Token">{tokens(run.usage?.total_tokens)}</td>

@@ -19,8 +19,8 @@ const serverStatus: Record<Server['status'], Look> = {
 };
 
 /** A computer is often switched off, so that is not shown as a fault. */
-export const serverLook = (server: Pick<Server, 'platform' | 'status'>): Look =>
-	server.platform === 'windows' && server.status === 'disconnected' ? { label: 'Offline', tone: 'neutral', icon: 'cloud_off' } : serverStatus[server.status];
+export const serverLook = (server: Pick<Server, 'agent' | 'status'>): Look =>
+	server.agent && server.status === 'disconnected' ? { label: 'Offline', tone: 'neutral', icon: 'cloud_off' } : serverStatus[server.status];
 
 export const statusReason: Record<NonNullable<Server['status_reason']>, string> = {
 	unreachable: 'Server tidak bisa dihubungi. Cek alamat, port SSH, dan jaringan atau VPN.',
@@ -58,6 +58,8 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'server.enrollment_create': 'Membuat link instalasi',
 	'server.enrollment_use': 'Link instalasi dipakai',
 	'server.connect': 'Menghubungkan server',
+	'server.ai_accounts': 'Mengatur akun AI di server',
+	'server.ai_install': 'Memasang Codex atau Claude Code',
 	'server.host_key_changed': 'Identitas server berubah',
 	'session.create': 'Membuka terminal',
 	'session.control_take': 'Mengambil alih terminal',
@@ -93,23 +95,21 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'access.approve': 'Memberi akses ke AI',
 	'access.deny': 'Menolak akses AI',
 	'chat.register': 'Chat mendaftar',
-	'session.input': 'Mengetik di terminal lewat AI',
+	'session.handover': 'Menyerahkan terminal ke AI',
 	'command.run': 'Menjalankan command lewat AI',
 	'task_list.create': 'Membuat daftar tugas',
 	'task_list.update': 'Mengubah daftar tugas',
 	'task_list.pause': 'Menjeda daftar tugas',
 	'task_list.resume': 'Melanjutkan daftar tugas',
 	'task_list.cancel': 'Membatalkan daftar tugas',
-	'task.start': 'Memulai tugas',
-	'task.end': 'Tugas berakhir',
+	'task.cancel': 'Membatalkan tugas',
 	'task.review': 'Memeriksa hasil tugas',
 	'task.retry': 'Mengulang tugas',
 	'agent.start': 'Memulai Codex atau Claude Code',
-	'agent.end': 'Codex atau Claude Code berakhir',
-	'agent.prompt': 'Memberi perintah ke agent',
 	'ai_account.create': 'Menambah akun AI',
 	'ai_account.update': 'Mengubah akun AI',
 	'ai_account.delete': 'Menghapus akun AI',
+	'ai_account.login_start': 'Membuka login akun AI',
 	'ai_account.login': 'Login akun AI',
 	'ai_account.logout': 'Logout akun AI',
 	'ai_account.key_install': 'Memasang API key',
@@ -117,6 +117,9 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 };
 
 export const providers: Record<AIProvider, string> = { codex: 'Codex', claude: 'Claude Code' };
+
+/** The model the CLI reported, else the one asked for, else the one the CLI picks by itself. */
+export const modelName = (run: { model: string; model_used: string | null }): string => run.model_used ?? (run.model || 'Bawaan CLI');
 
 /** "Codex, Kantor". One provider can have several accounts, so the label is always shown. */
 export function accountName(account: { provider: AIProvider; label: string; machine?: { name: string } | null }): string {

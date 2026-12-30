@@ -5,13 +5,13 @@
 	import TextArea from '#lib/ui/TextArea.svelte';
 	import type { ServerForm } from './form';
 
-	type Props = { form: ServerForm; errors: Record<string, string>; disabled?: boolean; windows?: boolean };
-	let { form = $bindable(), errors, disabled = false, windows = false }: Props = $props();
+	type Props = { form: ServerForm; errors: Record<string, string>; disabled?: boolean; computer?: boolean };
+	let { form = $bindable(), errors, disabled = false, computer = false }: Props = $props();
 	const options = Object.entries(environments).map(([value, label]) => ({ value, label }));
 </script>
 
 <div class="fields">
-	{#if !windows}
+	{#if !computer}
 	<Field label="Host" hint="IP atau nama domain" autocomplete="off" autocapitalize="off" spellcheck="false" {disabled} error={errors.host} bind:value={form.host} />
 	<Field label="Port" hint="Bawaan SSH: 22" inputmode="numeric" {disabled} error={errors.port} bind:value={form.port} />
 	{/if}

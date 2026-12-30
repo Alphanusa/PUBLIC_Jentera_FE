@@ -2,7 +2,7 @@
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type Task } from '#lib/api/client.ts';
 	import { now } from '#lib/clock.svelte.ts';
-	import { providers, taskStatus, waitingFor } from '#lib/labels.ts';
+	import { modelName, providers, taskStatus, waitingFor } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import { tokens, when } from '#lib/text.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -45,7 +45,7 @@
 	<Dialog title={task.title} tone={step === 'cancel' ? 'danger' : 'neutral'} {onclose}>
 		<Status tone={look.tone} icon={look.icon}>{look.label}</Status>
 		{#if task.waiting_for}<p>{waitingFor[task.waiting_for]}</p>{/if}
-		{#if task.error}<Alert tone="danger" title={task.error} />{/if}
+		{#if task.error}<Alert tone={task.status === 'waiting_input' ? 'warning' : 'danger'} title={task.error} />{/if}
 		<dl>
 			<Meta label="Server" value={task.server.name} />
 			<Meta label="Folder" value={task.working_directory} />
@@ -84,8 +84,8 @@
 		</div>
 		<div>
 			<h3 class="caption">Model</h3>
-			<p>{task.model_used ?? task.model}{task.effort ? `, effort ${task.effort}` : ''}</p>
-			{#if task.model_used && task.model_used !== task.model}<p class="caption">Yang diminta {task.model}</p>{/if}
+			<p>{modelName(task)}{task.effort ? `, effort ${task.effort}` : ''}</p>
+			{#if task.model && task.model_used && task.model_used !== task.model}<p class="caption">Yang diminta {task.model}</p>{/if}
 			{#if task.model_reason}<p class="caption">{task.model_reason}</p>{/if}
 		</div>
 		{#if step === 'review'}

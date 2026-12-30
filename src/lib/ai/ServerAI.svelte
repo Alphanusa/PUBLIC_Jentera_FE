@@ -42,7 +42,7 @@
 	/** Highest priority first. */
 	const enabled = $derived(data?.accounts.filter((a) => a.enabled) ?? []);
 	const preferred = $derived(enabled.find((a) => a.status === 'logged_in'));
-	const place = $derived(server.platform === 'windows' ? 'komputer ini' : 'server ini');
+	const place = $derived(server.agent ? 'komputer ini' : 'server ini');
 	const mayInstall = $derived(user.can('session:control') && user.can('server:write') && server.status === 'connected');
 	const mayChoose = $derived(user.can('settings:manage') || !!data?.accounts.some((a) => a.can_manage));
 	const cli = $derived(data?.clis.find((c) => c.provider === installing));

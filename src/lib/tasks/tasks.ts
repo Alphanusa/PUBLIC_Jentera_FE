@@ -15,7 +15,7 @@ export function taskDetail(task: Task, list: TaskList): string {
 		return names.length ? `Menunggu ${names.join(', ')} selesai` : waitingFor.tasks;
 	}
 	if (task.status === 'waiting_login') return `Dijeda karena akun AI-nya logout di ${task.server.name}`;
-	if (task.status === 'failed' && task.error) return task.error;
+	if ((task.status === 'failed' || task.status === 'waiting_input') && task.error) return task.error;
 	return task.summary || task.criteria || task.instructions;
 }
 

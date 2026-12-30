@@ -305,7 +305,7 @@ test('project menampilkan sesi, folder kerja, dan chat', async ({ page, backend 
 });
 
 test('Komputer tampil dengan jenisnya dan aksesnya bisa dicabut', async ({ page, backend }) => {
-	const pc = server({ name: 'PC Rumah', platform: 'windows', host: 'PC-RUMAH', port: 0, username: '', sudo: 'off', latest_agent_version: null });
+	const pc = server({ name: 'PC Rumah', platform: 'linux', agent: true, host: 'PC-RUMAH', port: 0, username: '', sudo: 'off', latest_agent_version: null });
 	backend.servers = [pc];
 	backend.on(`DELETE /v1/servers/${pc.id}`, () => reply(undefined));
 	await page.goto('/server');
@@ -313,6 +313,7 @@ test('Komputer tampil dengan jenisnya dan aksesnya bisa dicabut', async ({ page,
 	await page.getByRole('link', { name: 'PC Rumah' }).click();
 	await expect(page.getByRole('heading', { name: 'Keamanan file' })).toHaveCount(0);
 	await expect(page.getByText('Cocokkan, lalu hubungkan')).toHaveCount(0);
+	await expect(page.getByText('Izin sudo')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Cabut akses' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Cabut akses' }).click();
 	await expect(page).toHaveURL('/server');
@@ -364,7 +365,7 @@ test('prioritas akun diatur per server, dan akun bawaan tidak bisa dilogout dari
 	backend.accounts = [account(), builtin];
 	const state = serverAI();
 	state.clis[1] = { ...state.clis[1], outdated: true, min_version: '2.5.0' };
-	state.accounts.push({ id: 'bawaan', provider: 'claude', label: 'Bawaan', kind: 'builtin', enabled: true, can_manage: true, status: 'logged_in' });
+	state.accounts.push({ id: 'bawaan', provider: 'claude', label: 'Bawaan', kind: 'builtin', enabled: true, can_manage: true, can_use: true, status: 'logged_in' });
 	backend.on(`GET ${path}`, () => reply(state));
 	backend.on(`PUT ${path}`, () => reply({ ...state, accounts: state.accounts.toReversed() }));
 	await page.goto(`/server/${server().id}`);
@@ -428,7 +429,7 @@ test('kendali dari depan komputernya terlihat dan bisa diambil', async ({ page, 
 });
 
 test('profil menunjukkan terpasang di server mana saja, yang bermasalah lebih dulu', async ({ page, backend }) => {
-	backend.servers = [server(), server({ id: 'pc', name: 'laptop', platform: 'windows', status: 'disconnected' })];
+	backend.servers = [server(), server({ id: 'pc', name: 'laptop', platform: 'linux', agent: true, status: 'disconnected' })];
 	const at = account().servers[0];
 	const many = Array.from({ length: 7 }, (_, i) => ({ ...at, server: { id: `s${i}`, name: `srv-${i}` }, status: 'logged_in' as const }));
 	backend.accounts = [account({ servers: [...many, { ...at, server: { id: 'pc', name: 'laptop' }, status: 'disconnected' }, { ...at, server: { id: 'z', name: 'zeta' }, status: 'expired' }] })];

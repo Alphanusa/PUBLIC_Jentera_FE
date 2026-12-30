@@ -1,0 +1,261 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { Action } from '#lib/action.svelte.ts';
+	import { api, call } from '#lib/api/client.ts';
+	import { environments, serverStatus, statusReason } from '#lib/labels.ts';
+	import { live } from '#lib/live.svelte.ts';
+	import Enroll from '#lib/inventory/Enroll.svelte';
+	import InstallCommand from '#lib/inventory/InstallCommand.svelte';
+	import { check, fromServer } from '#lib/inventory/form.ts';
+	import ServerFields from '#lib/inventory/ServerFields.svelte';
+	import { openTerminal } from '#lib/session/open.ts';
+	import ActionDialog from '#lib/ui/ActionDialog.svelte';
+	import Alert from '#lib/ui/Alert.svelte';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import CopyCommand from '#lib/ui/CopyCommand.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import PageHead from '#lib/ui/PageHead.svelte';
+	import Status from '#lib/ui/Status.svelte';
+	import { user } from '#lib/user.svelte.ts';
+
+	const id = $derived(page.params.id!);
+	const server = $derived(live.servers.get(id));
+	const status = $derived(server && serverStatus[server.status]);
+	const canWrite = $derived(user.can('server:write'));
+	const outdated = $derived(!!server?.agent_version && server.agent_version !== server.latest_agent_version);
+	const setup = $derived(
+		server?.status === 'pending' || server?.status === 'host_key_changed' || server?.status_reason === 'login_rejected'
+	);
+
+	// The official installers, from code.claude.com/docs/en/setup and github.com/openai/codex.
+	// Both install into the user's own home and need no sudo.
+	const assistants = {
+		codex: { label: 'Codex', install: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh' },
+		claude: { label: 'Claude Code', install: 'curl -fsSL https://claude.ai/install.sh | bash' }
+	} as const;
+	const basics = { tmux: 'Sesi tetap hidup walau koneksi putus', git: 'Branch bisa dibaca', sftp: 'File bisa dikirim' };
+
+	const checking = new Action();
+	const opening = new Action();
+	const saving = new Action();
+	let dialog = $state<'edit' | 'delete' | 'disable' | 'reinstall' | 'codex' | 'claude'>();
+	let form = $state<ReturnType<typeof fromServer>>();
+	let errors = $state<Record<string, string>>({});
+
+	const params = $derived({ path: { id } });
+	const tool = (name: string) => server?.readiness?.tools.find((t) => t.name === name)?.path;
+
+	const recheck = () =>
+		checking.run(async () => live.put.server((await call(api.POST('/v1/servers/{id}/check', { params }))).data));
+	const open = () => opening.run(() => openTerminal({ server_id: id }));
+
+	function edit() {
+		if (!server) return;
+		form = fromServer(server);
+		errors = {};
+		saving.error = undefined;
+		dialog = 'edit';
+	}
+
+	async function save() {
+		if (!form) return;
+		const { name, host, port, environment } = form;
+		errors = check(form);
+		if (Object.keys(errors).length) return;
+		const saved = await saving.run(async () => {
+			const body = { name: name.trim(), host: host.trim(), port: Number(port), environment };
+			live.put.server((await call(api.PATCH('/v1/servers/{id}', { params, body }))).data);
+		});
+		if (saved) dialog = undefined;
+	}
+
+	async function setEnabled(enabled: boolean) {
+		live.put.server((await call(api.PATCH('/v1/servers/{id}', { params, body: { enabled } }))).data);
+	}
+
+	async function remove() {
+		await call(api.DELETE('/v1/servers/{id}', { params }));
+		await goto('/server');
+		live.put.removed(id);
+	}
+</script>
+
+{#snippet row(ok: boolean, title: string, detail: string, badge?: string)}
+	<div class="check">
+		<span class={ok ? 'ok' : 'bad'}><Icon name={ok ? 'check_circle' : 'error'} size={20} /></span>
+		<div>
+			<h3>{title}</h3>
+			<p class="caption">{detail}</p>
+		</div>
+		{#if badge}<Badge tone={ok ? 'success' : 'danger'}>{badge}</Badge>{/if}
+	</div>
+{/snippet}
+
+<div class="page">
+	{#if !server || !status}
+		<PageHead title={live.loaded ? 'Server tidak ditemukan' : 'Memuat server'} />
+		{#if live.loaded}<div><Button icon="arrow_back" href="/server">Ke daftar server</Button></div>{/if}
+	{:else}
+		<PageHead title={server.name} subtitle="{server.username}@{server.host}:{server.port}, {environments[server.environment]}">
+			{#snippet actions()}
+				<Status tone={status.tone} icon={status.icon}>{status.label}</Status>
+				{#if server.status === 'connected'}
+					<Button kind="ghost" icon="refresh" busy={checking.busy} onclick={recheck}>Cek ulang</Button>
+					{#if user.can('session:control')}
+						<Button kind="primary" icon="terminal" busy={opening.busy} onclick={open}>Buka terminal</Button>
+					{/if}
+				{/if}
+			{/snippet}
+		</PageHead>
+
+		{#if checking.error}<Alert tone="danger" title={checking.error} />{/if}
+		{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
+		{#if server.status !== 'connected' && server.status_reason}
+			<Alert tone="warning" title="Belum terhubung">{statusReason[server.status_reason]}</Alert>
+		{/if}
+		{#if server.sudo === 'held'}
+			<Alert tone="danger" title="Izin sudo ditahan">
+				{server.sudo_held_reason ?? 'Pemeriksaan keamanan file tidak lolos.'} Pasang ulang Agent untuk memperbaikinya.
+			</Alert>
+		{/if}
+
+		{#if setup && canWrite}
+			<Enroll {server} />
+		{/if}
+
+		{#if server.readiness}
+			<div class="columns">
+				<section class="panel">
+					<h2>AI di server</h2>
+					{#each ['codex', 'claude'] as const as name (name)}
+						{const path = $derived(tool(name))}
+						<div class="line">
+							{@render row(!!path, assistants[name].label, path ? `Terpasang di ${path}` : 'Belum terpasang')}
+							{#if !path && user.can('session:control') && server.status === 'connected'}
+								<Button icon="chevron_right" onclick={() => (dialog = name)}>Lihat cara instal</Button>
+							{/if}
+						</div>
+					{/each}
+				</section>
+				<section class="panel">
+					<h2>Keamanan file</h2>
+					<p class="muted">Semua file ini harus milik root dan tidak bisa diubah AI. Dicek setiap kali Jentera terhubung.</p>
+					{#each server.readiness.files as file (file.path)}
+						{@render row(file.ok, file.path, file.detail, file.ok ? 'Aman' : 'Berubah')}
+					{/each}
+				</section>
+				<section class="panel">
+					<h2>Kebutuhan dasar</h2>
+					{#each Object.entries(basics) as [name, use] (name)}
+						{const path = $derived(tool(name))}
+						{@render row(!!path, name, path ? use : 'Tidak ada di server', path ? 'Siap' : 'Belum ada')}
+					{/each}
+				</section>
+				<section class="panel">
+					<h2>Jentera Agent</h2>
+					<div class="line">
+						{@render row(
+							!outdated && !!server.agent_version,
+							`Versi ${server.agent_version ?? 'tidak diketahui'}`,
+							outdated ? `Ada versi ${server.latest_agent_version}` : 'Versi terbaru'
+						)}
+						{#if canWrite && !setup}
+							<Button icon="refresh" onclick={() => (dialog = 'reinstall')}>{outdated ? 'Perbarui' : 'Pasang ulang'}</Button>
+						{/if}
+					</div>
+					{@render row(
+						server.sudo !== 'held',
+						'Izin sudo',
+						{ off: 'Tidak dipasang, AI tidak bisa memakai sudo', active: 'Aktif, setiap command butuh persetujuan', held: 'Ditahan' }[server.sudo]
+					)}
+				</section>
+			</div>
+		{/if}
+
+		{#if canWrite}
+			<div class="row">
+				<Button icon="edit" onclick={edit}>Ubah</Button>
+				{#if server.enabled}
+					<Button icon="pause" onclick={() => (dialog = 'disable')}>Nonaktifkan</Button>
+				{:else}
+					<Button icon="play_arrow" busy={saving.busy} onclick={() => saving.run(() => setEnabled(true))}>Aktifkan</Button>
+				{/if}
+				<Button icon="delete" onclick={() => (dialog = 'delete')}>Hapus</Button>
+			</div>
+			{#if saving.error && !dialog}<Alert tone="danger" title={saving.error} />{/if}
+		{/if}
+
+		{#if dialog === 'edit' && form}
+			<Dialog title="Ubah {server.name}" onclose={() => (dialog = undefined)}>
+				<ServerFields bind:form errors={{ ...saving.fields, ...errors }} />
+				{#if saving.error}<Alert tone="danger" title={saving.error} />{/if}
+				{#snippet actions()}
+					<Button kind="ghost" icon="close" onclick={() => (dialog = undefined)}>Batal</Button>
+					<Button kind="primary" icon="check" busy={saving.busy} onclick={save}>Simpan</Button>
+				{/snippet}
+			</Dialog>
+		{:else if dialog === 'disable'}
+			<ActionDialog
+				title="Nonaktifkan {server.name}?"
+				label="Nonaktifkan"
+				icon="pause"
+				onconfirm={() => setEnabled(false)}
+				onclose={() => (dialog = undefined)}
+			>
+				<p class="muted">
+					Jentera memutus koneksi ke server ini. {tool('tmux')
+						? 'Terminal yang memakai tmux tetap hidup di server.'
+						: 'Server ini tidak punya tmux, jadi terminal yang terbuka ikut berakhir.'}
+				</p>
+			</ActionDialog>
+		{:else if dialog === 'delete'}
+			<ActionDialog
+				title="Hapus {server.name}?"
+				label="Hapus server"
+				icon="delete"
+				danger
+				onconfirm={remove}
+				onclose={() => (dialog = undefined)}
+			>
+				<p class="muted">
+					Riwayat sesi dan izinnya ikut terhapus, auditnya tetap ada. User {server.username} dan kunci login di server
+					tidak ikut dihapus.
+				</p>
+			</ActionDialog>
+		{:else if dialog === 'reinstall'}
+			<Dialog title="Pasang ulang Jentera Agent" onclose={() => (dialog = undefined)}>
+				<InstallCommand {server} />
+				{#snippet actions()}
+					<Button icon="check" onclick={() => { dialog = undefined; void recheck(); }}>Selesai, cek ulang</Button>
+				{/snippet}
+			</Dialog>
+		{:else if dialog === 'codex' || dialog === 'claude'}
+			<Dialog title="Pasang {assistants[dialog].label} di {server.name}" onclose={() => (dialog = undefined)}>
+				<p class="muted">
+					Installer resmi, dipasang di folder milik user {server.username}, jadi tidak butuh sudo. Salin, buka terminal,
+					lalu tempel di sana.
+				</p>
+				<CopyCommand value={assistants[dialog].install} />
+				{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
+				{#snippet actions()}
+					<Button kind="ghost" icon="close" onclick={() => (dialog = undefined)}>Nanti saja</Button>
+					<Button kind="primary" icon="terminal" busy={opening.busy} onclick={open}>Buka terminal</Button>
+				{/snippet}
+			</Dialog>
+		{/if}
+	{/if}
+</div>
+
+<style>
+	.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-5); align-items: start; }
+	section > p { margin-top: var(--space-1); }
+	.line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+	.line > .check { flex: 1 1 200px; }
+	.check { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; }
+	.check > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+	.ok { color: var(--success); }
+	.bad { color: var(--warning); }
+</style>

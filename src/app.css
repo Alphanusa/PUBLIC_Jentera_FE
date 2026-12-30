@@ -1,0 +1,116 @@
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
+@import '@fontsource-variable/kode-mono/index.css';
+@import './theme.css';
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+}
+
+body {
+	min-height: 100dvh;
+	background: var(--bg);
+	color: var(--text);
+	font: 400 14px/1.5 var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+	border-radius: 0;
+}
+
+a {
+	color: var(--brand);
+	text-decoration: none;
+}
+
+:focus-visible {
+	outline: 2px solid var(--brand);
+	outline-offset: 2px;
+}
+
+h1 {
+	font: 600 24px/1.3 var(--font-sans);
+	letter-spacing: -0.25px;
+}
+
+h2 {
+	font: 600 20px/1.35 var(--font-sans);
+}
+
+h3 {
+	font: 500 14px/1.5 var(--font-sans);
+}
+
+.caption {
+	font: 400 12px/1.4 var(--font-sans);
+	color: var(--text-muted);
+}
+
+.muted {
+	color: var(--text-secondary);
+}
+
+.mono {
+	font: 400 13px/1.6 var(--font-mono);
+	font-variant-ligatures: none;
+}
+
+.panel {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	padding: var(--space-5);
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+}
+
+.end {
+	justify-content: flex-end;
+}
+
+.aurora {
+	background:
+		radial-gradient(600px 500px at 28% 5%, var(--aurora-1), transparent) no-repeat,
+		radial-gradient(600px 520px at 92% 90%, var(--aurora-2), transparent) no-repeat,
+		var(--bg);
+	background-attachment: fixed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+
+/* The padded column every page uses, except the terminal workspace. */
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+	padding: var(--space-6);
+}
+
+@media (max-width: 800px) {
+	.page {
+		padding: var(--space-4);
+	}
+}

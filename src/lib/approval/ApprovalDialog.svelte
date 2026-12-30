@@ -63,7 +63,7 @@
 					<Icon name="all_inclusive" size={20} />
 					<span>
 						<strong>Selalu izinkan command persis ini</strong>
-						<small class="caption">Hanya di {approval.server.name}, bisa dicabut di halaman Permintaan izin</small>
+						<small class="caption">Hanya di {approval.server.name}. Tetap bertanya kalau asal sesinya tidak bisa dipastikan. Bisa dicabut di halaman Permintaan izin.</small>
 					</span>
 					<input type="radio" name="scope" checked={always} onchange={() => (always = true)} />
 				</label>

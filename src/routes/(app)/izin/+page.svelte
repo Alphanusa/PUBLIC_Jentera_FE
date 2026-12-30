@@ -69,7 +69,10 @@
 			{#if live.loaded}<p class="panel muted">Permintaan sudo dari server akan muncul di sini.</p>{/if}
 		{/each}
 
-		<h2>Selalu diizinkan</h2>
+		<div>
+			<h2>Selalu diizinkan</h2>
+			<p class="muted">Command ini jalan tanpa bertanya, kecuali asal sesinya tidak bisa dipastikan.</p>
+		</div>
 		{#if loading.error}
 			<Alert tone="danger" title={loading.error}><Button kind="ghost" icon="refresh" onclick={loadRules}>Coba lagi</Button></Alert>
 		{/if}

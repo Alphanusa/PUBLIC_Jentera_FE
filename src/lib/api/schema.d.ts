@@ -893,7 +893,9 @@ export interface components {
             session: components["schemas"]["Ref"] | null;
             /**
              * @description Petunjuk, bukan bukti, karena semua sesi memakai user OS yang sama. `match` nomor login SSH
-             *     cocok dengan sesi itu, `mismatch` tidak cocok, `unknown` tidak bisa diperiksa.
+             *     cocok dengan sesi itu, `mismatch` tidak cocok, `unknown` tidak bisa diperiksa. Aturan
+             *     "selalu izinkan" hanya menjawab permintaan yang `match`. Yang lain, misalnya dari
+             *     Jentera lain di server yang sama, tetap menunggu jawaban orang.
              * @enum {string}
              */
             session_check: "match" | "mismatch" | "unknown";

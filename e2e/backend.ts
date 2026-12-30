@@ -13,7 +13,7 @@ export const other = { id: uuid(2), name: 'Raka Contoh' };
 
 export const server = (change: Partial<Server> = {}): Server => ({
 	id: uuid(10), name: 'dev-jkt-01', host: '192.0.2.11', port: 22, username: 'jentera', environment: 'development',
-	tags: [], notes: '', enabled: true, status: 'connected', status_reason: null,
+	tags: [], description: '', enabled: true, status: 'connected', status_reason: null,
 	host_key: { algorithm: 'ssh-ed25519', fingerprint: 'SHA256:contoh' }, enrollment: null,
 	agent_version: '1.0.0', latest_agent_version: '1.0.0', sudo: 'active', sudo_held_reason: null,
 	readiness: {
@@ -40,6 +40,7 @@ export const session = (change: Partial<Session> = {}): Session => ({
 
 export const approval = (change: Partial<Approval> = {}): Approval => ({
 	id: uuid(30), server: { id: uuid(10), name: 'dev-jkt-01' }, username: 'jentera',
+	session: { id: uuid(20), name: 'Backend booking' }, session_check: 'match',
 	argv: ['systemctl', 'reload', 'caddy'], exe: '/usr/bin/systemctl', command: 'systemctl reload caddy',
 	has_hidden_characters: false, reason: 'Memuat konfigurasi port yang baru', writable_args: [], can_always_allow: true,
 	status: 'pending', rule_id: null, decided_by: null, decided_at: null, delivered_at: null,

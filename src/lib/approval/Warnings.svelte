@@ -5,6 +5,11 @@
 	let { approval }: { approval: Approval } = $props();
 </script>
 
+{#if approval.session && approval.session_check === 'mismatch'}
+	<Alert tone="warning" title="Asal sesinya tidak cocok">
+		Permintaan ini mengaku dari {approval.session.name}, tetapi login SSH-nya berbeda. Cek terminalnya sebelum mengizinkan.
+	</Alert>
+{/if}
 {#if approval.has_hidden_characters}
 	<Alert tone="danger" title="Command ini berisi karakter tersembunyi">
 		Karakternya ditulis sebagai kode di command. Tolak kalau kamu tidak tahu alasannya.

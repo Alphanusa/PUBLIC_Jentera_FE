@@ -4,14 +4,22 @@ Aplikasi web Jentera: daftar server, terminal SSH langsung di browser, ambil ali
 
 ## Menjalankan di laptop
 
-Butuh Node.js 22 atau lebih baru, dan backend Jentera (`PUBLIC_Jentera_BE`) yang sedang berjalan.
+Butuh Node.js 22 atau lebih baru. Untuk mencoba tanpa Logto dan server sungguhan, butuh juga Go, Docker, dan Linux.
 
-```sh
-npm ci
-JENTERA_API=http://127.0.0.1:8080 npm run dev
-```
+1. Di folder [`PUBLIC_Jentera_BE`](https://github.com/Alphanusa/PUBLIC_Jentera_BE), jalankan `make mock`. Perintah ini menyiapkan API, penyedia login tiruan, server SSH tiruan, dan database sementara.
+2. Di folder ini, jalankan:
 
-Browser hanya berbicara dengan dev server. Semua permintaan ke `/v1`, termasuk WebSocket, diteruskan ke `JENTERA_API`. Nilai bawaannya `http://127.0.0.1:8080`.
+   ```sh
+   npm ci
+   npm run dev
+   ```
+
+3. Buka `http://localhost:5173`. Alamatnya harus persis sama, karena backend menolak permintaan dari alamat lain.
+4. Masuk sebagai `admin`, lalu tambah server dengan host `127.0.0.1` dan port `2222`.
+5. Perintah instalasi yang tampil dijalankan di server tiruan: `docker exec -it jentera-mock-server bash`, lalu tempel perintahnya. Jawab `y` saat ditanya soal sudo.
+6. Cocokkan fingerprint, lalu buka terminal. Jalankan `jentera-sudo id` di sana untuk mencoba permintaan izin.
+
+Browser hanya berbicara dengan dev server. Dev server meneruskan `/v1` (termasuk WebSocket), `/s/`, dan `/agent/` ke `JENTERA_API`, dengan nilai bawaan `http://127.0.0.1:8080`.
 
 | Perintah | Fungsi |
 |---|---|
@@ -41,9 +49,9 @@ Halaman dan komponen hanya mengenal kontrak API. Hanya `connection.ts` yang tahu
 
 Isi `build/` adalah file statis. Web server harus:
 
-- menyajikan `build/` dan API `/v1` dari origin yang sama, karena login memakai cookie `HttpOnly`;
+- menyajikan `build/` dan API dari origin yang sama, karena login memakai cookie `HttpOnly`;
 - mengembalikan `200.html` untuk path yang tidak cocok dengan file;
-- meneruskan WebSocket di `/v1`;
+- meneruskan `/v1` (termasuk WebSocket), `/s/`, dan `/agent/` ke backend. Dua yang terakhir dipakai perintah instalasi Jentera Agent;
 - mengirim header `Content-Security-Policy: frame-ancestors 'none'`. CSP lainnya sudah ada di HTML, tetapi `frame-ancestors` hanya berlaku lewat header.
 
 Tombol muncul sesuai permission user, tetapi pemeriksaan sebenarnya ada di backend.

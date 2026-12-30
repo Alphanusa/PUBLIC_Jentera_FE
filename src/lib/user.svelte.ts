@@ -46,7 +46,7 @@ export function toSignIn() {
 	me = undefined;
 	if (page.url.pathname === '/masuk') return;
 	const back = page.url.pathname + page.url.search;
-	void goto(`/masuk?${new URLSearchParams({ return_to: back })}`, { replaceState: true });
+	void goto(`/masuk?${new URLSearchParams({ return_to: back })}`, { replace: true });
 }
 
 handleDenied((code) => {

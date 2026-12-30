@@ -36,7 +36,7 @@ export const session = (change: Partial<Session> = {}): Session => ({
 	id: uuid(20), server: { id: uuid(10), name: 'dev-jkt-01' }, name: 'Backend booking',
 	purpose: 'Menolak booking yang jadwalnya bentrok', working_directory: '/srv/contoh/api', origin: 'manual',
 	status: 'running', ended_reason: null, persistent: true, cols: 80, rows: 24,
-	control: { holder: { id: me.id, name: me.name }, kind: 'user', since: at(-3) },
+	control: { holder: { id: me.id, name: me.name }, kind: 'user', since: at(-3), local: false },
 	connection: null, chat: null, project: null, agent: null, recording: true, created_by: { id: me.id, name: me.name },
 	created_at: at(-20), last_activity_at: at(-1), ended_at: null, ...change
 });
@@ -66,7 +66,7 @@ export const account = (change: Partial<AIAccount> = {}): AIAccount => ({
 	owner: { id: me.id, name: me.name }, can_manage: true, can_use: true, max_sessions: 1,
 	models: [{ id: 'sonnet', efforts: [] }], default_model: 'sonnet',
 	servers: [{
-		server: ref(10, 'dev-jkt-01'), status: 'logged_out', method: null, expires_at: null, key_last4: null,
+		server: ref(10, 'dev-jkt-01'), status: 'logged_out', email: null, method: null, expires_at: null, key_last4: null,
 		installed_by: null, installed_at: null, checked_at: at(-1), token_command: 'jentera-login claude --profil kantor'
 	}],
 	active: [], queued: 0, chat_connections: [], limits: null, today: null, created_at: at(-600), ...change
@@ -81,7 +81,7 @@ export const run = (change: Partial<AIRun> = {}): AIRun => ({
 export const aiSession = (change: Partial<Session> = {}): Session =>
 	session({
 		origin: 'ai', connection: ref(60, 'ChatGPT'), chat: ref(61, 'Booking API'), project: ref(62, 'Grumin'), agent: run(),
-		control: { holder: ref(61, 'Booking API'), kind: 'ai', since: at(-20) }, ...change
+		control: { holder: ref(61, 'Booking API'), kind: 'ai', since: at(-20), local: false }, ...change
 	});
 
 export const connection = (change: Partial<Connection> = {}): Connection => ({

@@ -2,6 +2,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import {
 	api,
 	call,
+	ApiError,
 	messageOf,
 	type AccessRequest,
 	type AIAccount,
@@ -115,6 +116,11 @@ function replace<T extends { id: string }>(map: SvelteMap<string, T>, items: T[]
 	for (const item of items) map.set(item.id, item);
 }
 
+/** Nothing instead of an error, for a Jentera that is too old to have this part of the API. */
+function missing(error: unknown): undefined {
+	if (!(error instanceof ApiError) || error.status !== 404) throw error;
+}
+
 async function reload() {
 	const run = ++loading;
 	held = [];
@@ -131,20 +137,20 @@ async function reload() {
 			seesSessions
 				? call(api.GET('/v1/approvals', { params: { query: { status: 'pending', size: 1000 } } })).then((r) => r.data)
 				: [],
-			seesSessions ? call(api.GET('/v1/emergency')).then((r) => r.data) : undefined,
-			seesSessions ? call(api.GET('/v1/ai/accounts')).then((r) => r.data) : [],
+			seesSessions ? call(api.GET('/v1/emergency')).then((r) => r.data).catch(missing) : undefined,
+			seesSessions ? call(api.GET('/v1/ai/accounts')).then((r) => r.data).catch(missing) : [],
 			seesSessions
-				? call(api.GET('/v1/task-lists', { params: { query: { size: 50 } } })).then((r) => r.data)
+				? call(api.GET('/v1/task-lists', { params: { query: { size: 50 } } })).then((r) => r.data).catch(missing)
 				: [],
-			user.can('mcp:manage') ? call(api.GET('/v1/access-requests')).then((r) => r.data) : []
+			user.can('mcp:manage') ? call(api.GET('/v1/access-requests')).then((r) => r.data).catch(missing) : []
 		]);
 		if (run !== loading) return;
 		replace(servers, allServers);
 		replace(sessions, [...active, ...ended]);
 		replace(approvals, pending);
-		replace(accounts, allAccounts);
-		replace(taskLists, lists);
-		replace(accessRequests, asked);
+		replace(accounts, allAccounts ?? []);
+		replace(taskLists, lists ?? []);
+		replace(accessRequests, asked ?? []);
 		emergency = stop;
 		for (const { reload } of watchers) reload();
 		loaded = true;

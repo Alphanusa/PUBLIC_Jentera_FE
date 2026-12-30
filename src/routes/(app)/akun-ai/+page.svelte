@@ -2,6 +2,7 @@
 	import { Action } from '#lib/action.svelte.ts';
 	import AccountDialog from '#lib/ai/AccountDialog.svelte';
 	import AccountMenu from '#lib/ai/AccountMenu.svelte';
+	import BuiltinAccounts from '#lib/ai/BuiltinAccounts.svelte';
 	import ChatAccounts from '#lib/ai/ChatAccounts.svelte';
 	import LoginDialog from '#lib/ai/LoginDialog.svelte';
 	import { api, call, type AIAccount, type AIAccountServer } from '#lib/api/client.ts';
@@ -14,7 +15,9 @@
 	import Status from '#lib/ui/Status.svelte';
 	import { user } from '#lib/user.svelte.ts';
 
-	const accounts = $derived([...live.accounts.values()].sort((a, b) => accountName(a).localeCompare(accountName(b))));
+	const all = $derived([...live.accounts.values()].sort((a, b) => accountName(a).localeCompare(accountName(b))));
+	const accounts = $derived(all.filter((a) => a.kind !== 'builtin'));
+	const builtin = $derived(all.filter((a) => a.kind === 'builtin'));
 	const servers = $derived(
 		[...new Map(accounts.flatMap((a) => a.servers.map((s) => [s.server.id, s.server.name] as const)))].sort(([, a], [, b]) => a.localeCompare(b))
 	);
@@ -26,13 +29,14 @@
 	const checking = new Action();
 	const checkAll = () =>
 		checking.run(async () => {
-			const answers = accounts.map((a) => call(api.POST('/v1/ai/accounts/{id}/check', { params: { path: { id: a.id } } })));
+			const answers = all.map((a) => call(api.POST('/v1/ai/accounts/{id}/check', { params: { path: { id: a.id } } })));
 			for (const { data } of await Promise.all(answers)) live.put.account(data);
 		});
 
 	const daysLeft = (at: AIAccountServer) =>
 		at.status === 'logged_in' && at.expires_at ? Math.max(0, Math.ceil((Date.parse(at.expires_at) - now()) / 86_400_000)) : undefined;
-	const needsLogin = (at: AIAccountServer) => at.status === 'logged_out' || at.status === 'unknown' || (daysLeft(at) ?? 99) < 7;
+	const needsLogin = (at: AIAccountServer) =>
+		['other_account', 'logged_out', 'expired', 'unknown'].includes(at.status) || (daysLeft(at) ?? 99) < 7;
 
 	/** Goes straight to login after adding, since an account does nothing before that. */
 	function created(account: AIAccount) {
@@ -54,9 +58,9 @@
 				<Status tone={look.tone} icon={look.icon}>{at.status === 'cli_missing' ? `${providers[account.provider]} belum ada` : look.label}</Status>
 			{/if}
 			{#if at.key_last4}<span class="caption">API key ...{at.key_last4}</span>{/if}
-			{#if account.can_manage && account.kind !== 'builtin' && needsLogin(at)}
+			{#if account.can_manage && needsLogin(at)}
 				<button type="button" aria-label="Login {accountName(account)} di {at.server.name}" onclick={() => (login = { account: account.id, server: at.server.id })}>
-					{at.status === 'logged_in' ? 'Login lagi' : 'Login'}
+					{at.status === 'logged_in' || at.status === 'expired' ? 'Login lagi' : at.status === 'other_account' ? 'Pilih akun' : 'Login'}
 				</button>
 			{/if}
 		</div>
@@ -67,7 +71,7 @@
 	<PageHead title="Akun AI" subtitle="Satu provider bisa punya beberapa profil. Login dilakukan sekali per server.">
 		{#snippet actions()}
 			{#if user.can('session:read')}
-				{#if accounts.length}<Button kind="ghost" icon="refresh" busy={checking.busy} onclick={checkAll}>Cek status</Button>{/if}
+				{#if all.length}<Button kind="ghost" icon="refresh" busy={checking.busy} onclick={checkAll}>Cek status</Button>{/if}
 				<Button icon="bar_chart" href="/akun-ai/pemakaian">Lihat pemakaian</Button>
 			{/if}
 			{#if user.can('session:control')}<Button kind="primary" icon="add" onclick={() => (adding = true)}>Tambah profil</Button>{/if}
@@ -94,7 +98,7 @@
 							<tr>
 								<th scope="row">
 									{accountName(account)}
-									<span class="caption">{[account.email, account.plan ? `paket ${account.plan}` : '', account.kind === 'builtin' ? 'login yang sudah ada di mesin itu' : '', account.kind === 'api_key' ? 'dipakai bersama' : account.owner && account.owner.id !== user.me?.id ? `milik ${account.owner.name}` : ''].filter(Boolean).join(', ')}</span>
+									<span class="caption">{[account.email, account.plan ? `paket ${account.plan}` : '', account.kind === 'api_key' ? 'dipakai bersama' : account.owner && account.owner.id !== user.me?.id ? `milik ${account.owner.name}` : ''].filter(Boolean).join(', ')}</span>
 								</th>
 								{#each servers as [id, name] (id)}
 									<td><span class="where caption">{name}</span>{@render cell(account, account.servers.find((s) => s.server.id === id))}</td>
@@ -106,6 +110,7 @@
 				</table>
 			</div>
 		{/if}
+		{#if builtin.length}<BuiltinAccounts accounts={builtin} />{/if}
 		{#if user.can('mcp:manage')}<ChatAccounts />{/if}
 	{/if}
 </div>

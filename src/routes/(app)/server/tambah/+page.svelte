@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type Enrollment, type Platform } from '#lib/api/client.ts';
+	import { connection } from '#lib/connection.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Enroll from '#lib/inventory/Enroll.svelte';
 	import { blank, check } from '#lib/inventory/form.ts';
@@ -9,6 +10,7 @@
 	import Alert from '#lib/ui/Alert.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
+	import CopyCommand from '#lib/ui/CopyCommand.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import PageHead from '#lib/ui/PageHead.svelte';
 	import { user } from '#lib/user.svelte.ts';
@@ -50,27 +52,28 @@
 </script>
 
 <div class="page">
-	<PageHead title="Tambah server" subtitle="Kamu yang memasang Jentera Agent. Jentera tidak pernah masuk sebagai root." />
+	<PageHead title="Tambah server" subtitle={platform === 'windows' ? 'Komputer dihubungkan lewat aplikasi Jentera, tanpa SSH dan tanpa membuka port.' : 'Kamu yang memasang Jentera Agent. Jentera tidak pernah masuk sebagai root.'} />
 	{#if !user.can('server:write')}
 		<Alert tone="warning" title="Akunmu tidak punya izin menambah server">Izin yang dibutuhkan: server:write.</Alert>
 	{:else}
 		{#if !id}
 			<div class="kinds">
 				<Choice name="jenis" value="linux" icon="dns" label="Server Linux" detail="Jentera masuk lewat SSH" bind:group={platform} />
-				<Choice name="jenis" value="windows" icon="computer" label="PC Windows" detail="Didaftarkan dari PC itu sendiri" bind:group={platform} />
+				<Choice name="jenis" value="windows" icon="computer" label="Komputer" detail="Dihubungkan lewat aplikasi Jentera" bind:group={platform} />
 			</div>
 		{/if}
 		{#if platform === 'windows'}
 			<section class="panel stack">
-				<h2>Daftarkan dari PC itu</h2>
-				<ol>
-					<li>Pasang aplikasi Jentera untuk Windows di PC yang mau didaftarkan.</li>
-					<li>Masuk ke Jentera di aplikasi itu dengan akunmu, lalu daftarkan PC-nya.</li>
-					<li>PC-nya muncul sendiri di daftar server.</li>
-				</ol>
-				<Alert tone="warning" title="AI bisa membaca semua file akun Windows itu">Aplikasinya berjalan sebagai akun Windows yang sedang dipakai, jadi AI di sana punya akses yang sama.</Alert>
-				{#if apps}<div><Button kind="primary" icon="download" href={apps} external>Unduh aplikasinya</Button></div>
-				{:else}<p class="caption">Minta file pemasangnya ke pengelola Jentera ini.</p>{/if}
+				<h2>1. Pasang Jentera di komputer itu</h2>
+				{#if apps}<div><Button icon="download" href={apps} external>Unduh Jentera untuk Windows</Button></div>
+				{:else}<p>Minta file pemasangnya ke pengelola Jentera ini.</p>{/if}
+				<p class="muted">Tidak perlu akses Administrator.</p>
+				<h2>2. Tambah workspace di aplikasinya</h2>
+				<p class="muted">Klik tombol + di atas, isi alamat ini, lalu login dengan akunmu.</p>
+				<CopyCommand label="Alamat Jentera" value={connection.url('').replace(/\/$/, '')} />
+				<h2>3. Izinkan di Komputer ini</h2>
+				<p class="muted">Buka Komputer ini di aplikasinya, lalu nyalakan Izinkan untuk workspace ini. Komputernya lalu muncul di daftar server.</p>
+				<Alert tone="warning" title="AI memakai akun Windows kamu">AI bisa membaca dan mengubah semua file akun itu, termasuk data browser, chat, dan login tersimpan.</Alert>
 			</section>
 		{:else}
 		<form class="panel stack" onsubmit={submit} novalidate>
@@ -104,7 +107,6 @@
 
 <style>
 	.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); max-width: 720px; }
-	ol { padding-left: var(--space-5); line-height: 2; }
 	summary { color: var(--brand); font-weight: 500; cursor: pointer; }
 	.username { max-width: 350px; margin-top: var(--space-3); }
 </style>

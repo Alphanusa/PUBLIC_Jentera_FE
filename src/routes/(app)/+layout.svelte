@@ -14,6 +14,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import Brand from '#lib/ui/Brand.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Finder, { type Found } from '#lib/ui/Finder.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import ToolButton from '#lib/ui/ToolButton.svelte';
@@ -51,6 +52,14 @@
 		}
 	}
 	void load();
+
+	const findable = $derived<Found[]>([
+		...[...live.servers.values()].map((s): Found => ({ href: `/server/${s.id}`, label: s.name, detail: s.host, icon: s.platform === 'windows' ? 'computer' : 'dns' })),
+		...new Map(
+			[...live.sessions.values()].flatMap((s) => (s.project ? [[s.project.id, { href: `/project/${s.project.id}`, label: s.project.name, detail: 'Project', icon: 'folder_open' } satisfies Found] as const] : []))
+		).values(),
+		...[...live.sessions.values()].map((s): Found => ({ href: `/sesi/${s.id}`, label: s.name, detail: `${s.server.name}${s.status === 'ended' ? ', sudah berakhir' : ''}`, icon: 'terminal' }))
+	]);
 
 	const id = $derived(user.me?.id);
 	const held = $derived(user.me?.permissions.join() ?? '');
@@ -105,6 +114,8 @@
 	<div class="shell">
 		<header>
 			<a href="/" aria-label="Jentera, ke Dashboard"><Brand /></a>
+			<span class="space"></span>
+			<div class="finder"><Finder label="Cari sesi, project, atau server" items={findable} /></div>
 			<span class="space"></span>
 			{#if live.loaded && !live.connected}
 				<span class="caption offline" role="status">Menyambung ulang</span>
@@ -179,6 +190,7 @@
 		background: var(--surface);
 	}
 	.space { flex: 1; }
+	.finder { display: contents; }
 	.offline { color: var(--warning); }
 	.avatar {
 		width: var(--control-sm);
@@ -244,12 +256,12 @@
 			height: 56px;
 			padding: 0;
 			border-left: 0;
-			border-style: solid;
-			border-top: 2px solid transparent;
+			border: solid transparent;
+			border-width: 2px 0 0;
 			font: 500 12px/1.5 var(--font-sans);
 			color: var(--text-secondary);
 		}
-		.offline { display: none; }
+		.offline, .finder { display: none; }
 		/* The badge and the bell open the same page, and a phone only has room for one. */
 		.waiting + :global(a) { display: none; }
 	}

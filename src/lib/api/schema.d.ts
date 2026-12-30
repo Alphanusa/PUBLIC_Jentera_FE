@@ -2327,7 +2327,7 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 name: string;
-                /** @description Bisa kosong */
+                /** @description Bisa kosong. Kalau kosong, diisi otomatis dari CLI setelah login berhasil. Untuk `builtin` selalu mengikuti akun yang login. */
                 email: string;
                 /** @description Untuk admin sudah berisi semua permission, jadi cukup dicek satu per satu */
                 permissions: components["schemas"]["Permission"][];
@@ -2486,14 +2486,14 @@ export interface components {
             origin: "manual" | "ai" | "pc";
             /** @description Koneksi AI yang membuka sesi ini. null kecuali `origin` bernilai `ai`. */
             connection: components["schemas"]["Ref"] | null;
-            /** @description Sesi ini direkam. Rekamannya bisa sudah lewat masa simpan. */
-            recording: boolean;
             /** @description Chat yang memegang sesi ini sekarang. null untuk sesi manual. */
             chat: components["schemas"]["Ref"] | null;
             /** @description Project dari `chat`. null berarti "Tanpa project" atau sesi manual. */
             project: components["schemas"]["Ref"] | null;
             /** @description Codex atau Claude Code yang berjalan di sesi ini. null untuk terminal biasa. */
             agent: components["schemas"]["AIRun"] | null;
+            /** @description Sesi ini direkam. Rekamannya bisa sudah lewat masa simpan. */
+            recording: boolean;
             /**
              * @description `running` tersambung ke terminal. `disconnected` koneksi ke server putus, terminalnya mungkin
              *     masih hidup, dan Jentera menyambung lagi sendiri. `ended` sudah berakhir.
@@ -2521,6 +2521,8 @@ export interface components {
                 holder: components["schemas"]["Ref"] | null;
                 /** Format: date-time */
                 since: string | null;
+                /** @description Orang di depan PC Windows sedang memegang kendali, jadi `holder` null. `take` mengambilnya kembali */
+                local: boolean;
             };
             created_by: components["schemas"]["Ref"];
             /** Format: date-time */
@@ -2609,7 +2611,7 @@ export interface components {
          */
         RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.interrupt" | "session.terminate" | "session.end" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "session.input" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.start" | "task.end" | "task.review" | "task.retry" | "agent.start" | "agent.end" | "agent.prompt" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.interrupt" | "session.terminate" | "session.end" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "session.input" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.start" | "task.end" | "task.review" | "task.retry" | "agent.start" | "agent.end" | "agent.prompt" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -2629,141 +2631,6 @@ export interface components {
             };
             ip: string;
             request_id: string;
-        };
-        Info: {
-            /** @description `JENTERA_NAME` */
-            name: string;
-            /**
-             * @description Sama dengan `info.version` di dokumen ini
-             * @example 0.2.0
-             */
-            api_version: string;
-            /** @description Halaman unduhan aplikasi Windows dan Android (`APPS_URL`). Kosong kalau pengelola belum mengisinya */
-            apps_url: string;
-        };
-        AppToken: {
-            token: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        Login: {
-            /** Format: uuid */
-            id: string;
-            /** @description Nama perangkat dari aplikasi, atau `Browser` */
-            name: string;
-            app: boolean;
-            current: boolean;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        Emergency: {
-            stopped: boolean;
-            /** @description Yang terakhir menghentikan atau mengizinkan lagi. null kalau belum pernah. */
-            by: components["schemas"]["Ref"] | null;
-            /** Format: date-time */
-            at: string | null;
-            note: string;
-            /** @description Sesi AI yang berjalan saat dihentikan. Kosong kalau `stopped` false. */
-            sessions: {
-                session: components["schemas"]["Ref"];
-                server: components["schemas"]["Ref"];
-                /**
-                 * @description `ended` terbukti berhenti. `interrupted` Ctrl+C terkirim, tetapi belum terbukti berhenti;
-                 *     tawarkan mengakhiri sesinya. `unreachable` servernya terputus dan Ctrl+C belum terkirim.
-                 * @enum {string}
-                 */
-                state: "ended" | "interrupted" | "unreachable";
-            }[];
-        };
-        File: {
-            name: string;
-            path: string;
-            /** @enum {string} */
-            type: "file" | "directory" | "symlink" | "other";
-            size: number;
-            /** @example 0644 */
-            mode: string;
-            /** Format: date-time */
-            modified_at: string;
-            /** @description Tujuan symlink */
-            target: string | null;
-            /**
-             * @description Jenis tujuan symlink. null kalau bukan symlink atau tujuannya tidak ada.
-             * @enum {string|null}
-             */
-            target_type: "file" | "directory" | "other" | null;
-        };
-        FileList: {
-            /** @description Path lengkap yang sebenarnya, symlink sudah diurai */
-            path: string;
-            entries: components["schemas"]["File"][];
-            truncated: boolean;
-        };
-        Upload: {
-            /** Format: uuid */
-            id: string;
-            path: string;
-            size: number;
-            /** @description Offset potongan berikutnya */
-            received: number;
-            /** @example 2097152 */
-            chunk_size: number;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        /**
-         * @description `approval` permintaan sudo menunggu, hanya sampai ke pemilik `sudo:approve`. `agent_waiting` AI
-         *     menunggu jawaban, `agent_done` selesai, `agent_failed` gagal. `ai_login` akun AI hampir atau
-         *     sudah ter-logout.
-         * @enum {string}
-         */
-        PushKind: "approval" | "agent_waiting" | "agent_done" | "agent_failed" | "ai_login";
-        Push: {
-            public_key: string;
-            /** @description Milik user ini */
-            subscriptions: components["schemas"]["PushSubscription"][];
-        };
-        PushSubscribe: {
-            /** Format: uri */
-            endpoint: string;
-            keys: {
-                p256dh: string;
-                auth: string;
-            };
-            /** @description Nama perangkat */
-            name: string;
-            kinds: components["schemas"]["PushKind"][];
-        };
-        PushSubscription: {
-            /** Format: uuid */
-            id: string;
-            endpoint: string;
-            name: string;
-            kinds: components["schemas"]["PushKind"][];
-            /** @description Didaftarkan oleh login ini */
-            current: boolean;
-            /** Format: date-time */
-            created_at: string;
-        };
-        /**
-         * @description Public key Ed25519 PC dalam format OpenSSH. Private key-nya tidak pernah meninggalkan PC
-         * @example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...
-         */
-        PublicKey: string;
-        /** @description Yang disimpan Agent di PC. Tidak ada rahasia di dalamnya. */
-        AgentAccess: {
-            /** Format: uuid */
-            jentera_id: string;
-            jentera_name: string;
-            /** Format: uuid */
-            server_id: string;
-            /**
-             * @description Public key Jentera dalam format OpenSSH. Agent hanya menerima login dengan key ini
-             * @example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...
-             */
-            login_key: string;
         };
         /**
          * @description `terminal` membuka terminal, mengetik, dan menjalankan command. `files` membaca, menulis, dan menghapus file.
@@ -3042,13 +2909,19 @@ export interface components {
          */
         AIAccountKind: "subscription" | "team" | "api_key" | "builtin";
         /**
-         * @description Menurut CLI di server itu. `disconnected` berarti server terputus, dan status terakhirnya tidak bisa dipastikan. `unknown` belum pernah dicek.
+         * @description Menurut CLI di server itu. `logged_in` siap dipakai, `logged_out` belum pernah login di sana, `expired` pernah login tetapi
+         *     loginnya sudah habis atau dicabut, `cli_missing` CLI-nya belum terpasang. `disconnected` berarti server terputus, dan status
+         *     terakhirnya tidak bisa dipastikan. `unknown` belum pernah dicek. `other_account` berarti CLI-nya login dengan email lain dari `email` akun ini. Sesi baru ditolak dengan
+         *     `409 other_account`, juga untuk AI, sampai user memilih "Login ulang" (`/login` dengan `restart`) atau "Pakai akun ini"
+         *     (`PATCH` akun dengan `email` dari server itu). Sesi yang berjalan tidak dihentikan.
          * @enum {string}
          */
-        AILoginStatus: "logged_in" | "logged_out" | "cli_missing" | "disconnected" | "unknown";
+        AILoginStatus: "logged_in" | "other_account" | "logged_out" | "expired" | "cli_missing" | "disconnected" | "unknown";
         AIAccountServer: {
             server: components["schemas"]["Ref"];
             status: components["schemas"]["AILoginStatus"];
+            /** @description Email yang login menurut CLI resmi. null berarti CLI tidak menyebutnya, jadi kecocokannya tidak bisa dicek. */
+            email: string | null;
             /**
              * @description `token` token langganan Claude yang dipasang user lewat SSH
              * @enum {string|null}
@@ -3116,6 +2989,7 @@ export interface components {
                 efforts: string[];
             }[];
             default_model: string | null;
+            /** @description Server tempat akun ini dipasang, urut nama, dengan statusnya masing-masing. Hanya server yang boleh dilihat user ini. */
             servers: components["schemas"]["AIAccountServer"][];
             /** @description Sesi yang sedang memakai akun ini */
             active: components["schemas"]["AIRun"][];
@@ -3219,6 +3093,141 @@ export interface components {
              * @description Akun Claude Code pertama dalam urutan prioritas
              */
             default_claude_id: string | null;
+        };
+        Info: {
+            /** @description `JENTERA_NAME` */
+            name: string;
+            /**
+             * @description Sama dengan `info.version` di dokumen ini
+             * @example 0.2.0
+             */
+            api_version: string;
+            /** @description Halaman unduhan aplikasi Windows dan Android (`APPS_URL`). Kosong kalau pengelola belum mengisinya */
+            apps_url: string;
+        };
+        AppToken: {
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        Login: {
+            /** Format: uuid */
+            id: string;
+            /** @description Nama perangkat dari aplikasi, atau `Browser` */
+            name: string;
+            app: boolean;
+            current: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        Emergency: {
+            stopped: boolean;
+            /** @description Yang terakhir menghentikan atau mengizinkan lagi. null kalau belum pernah. */
+            by: components["schemas"]["Ref"] | null;
+            /** Format: date-time */
+            at: string | null;
+            note: string;
+            /** @description Sesi AI yang berjalan saat dihentikan. Kosong kalau `stopped` false. */
+            sessions: {
+                session: components["schemas"]["Ref"];
+                server: components["schemas"]["Ref"];
+                /**
+                 * @description `ended` terbukti berhenti. `interrupted` Ctrl+C terkirim, tetapi belum terbukti berhenti;
+                 *     tawarkan mengakhiri sesinya. `unreachable` servernya terputus dan Ctrl+C belum terkirim.
+                 * @enum {string}
+                 */
+                state: "ended" | "interrupted" | "unreachable";
+            }[];
+        };
+        File: {
+            name: string;
+            path: string;
+            /** @enum {string} */
+            type: "file" | "directory" | "symlink" | "other";
+            size: number;
+            /** @example 0644 */
+            mode: string;
+            /** Format: date-time */
+            modified_at: string;
+            /** @description Tujuan symlink */
+            target: string | null;
+            /**
+             * @description Jenis tujuan symlink. null kalau bukan symlink atau tujuannya tidak ada.
+             * @enum {string|null}
+             */
+            target_type: "file" | "directory" | "other" | null;
+        };
+        FileList: {
+            /** @description Path lengkap yang sebenarnya, symlink sudah diurai */
+            path: string;
+            entries: components["schemas"]["File"][];
+            truncated: boolean;
+        };
+        Upload: {
+            /** Format: uuid */
+            id: string;
+            path: string;
+            size: number;
+            /** @description Offset potongan berikutnya */
+            received: number;
+            /** @example 2097152 */
+            chunk_size: number;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /**
+         * @description `approval` permintaan sudo menunggu, hanya sampai ke pemilik `sudo:approve`. `agent_waiting` AI
+         *     menunggu jawaban, `agent_done` selesai, `agent_failed` gagal. `ai_login` akun AI hampir atau
+         *     sudah ter-logout.
+         * @enum {string}
+         */
+        PushKind: "approval" | "agent_waiting" | "agent_done" | "agent_failed" | "ai_login";
+        Push: {
+            public_key: string;
+            /** @description Milik user ini */
+            subscriptions: components["schemas"]["PushSubscription"][];
+        };
+        PushSubscribe: {
+            /** Format: uri */
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+            /** @description Nama perangkat */
+            name: string;
+            kinds: components["schemas"]["PushKind"][];
+        };
+        PushSubscription: {
+            /** Format: uuid */
+            id: string;
+            endpoint: string;
+            name: string;
+            kinds: components["schemas"]["PushKind"][];
+            /** @description Didaftarkan oleh login ini */
+            current: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description Public key Ed25519 PC dalam format OpenSSH. Private key-nya tidak pernah meninggalkan PC
+         * @example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...
+         */
+        PublicKey: string;
+        /** @description Yang disimpan Agent di PC. Tidak ada rahasia di dalamnya. */
+        AgentAccess: {
+            /** Format: uuid */
+            jentera_id: string;
+            jentera_name: string;
+            /** Format: uuid */
+            server_id: string;
+            /**
+             * @description Public key Jentera dalam format OpenSSH. Agent hanya menerima login dengan key ini
+             * @example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...
+             */
+            login_key: string;
         };
     };
     responses: {

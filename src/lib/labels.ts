@@ -69,7 +69,7 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'sudo.rule_create': 'Selalu mengizinkan command',
 	'sudo.rule_revoke': 'Mencabut izin permanen',
 	'settings.update': 'Mengubah pengaturan',
-	'server.agent_key': 'Mendaftarkan kunci PC',
+	'server.agent_key': 'Mendaftarkan kunci komputer',
 	'emergency.stop': 'Menghentikan semua AI',
 	'emergency.resume': 'Mengizinkan AI lagi',
 	'file.read': 'Membaca file',
@@ -121,7 +121,9 @@ export function accountName(account: { provider: AIProvider; label: string; mach
 
 export const loginStatus: Record<AIAccountServer['status'], Look> = {
 	logged_in: { label: 'Sudah login', tone: 'success', icon: 'check_circle' },
+	other_account: { label: 'Akun tidak cocok', tone: 'warning', icon: 'warning' },
 	logged_out: { label: 'Belum login', tone: 'warning', icon: 'logout' },
+	expired: { label: 'Login habis', tone: 'warning', icon: 'schedule' },
 	cli_missing: { label: 'CLI belum ada', tone: 'neutral', icon: 'download' },
 	disconnected: { label: 'Server terputus', tone: 'danger', icon: 'link_off' },
 	unknown: { label: 'Belum dicek', tone: 'neutral', icon: 'help' }

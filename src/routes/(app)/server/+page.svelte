@@ -52,7 +52,7 @@
 						<tr>
 							<td>
 								<a class="name" href="/server/{server.id}">{server.name}</a>
-								{#if server.platform === 'windows'}<span class="kind"><Icon name="computer" size={16} />PC Windows</span>{/if}
+								{#if server.platform === 'windows'}<span class="kind"><Icon name="computer" size={16} />Komputer</span>{/if}
 								{#if server.description}
 									<span class="description">{server.description}</span>
 								{:else}

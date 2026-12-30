@@ -147,6 +147,8 @@ test.describe('akun AI', () => {
 		await expect(page.getByText('Memeriksa hasil login')).toBeVisible();
 		expect(backend.calls.at(-1)?.body).toEqual({ code: 'kode-123' });
 		state = login({ status: 'succeeded' });
+		await expect(page.getByRole('dialog', { name: 'Email tidak bisa dicek' })).toBeVisible();
+		backend.push('ai_account.updated', account({ servers: [{ ...account().servers[0], status: 'logged_in', email: 'kantor@contoh.test' }] }));
 		await expect(page.getByRole('dialog', { name: 'Claude Code, Kantor sudah login' })).toBeVisible();
 	});
 
@@ -255,7 +257,7 @@ test('sesi AI menampilkan langkahnya dan kendali bisa dikembalikan ke AI', async
 			data: [{ id: 'x', kind: 'command', content: 'go test ./...', purpose: '', status: 'running', exit_code: null, created_at: new Date().toISOString() }]
 		}
 	}));
-	const mine = aiSession({ control: { holder: { id: me.id, name: me.name }, kind: 'user', since: null } });
+	const mine = aiSession({ control: { holder: { id: me.id, name: me.name }, kind: 'user', since: null, local: false } });
 	backend.on(`POST /v1/sessions/${aiSession().id}/control`, (body) => reply(body.action === 'take' ? mine : aiSession()));
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto(`/sesi/${aiSession().id}`);
@@ -301,12 +303,12 @@ test('project menampilkan sesi, folder kerja, dan chat', async ({ page, backend 
 	await expect(page.getByRole('heading', { name: 'Grumin Baru', level: 1 })).toBeVisible();
 });
 
-test('PC Windows tampil dengan jenisnya dan aksesnya bisa dicabut', async ({ page, backend }) => {
+test('Komputer tampil dengan jenisnya dan aksesnya bisa dicabut', async ({ page, backend }) => {
 	const pc = server({ name: 'PC Rumah', platform: 'windows', host: 'PC-RUMAH', port: 0, username: '', sudo: 'off', latest_agent_version: null });
 	backend.servers = [pc];
 	backend.on(`DELETE /v1/servers/${pc.id}`, () => reply(undefined));
 	await page.goto('/server');
-	await expect(page.getByRole('row', { name: /PC Rumah/ })).toContainText('PC Windows');
+	await expect(page.getByRole('row', { name: /PC Rumah/ })).toContainText('Komputer');
 	await page.getByRole('link', { name: 'PC Rumah' }).click();
 	await expect(page.getByRole('heading', { name: 'Keamanan file' })).toHaveCount(0);
 	await expect(page.getByText('Cocokkan, lalu hubungkan')).toHaveCount(0);
@@ -361,24 +363,64 @@ test('prioritas akun diatur per server, dan akun bawaan tidak bisa dilogout dari
 	backend.accounts = [account(), builtin];
 	const state = serverAI();
 	state.clis[1] = { ...state.clis[1], outdated: true, min_version: '2.5.0' };
-	state.accounts.push({ id: 'bawaan', provider: 'claude', label: 'Bawaan', kind: 'builtin', enabled: true, can_manage: true, status: 'logged_out' });
+	state.accounts.push({ id: 'bawaan', provider: 'claude', label: 'Bawaan', kind: 'builtin', enabled: true, can_manage: true, status: 'logged_in' });
 	backend.on(`GET ${path}`, () => reply(state));
 	backend.on(`PUT ${path}`, () => reply({ ...state, accounts: state.accounts.toReversed() }));
 	await page.goto(`/server/${server().id}`);
 	await expect(page.getByText('diuji mulai versi 2.5.0')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Perbarui', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Login', exact: true })).toHaveCount(1);
-	await page.getByRole('button', { name: 'Atur profil' }).click();
+	await expect(page.getByText('Siap, dipakai lebih dulu')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Naikkan Claude Code, Bawaan' }).click();
-	await page.getByRole('button', { name: 'Simpan' }).click();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Naikkan Claude Code, Bawaan' })).toBeDisabled();
 	expect(backend.calls[0].body).toEqual({ account_ids: ['bawaan', account().id] });
 
 	await page.goto('/akun-ai');
-	await expect(page.getByRole('row', { name: /Bawaan di dev-jkt-01/ })).toContainText('paket max');
-	await expect(page.getByRole('button', { name: /^Login Claude Code, Bawaan/ })).toHaveCount(0);
+	await expect(page.getByText('Hanya di dev-jkt-01, paket max')).toBeVisible();
+	await expect(page.getByRole('row', { name: /Bawaan/ })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Tindakan untuk Claude Code, Bawaan di dev-jkt-01' }).click();
 	await expect(page.getByRole('button', { name: 'Pilih model' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hapus' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Pasang API key' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	backend.calls.length = 0;
+	await page.getByRole('switch', { name: 'Boleh dipakai AI' }).click();
+	await expect.poll(() => backend.calls.map((c) => c.body)).toEqual([{ account_ids: [account().id] }]);
+});
+
+test('pencarian membuka server, sesi, dan project', async ({ page, backend }) => {
+	backend.sessions = [aiSession()];
+	await page.goto('/');
+	const search = page.getByRole('searchbox', { name: 'Cari sesi, project, atau server' });
+	await search.fill('grumin');
+	await page.getByRole('list', { name: 'Hasil pencarian' }).getByRole('link').click();
+	await expect(page).toHaveURL(new RegExp(`/project/${project().id}$`));
+	await search.fill('backend');
+	await search.press('Enter');
+	await expect(page).toHaveURL(`/sesi/${aiSession().id}`);
+	await search.fill('tidak-ada');
+	await expect(page.getByText('Tidak ada yang cocok')).toBeVisible();
+});
+
+test('login dengan email lain harus dipilih dulu', async ({ page, backend }) => {
+	const at = { ...account().servers[0], status: 'other_account' as const, email: 'pribadi@contoh.test' };
+	backend.accounts = [account({ servers: [at] })];
+	backend.on(`PATCH /v1/ai/accounts/${account().id}`, () => reply(account({ email: at.email, servers: [{ ...at, status: 'logged_in' }] })));
+	await page.goto('/akun-ai');
+	await expect(page.getByText('Akun tidak cocok')).toBeVisible();
+	await page.getByRole('button', { name: 'Login Claude Code, Kantor di dev-jkt-01' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Akun yang login tidak cocok' });
+	await expect(dialog).toContainText('kantor@contoh.test');
+	await dialog.getByRole('button', { name: 'Pakai akun ini' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText('Sudah login')).toBeVisible();
+	expect(backend.calls[0].body).toEqual({ email: 'pribadi@contoh.test' });
+});
+
+test('kendali dari depan komputernya terlihat dan bisa diambil', async ({ page, backend }) => {
+	backend.sessions = [session({ origin: 'pc', control: { holder: null, kind: null, since: null, local: true } })];
+	await page.goto(`/sesi/${session().id}`);
+	await expect(page.getByText('Dikendalikan dari komputernya')).toBeVisible();
+	await page.getByRole('button', { name: 'Ambil alih' }).click();
+	await expect(page.getByRole('dialog')).toContainText('orang di depan komputernya');
 });

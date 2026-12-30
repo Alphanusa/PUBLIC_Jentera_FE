@@ -109,7 +109,7 @@
 							<Icon name="terminal" />
 							<span class="text">
 								<strong>{session.name}{session.purpose ? `: ${session.purpose}` : ''}</strong>
-								<Status tone={look.tone} icon={look.icon}>{look.label}</Status> <span class="mono">{session.server.name}</span>
+								<span class="facts"><Status tone={look.tone} icon={look.icon}>{look.label}</Status><span class="mono">{session.server.name}</span></span>
 							</span>
 							<span class="mono">{age(now() - Date.parse(session.last_activity_at))}</span>
 						</a>
@@ -190,6 +190,7 @@
 {/if}
 
 <style>
+	.facts { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); }
 	.pick { width: 240px; }
 	.columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--space-5); align-items: start; }
 	.session { display: flex; align-items: center; gap: var(--space-3); min-height: 58px; color: var(--text); }

@@ -66,6 +66,8 @@
 		const at = found?.servers.find((s) => s.server.id === server_id);
 		if (!found || !at) return '';
 		if (at.status === 'logged_out') return 'Belum login di server ini';
+		if (at.status === 'other_account') return 'Login dengan email lain di server ini';
+		if (at.status === 'expired') return 'Login di server ini sudah habis';
 		if (at.status === 'cli_missing') return `${providers[found.provider]} belum terpasang di server ini`;
 		const used = found.limits?.five_hour ? `, limit 5 jam terpakai ${Math.round(found.limits.five_hour.used_percent)}%` : '';
 		if (found.active.length >= found.max_sessions) return `Sedang dipakai ${found.active[0].session.name}${used}`;
@@ -154,7 +156,7 @@
 		</form>
 	{/if}
 	{#if action.error}<Alert tone="danger" title={action.error} />{/if}
-	{#if action.code === 'account_logged_out' && account?.can_manage}
+	{#if (action.code === 'account_logged_out' || action.code === 'other_account') && account?.can_manage}
 		<a href="/akun-ai/login?account={account.id}&server={server_id}">Login {providers[account.provider]}, {account.label} dulu</a>
 	{/if}
 	{#snippet actions()}

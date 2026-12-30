@@ -1,6 +1,6 @@
 # Jentera Web
 
-Aplikasi web Jentera: server dan PC, terminal SSH di browser, file, rekaman terminal, persetujuan sudo, akun Codex dan Claude Code, tugas yang dibagi AI, koneksi MCP, stop darurat, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya layar yang sama nanti bisa dipakai di aplikasi desktop.
+Aplikasi web Jentera: server dan komputer, terminal SSH di browser, file, rekaman terminal, persetujuan sudo, akun Codex dan Claude Code, tugas yang dibagi AI, koneksi MCP, stop darurat, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya layar yang sama nanti bisa dipakai di aplikasi desktop.
 
 ## Menjalankan di laptop
 

@@ -10,6 +10,7 @@
 	import CopyCommand from '#lib/ui/CopyCommand.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import Meta from '#lib/ui/Meta.svelte';
 	import Status from '#lib/ui/Status.svelte';
 	import { user } from '#lib/user.svelte.ts';
 	import KeyForm from './KeyForm.svelte';
@@ -41,6 +42,21 @@
 			const body = { server_id: server.id, restart };
 			login = (await call(api.POST('/v1/ai/accounts/{id}/login', { params, body }))).data;
 		});
+
+	/** The program on the server is signed in with another email than this account has. */
+	const mismatch = $derived(target.status === 'other_account' && (step === 'choose' || done));
+	const again = () => {
+		step = 'browser';
+		login = undefined;
+		void start(true);
+	};
+	const adopting = new Action();
+	async function adopt() {
+		const email = target.email;
+		if (!email) return;
+		const params = { path: { id: account.id } };
+		if (await adopting.run(async () => live.put.account((await call(api.PATCH('/v1/ai/accounts/{id}', { params, body: { email } }))).data))) onclose();
+	}
 
 	function next() {
 		step = picked;
@@ -89,7 +105,33 @@
 		);
 </script>
 
-{#if done}
+{#if mismatch}
+	<Dialog title="Akun yang login tidak cocok" {onclose}>
+		<p class="muted">Profil {name} di {server.name} login dengan akun lain. AI belum bisa memakai profil ini di sana sampai kamu memilih.</p>
+		<dl class="stack">
+			<Meta label="Email di profil" value={account.email || 'Belum diisi'} />
+			<Meta label="Email yang login" value={target.email ?? 'Tidak diketahui'} />
+		</dl>
+		{#if target.email}<p class="caption">Pakai akun ini mengganti email profil jadi {target.email}.</p>{/if}
+		{#if adopting.error}<Alert tone="danger" title={adopting.error} />{/if}
+		{#snippet actions()}
+			{#if target.email}<Button icon="check" busy={adopting.busy} onclick={adopt}>Pakai akun ini</Button>{/if}
+			<Button kind="primary" icon="login" onclick={again}>Login ulang</Button>
+		{/snippet}
+	</Dialog>
+{:else if done && account.email && !target.email}
+	<Dialog title="Email tidak bisa dicek" {onclose}>
+		<p class="muted">Profil {name} sudah login di {server.name}, tetapi login ini tidak menunjukkan email. Pastikan sendiri akunnya benar.</p>
+		<dl class="stack">
+			<Meta label="Email di profil" value={account.email} />
+			<Meta label="Email yang login" value="Tidak diketahui" />
+		</dl>
+		{#snippet actions()}
+			<Button icon="login" onclick={again}>Login ulang</Button>
+			<Button kind="primary" icon="check" onclick={onclose}>Akunnya benar</Button>
+		{/snippet}
+	</Dialog>
+{:else if done}
 	<Dialog title="{name} sudah login" {onclose}>
 		<Status tone="success" icon="check_circle">Siap dipakai di {server.name}</Status>
 		<p class="muted">Tugas yang tadi menunggu login lanjut sendiri.</p>

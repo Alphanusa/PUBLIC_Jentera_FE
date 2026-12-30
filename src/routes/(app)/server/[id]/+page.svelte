@@ -26,7 +26,7 @@
 	const server = $derived(live.servers.get(id));
 	const status = $derived(server && serverStatus[server.status]);
 	const canWrite = $derived(user.can('server:write'));
-	/** A Windows PC signs itself up from the desktop app, so nothing is installed or matched here. */
+	/** A computer signs itself up from the desktop app, so nothing is installed or matched here. */
 	const windows = $derived(server?.platform === 'windows');
 	const outdated = $derived(!!server?.agent_version && !!server.latest_agent_version && server.agent_version !== server.latest_agent_version);
 	const setup = $derived(
@@ -111,7 +111,7 @@
 		<PageHead title={live.loaded ? 'Server tidak ditemukan' : 'Memuat server'} />
 		{#if live.loaded}<div><Button icon="arrow_back" href="/server">Ke daftar server</Button></div>{/if}
 	{:else}
-		<PageHead title={server.name} subtitle={windows ? `PC Windows${server.host ? ` ${server.host}` : ''}, ${environments[server.environment]}` : `${server.username}@${server.host}:${server.port}, ${environments[server.environment]}`}>
+		<PageHead title={server.name} subtitle={windows ? `Komputer${server.host ? ` ${server.host}` : ''}, ${environments[server.environment]}` : `${server.username}@${server.host}:${server.port}, ${environments[server.environment]}`}>
 			{#snippet actions()}
 				<Status tone={status.tone} icon={status.icon}>{status.label}</Status>
 				{#if server.status === 'connected'}
@@ -127,7 +127,7 @@
 		{#if checking.error}<Alert tone="danger" title={checking.error} />{/if}
 		{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
 		{#if server.status !== 'connected' && server.status_reason}
-			<Alert tone="warning" title="Belum terhubung">{windows ? 'PC-nya mati, sedang tidak login, atau aplikasi Jentera di PC itu tidak berjalan.' : statusReason[server.status_reason]}</Alert>
+			<Alert tone="warning" title="Belum terhubung">{windows ? 'Komputernya mati, sedang tidak login, atau aplikasi Jentera di komputer itu tidak berjalan.' : statusReason[server.status_reason]}</Alert>
 		{/if}
 		{#if server.sudo === 'held'}
 			<Alert tone="danger" title="Izin sudo ditahan">
@@ -173,7 +173,7 @@
 						{@render row(
 							!outdated && !!server.agent_version,
 							`Versi ${server.agent_version ?? 'tidak diketahui'}`,
-							outdated ? `Ada versi ${server.latest_agent_version}` : windows ? 'Diperbarui dari PC itu' : 'Versi terbaru'
+							outdated ? `Ada versi ${server.latest_agent_version}` : windows ? 'Diperbarui dari komputer itu' : 'Versi terbaru'
 						)}
 						{#if canWrite && !setup && !windows}
 							<Button icon="refresh" onclick={() => (dialog = 'reinstall')}>{outdated ? 'Perbarui' : 'Pasang ulang'}</Button>
@@ -181,8 +181,8 @@
 					</div>
 					{@render row(
 						server.sudo !== 'held',
-						'Izin sudo',
-						windows ? 'Tidak ada di Windows. Command administrator bertanya lewat UAC di PC itu' : { off: 'Tidak dipasang, AI tidak bisa memakai sudo', active: 'Aktif, setiap command butuh persetujuan', held: 'Ditahan' }[server.sudo]
+						windows ? 'Izin Administrator' : 'Izin sudo',
+						windows ? 'Disetujui di layar komputer, tidak bisa dari HP' : { off: 'Tidak dipasang, AI tidak bisa memakai sudo', active: 'Aktif, setiap command butuh persetujuan', held: 'Ditahan' }[server.sudo]
 					)}
 				</section>
 			</div>
@@ -220,7 +220,7 @@
 			>
 				<p class="muted">
 					Jentera memutus koneksi ke server ini. {windows
-						? 'Terminal yang terbuka tetap hidup di PC itu.'
+						? 'Terminal yang terbuka tetap hidup di komputer itu.'
 						: tool('tmux')
 						? 'Terminal yang memakai tmux tetap hidup di server.'
 						: 'Server ini tidak punya tmux, jadi terminal yang terbuka ikut berakhir.'}
@@ -237,7 +237,7 @@
 			>
 				<p class="muted">
 					Riwayat sesi dan izinnya ikut terhapus, auditnya tetap ada. {windows
-						? 'PC itu langsung terputus dan hilang dari daftar. Untuk menyambung lagi, daftarkan ulang dari aplikasi Jentera di PC itu.'
+						? 'Komputer itu langsung terputus dan hilang dari daftar. Untuk menyambung lagi, daftarkan ulang dari aplikasi Jentera di komputer itu.'
 						: `User ${server.username} dan kunci login di server tidak ikut dihapus.`}
 				</p>
 			</ActionDialog>

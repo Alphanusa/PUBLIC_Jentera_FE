@@ -28,6 +28,8 @@
 	const status = $derived(session && sessionLook(session));
 	const mayControl = $derived(user.can('session:control'));
 	const holder = $derived(session?.control.holder);
+	/** Someone at the computer itself is typing, so there is no holder to name. */
+	const local = $derived(!!session?.control.local);
 	const byAI = $derived(!!holder && session?.control.kind === 'ai');
 	const mine = $derived(!!holder && !byAI && holder.id === user.me?.id);
 	/** Chats work in this session, so releasing it hands it back to them. */
@@ -97,7 +99,7 @@
 
 	/** Nobody is interrupted when the terminal is free, so that needs no question. */
 	function take() {
-		if (holder) ask('take');
+		if (holder || local) ask('take');
 		else void quick.run(() => control('take'));
 	}
 
@@ -120,9 +122,9 @@
 			<h1>{session?.name ?? 'Sesi'}</h1>
 			{#if status}<Status tone={status.tone} icon={status.icon}>{status.label}</Status>{/if}
 			<span class="space"></span>
-			{#if session && session.status !== 'ended' && holder}
+			{#if session && session.status !== 'ended' && (holder || local)}
 				<span class={['holder', { mine }]}>
-					<Icon name={byAI ? 'smart_toy' : 'person'} size={16} />{mine ? 'Dikendalikan kamu' : byAI ? 'Dikendalikan AI' : `Dikendalikan ${holder.name}`}
+					<Icon name={byAI ? 'smart_toy' : 'person'} size={16} />{mine ? 'Dikendalikan kamu' : byAI ? 'Dikendalikan AI' : holder ? `Dikendalikan ${holder.name}` : 'Dikendalikan dari komputernya'}
 				</span>
 			{/if}
 			{#if forAI && !wide.current}
@@ -149,7 +151,7 @@
 				{/if}
 				{#if session.chat}<Meta label="Chat" value={session.chat.name} />{/if}
 				{#if session.origin !== 'ai'}
-					<Meta label="Dibuka oleh" value={session.origin === 'pc' ? 'User di PC itu' : session.created_by.name} />
+					<Meta label="Dibuka oleh" value={session.origin === 'pc' ? 'User di komputer itu' : session.created_by.name} />
 				{/if}
 			</dl>
 		{/if}
@@ -245,7 +247,7 @@
 		onclose={() => (dialog = undefined)}
 	>
 		<p class="muted">
-			Ketikan dari {byAI ? 'AI' : (holder?.name ?? 'pemegang sebelumnya')} berhenti masuk ke terminal ini, dan kamu yang mengetik. Command
+			Ketikan dari {byAI ? 'AI' : (holder?.name ?? (local ? 'orang di depan komputernya' : 'pemegang sebelumnya'))} berhenti masuk ke terminal ini, dan kamu yang mengetik. Command
 			yang sedang berjalan tetap berjalan.
 		</p>
 		<Field label="Alasan" hint="Opsional. Masuk audit." maxlength={500} bind:value={note} />

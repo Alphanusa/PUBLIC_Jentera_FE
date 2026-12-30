@@ -45,7 +45,7 @@
 			projects: [...projects.entries()].sort(([a, x], [b, y]) => +!a - +!b || x.name.localeCompare(y.name)),
 			people: [
 				{ name: 'Sesi manual', icon: 'person' as const, items: manual },
-				{ name: 'Dibuka di PC', icon: 'computer' as const, items: pc }
+				{ name: 'Dibuka di komputer', icon: 'computer' as const, items: pc }
 			].filter((group) => group.items.length),
 			ended
 		};
@@ -63,8 +63,7 @@
 		<Icon name="terminal" />
 		<span class="text">
 			<span class="name">{session.name}</span>
-			<Status tone={status.tone} icon={status.icon}>{status.label}</Status>
-			<span class="mono where">{session.server.name}</span>
+			<span class="facts"><Status tone={status.tone} icon={status.icon}>{status.label}</Status><span class="mono where">{session.server.name}</span></span>
 		</span>
 		<span class="mono age">{age(now() - Date.parse(session.last_activity_at))}</span>
 	</a>
@@ -136,6 +135,7 @@
 	.group .mono { margin-left: auto; color: var(--text-muted); font-size: 12px; }
 	h4 { font: inherit; }
 	h4.group { padding-left: var(--space-5); color: var(--text-secondary); }
+	.facts { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); }
 	.where { color: var(--text-secondary); font-size: 12px; }
 	summary { cursor: pointer; }
 	.item { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: var(--space-2) var(--space-3); color: var(--text); }

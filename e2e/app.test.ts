@@ -381,3 +381,58 @@ test('pemilik koneksi AI bisa dikabari dan menjawab permintaan akses tanpa izin 
 	await expect(page.getByRole('article', { name: 'Minta membuka server dev-jkt-01' }).getByRole('button', { name: 'Izinkan' })).toBeVisible();
 	await expect(page.getByText('Akunmu tidak punya izin')).toHaveCount(0);
 });
+
+test.describe('file halaman yang belum sampai', () => {
+	/** What Traefik answers while the web container is replaced, and what a cache in front of it can keep. */
+	const absent = { status: 404, contentType: 'text/plain; charset=utf-8', headers: { 'X-Content-Type-Options': 'nosniff' }, body: '404 page not found' };
+	const file = '**/_app/immutable/assets/Field.*.css';
+
+	test('dicoba lagi sampai ada, lalu halamannya terbuka', async ({ page, backend }) => {
+		backend.sessions = [];
+		await page.clock.install();
+		let asked = 0;
+		await page.route(file, (route) => {
+			asked++;
+			return route.fulfill(absent);
+		});
+		await page.goto('/');
+		await page.getByRole('navigation', { name: 'Menu utama' }).getByRole('link', { name: 'Sesi' }).click();
+		await expect(page.getByText('Sebagian file Jentera belum bisa diambil')).toBeVisible();
+		// The page, the check for what is missing, and the first try all ask once.
+		await expect.poll(async () => {
+			await page.clock.runFor(10_000);
+			return asked;
+		}).toBeGreaterThan(4);
+		await expect(page.getByText('Sebagian file Jentera belum bisa diambil')).toBeVisible();
+
+		await page.unroute(file);
+		await expect(async () => {
+			await page.clock.runFor(10_000);
+			await expect(page.getByRole('heading', { name: 'Pilih sesi' })).toBeVisible({ timeout: 500 });
+		}).toPass();
+		await expect(page).toHaveURL('/sesi');
+	});
+
+	test('kesalahan lain tidak memuat ulang halaman sendiri', async ({ page }) => {
+		await page.clock.install();
+		// A page that arrives but fails, as a mistake in its code would.
+		let loads = 0;
+		await page.route(/\/_app\/immutable\/nodes\/.*\.js$/, async (route) => {
+			const answer = await route.fetch();
+			const body = await answer.text();
+			await route.fulfill({ response: answer, body: body.includes('Pilih sesi') ? 'throw new Error("contoh")' : body });
+		});
+		page.on('domcontentloaded', () => loads++);
+		await page.goto('/sesi');
+		await expect(page.getByText('Ada kesalahan saat membuka halaman ini')).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		await page.clock.runFor(60_000);
+		await expect(page.getByRole('button', { name: 'Muat ulang' })).toBeVisible();
+		expect(loads).toBe(1);
+	});
+
+	test('alamat yang tidak ada dijelaskan', async ({ page }) => {
+		await page.goto('/tidak-ada');
+		await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible();
+	});
+});

@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call } from '#lib/api/client.ts';
-	import { providers } from '#lib/labels.ts';
+	import { accountRule, providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -123,7 +123,7 @@
 					<fieldset>
 						<legend>Pakai profil</legend>
 						{#each offered as item (item.id)}
-							<Choice name="profil" value={item.id} icon={item.kind === 'subscription' ? 'person' : 'badge'} label={item.label} detail={stateOf(item.id)} group={account.id} onchange={() => (wanted = item.id)} />
+							<Choice name="profil" value={item.id} icon={item.kind === 'subscription' ? 'person' : 'badge'} label={item.label} detail={[stateOf(item.id), accountRule(item)].filter(Boolean).join('. ')} group={account.id} onchange={() => (wanted = item.id)} />
 						{/each}
 					</fieldset>
 					{#if account.models.length}

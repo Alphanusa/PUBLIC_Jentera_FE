@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, call, type AIAccount } from '#lib/api/client.ts';
 	import { Action } from '#lib/action.svelte.ts';
-	import { loginStatus, providers } from '#lib/labels.ts';
+	import { accountRule, loginStatus, managedHint, providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Status from '#lib/ui/Status.svelte';
@@ -34,13 +34,15 @@
 			<div>
 				<h3>{providers[account.provider]}, {account.label}</h3>
 				<p class="caption">Hanya di {account.machine?.name ?? 'mesin asalnya'}{account.plan ? `, paket ${account.plan}` : ''}</p>
+				{#if accountRule(account)}<p class="caption">{accountRule(account)}</p>{/if}
+				{#if account.managed}<p class="caption">{managedHint(account.machine?.name)}</p>{/if}
 			</div>
 			<div>
 				{#if server}<Status tone={loginStatus[server.status].tone} icon={loginStatus[server.status].icon}>{loginStatus[server.status].label}</Status>
-				{:else}<Status tone="neutral" icon="block">Dimatikan</Status>{/if}
+				{:else}<Status tone="neutral" icon="block">{account.managed ? 'Tidak diizinkan' : 'Dimatikan'}</Status>{/if}
 			</div>
 			{#if account.can_manage}
-				<Toggle label="Boleh dipakai AI" disabled={action.busy || !account.machine} bind:checked={() => !!server, (on) => void allow(account, on)} />
+				{#if !account.managed}<Toggle label="Boleh dipakai AI" disabled={action.busy || !account.machine} bind:checked={() => !!server, (on) => void allow(account, on)} />{/if}
 				<AccountMenu {account} />
 			{/if}
 		</div>

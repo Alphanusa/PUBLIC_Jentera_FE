@@ -126,6 +126,14 @@ export function accountName(account: { provider: AIProvider; label: string; mach
 	return `${providers[account.provider]}, ${account.label}${account.machine ? ` di ${account.machine.name}` : ''}`;
 }
 
+/** What the owner of an account wants everyone, and every AI, to know before using it. */
+export function accountRule(account: { note: string; ask_first: boolean }): string {
+	return [account.ask_first ? 'AI tanya dulu sebelum memakainya' : '', account.note].filter(Boolean).join('. ');
+}
+
+/** Where an account that belongs to a computer is changed. */
+export const managedHint = (machine: string | undefined) => `Diatur di aplikasi Jentera di ${machine ?? 'komputernya'}, halaman Komputer ini.`;
+
 export const loginStatus: Record<AIAccountServer['status'], Look> = {
 	logged_in: { label: 'Sudah login', tone: 'success', icon: 'check_circle' },
 	other_account: { label: 'Akun tidak cocok', tone: 'warning', icon: 'person_alert' },
@@ -167,7 +175,8 @@ export const waitingFor: Record<NonNullable<Task['waiting_for']>, string> = {
 	server: 'Server terputus',
 	paused: 'Daftar tugas dijeda',
 	stopped: 'AI sedang dihentikan',
-	access: 'Izin aplikasi AI berubah, jadi tugas ini tidak boleh jalan'
+	access: 'Izin aplikasi AI berubah, jadi tugas ini tidak boleh jalan',
+	approval: 'Menunggu izinmu untuk memakai profil AI ini'
 };
 
 export const listStatus: Record<TaskList['status'], Look> = {

@@ -1654,7 +1654,8 @@ export interface paths {
         /**
          * Beri akses
          * @description Butuh `mcp:manage`. Untuk `server` dan `folder`, akses koneksi ditambah. Untuk `session` dan `task_list`,
-         *     hanya objek itu yang dibuka. Untuk `handover`, kendali sesi pindah dari user ke chat itu.
+         *     hanya objek itu yang dibuka. Untuk `handover`, kendali sesi pindah dari user ke chat itu. Untuk `account`, AI boleh
+         *     memakai akun itu satu kali dalam 24 jam, atau untuk satu tugas; izin koneksinya tidak berubah.
          *     `409 already_decided` kalau sudah dijawab.
          */
         post: operations["approveAccessRequest"];
@@ -2038,7 +2039,7 @@ export interface paths {
         /**
          * Ubah akun
          * @description Pemilik akun, atau `settings:manage`. Field yang tidak dikirim tidak berubah. Mematikan model atau server hanya mencegah
-         *     sesi baru; sesi yang berjalan tidak dihentikan dan akunnya tidak diganti.
+         *     sesi baru; sesi yang berjalan tidak dihentikan dan akunnya tidak diganti. Untuk akun dengan `managed` lihat `AIAccount`.
          */
         patch: operations["updateAIAccount"];
         trace?: never;
@@ -2240,6 +2241,7 @@ export interface paths {
          * @description Butuh `settings:manage`, atau pemilik dari setiap akun yang diubah. Mematikan akun hanya mencegah sesi baru.
          *     Urutan `account_ids` adalah prioritas di server ini. Akun pertama dari setiap provider menjadi pilihan awal saat user memulai
          *     sesi. Leader mendapat urutan ini lewat MCP sebagai data, dan tetap memilih sendiri. Sesi yang berjalan tidak pernah berpindah akun.
+         *     `409 managed_by_computer` kalau akun dengan `managed` ditambah, dihapus, dipindah, atau tidak di depan.
          */
         put: operations["updateServerAI"];
         post?: never;
@@ -2750,16 +2752,25 @@ export interface components {
             id: string;
             connection: components["schemas"]["Ref"];
             chat: components["schemas"]["Ref"] | null;
-            /** @enum {string} */
-            kind: "server" | "folder" | "session" | "task_list" | "handover";
+            /**
+             * @description `account` berarti AI mau memakai `account` sekali, di `server` dan `folder`, untuk `task` kalau ada. Permintaan ini
+             *     muncul untuk akun dengan `ask_first`.
+             * @enum {string}
+             */
+            kind: "server" | "folder" | "session" | "task_list" | "handover" | "account";
             server: components["schemas"]["Ref"] | null;
             folder: string | null;
             session: components["schemas"]["Ref"] | null;
             task_list: components["schemas"]["Ref"] | null;
+            account: components["schemas"]["Ref"] | null;
+            task: components["schemas"]["Ref"] | null;
             /** @description Pernyataan AI, bukan bukti */
             reason: string;
-            /** @enum {string} */
-            status: "pending" | "approved" | "denied";
+            /**
+             * @description `used` izin sekali pakai yang sudah dipakai, `withdrawn` permintaan yang tidak perlu dijawab lagi
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "denied" | "used" | "withdrawn";
             decided_by: components["schemas"]["Ref"] | null;
             /** Format: date-time */
             decided_at: string | null;
@@ -2876,10 +2887,11 @@ export interface components {
             status: components["schemas"]["TaskStatus"];
             /**
              * @description Hanya untuk `queued`: `tasks` menunggu tugas lain, `account` akun penuh, `parallel` batas paralel tercapai,
-             *     `server` server terputus, `paused` daftar dijeda, `stopped` AI sedang dihentikan, `access` akses koneksi berubah.
+             *     `server` server terputus, `paused` daftar dijeda, `stopped` AI sedang dihentikan, `access` akses koneksi berubah,
+             *     `approval` menunggu user mengizinkan akun yang harus ditanyakan dulu (lihat `ask_first` di `AIAccount`).
              * @enum {string|null}
              */
-            waiting_for: "tasks" | "account" | "parallel" | "server" | "paused" | "stopped" | "access" | null;
+            waiting_for: "tasks" | "account" | "parallel" | "server" | "paused" | "stopped" | "access" | "approval" | null;
             /** @description 0 sebelum mulai, 1 untuk percobaan pertama */
             attempt: number;
             /** @description Terminal percobaan terakhir. Ditutup sendiri setelah agent selesai. */
@@ -2938,7 +2950,8 @@ export interface components {
          * @description `subscription` langganan pribadi, `team` akun dari paket tim, `api_key` API key perusahaan. `builtin` login Codex atau
          *     Claude Code yang sudah ada di mesin itu ("Bawaan"). Jentera membuatnya sendiri saat menemukannya, tidak bisa dibuat lewat API,
          *     hanya bisa dipakai di `machine`, dan hanya oleh pemiliknya. Login dan pengaturannya tidak pernah diubah Jentera, jadi login,
-         *     logout, API key, dan hapus dijawab `409 builtin_account`. Mematikannya lewat `PUT /v1/servers/{id}/ai`.
+         *     logout, API key, dan hapus dijawab `409 builtin_account`. Mematikannya lewat `PUT /v1/servers/{id}/ai`. Di komputer dengan
+         *     aplikasi Jentera yang mengatur profilnya sendiri, login ini baru muncul setelah diizinkan di sana (lihat `managed` di `AIAccount`).
          * @default subscription
          * @enum {string}
          */
@@ -2954,6 +2967,8 @@ export interface components {
         AILoginStatus: "logged_in" | "other_account" | "logged_out" | "expired" | "cli_missing" | "disconnected" | "unknown";
         AIAccountServer: {
             server: components["schemas"]["Ref"];
+            /** @description Urutan akun ini di server itu, mulai dari 1 */
+            priority: number;
             status: components["schemas"]["AILoginStatus"];
             /** @description Email yang login menurut CLI resmi. null berarti CLI tidak menyebutnya, jadi kecocokannya tidak bisa dicek. */
             email: string | null;
@@ -3007,8 +3022,19 @@ export interface components {
             /** @description Bisa kosong */
             email: string;
             kind: components["schemas"]["AIAccountKind"];
-            /** @description Mesin tempat login `builtin` ditemukan. null untuk jenis lain. */
+            /** @description Catatan pemakaian dari pemiliknya, untuk orang dan untuk AI ketua. Berlaku di semua server. Kosong kalau tidak ada. */
+            note: string;
+            /** @description AI harus meminta izin user setiap kali mau memakai akun ini. Sesi yang dimulai user sendiri tidak ditanya. */
+            ask_first: boolean;
+            /** @description Satu-satunya mesin tempat akun ini bisa dipakai, untuk `builtin` dan `managed`. null untuk yang lain. */
             machine: components["schemas"]["Ref"] | null;
+            /**
+             * @description Profil ini diatur di aplikasi Jentera di `machine`, di halaman Komputer ini. Nama, catatan, `ask_first`, urutan, izin,
+             *     dan loginnya hanya bisa diubah di sana; dari sini dijawab `409 managed_by_computer`. Yang tetap bisa diubah
+             *     adalah `max_sessions`, `models`, dan `default_model`. Akun yang izinnya dicabut di sana tetap ada tanpa `servers`,
+             *     dan baru saat itu bisa dihapus.
+             */
+            managed: boolean;
             /** @description Paket menurut CLI, misalnya `max` atau `plus`. null kalau CLI tidak menyebutnya. */
             plan: string | null;
             /** @description null untuk `api_key`, yang dipakai bersama, dan untuk `builtin` di server yang pendaftarnya tidak diketahui */
@@ -3106,7 +3132,7 @@ export interface components {
             }[];
             /**
              * @description Semua akun yang bisa dipakai di server ini, dengan `enabled`. Yang aktif lebih dulu, sesuai urutan prioritas server ini.
-             *     Tidak ada urutan prioritas global.
+             *     Tidak ada urutan prioritas global. Akun dengan `managed` selalu di depan, sesuai urutan di komputernya.
              */
             accounts: {
                 /** Format: uuid */
@@ -3114,6 +3140,9 @@ export interface components {
                 provider: components["schemas"]["AIProvider"];
                 label: string;
                 kind: components["schemas"]["AIAccountKind"];
+                note: string;
+                ask_first: boolean;
+                managed: boolean;
                 enabled: boolean;
                 can_manage: boolean;
                 can_use: boolean;
@@ -6031,6 +6060,10 @@ export interface operations {
                     /** @description Hanya penanda */
                     email?: string;
                     kind?: components["schemas"]["AIAccountKind"];
+                    /** @description Catatan pemakaian, misalnya "jangan sering dipakai" */
+                    note?: string;
+                    /** @default false */
+                    ask_first?: boolean;
                     /** @default 1 */
                     max_sessions?: number;
                     server_ids?: string[];
@@ -6090,6 +6123,8 @@ export interface operations {
                 "application/json": {
                     label?: string;
                     email?: string;
+                    note?: string;
+                    ask_first?: boolean;
                     max_sessions?: number;
                     /** @description Server yang boleh memakai akun ini. Mengganti daftar lama. */
                     server_ids?: string[];
@@ -6347,6 +6382,7 @@ export interface operations {
             400: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     installAICLI: {

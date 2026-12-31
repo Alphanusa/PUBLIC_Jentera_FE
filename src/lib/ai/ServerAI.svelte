@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type AIProvider, type Server, type ServerAI } from '#lib/api/client.ts';
-	import { accountName, loginStatus, providers } from '#lib/labels.ts';
+	import { accountName, accountRule, loginStatus, managedHint, providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import ActionDialog from '#lib/ui/ActionDialog.svelte';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -58,6 +58,8 @@
 		data = (await call(api.PUT('/v1/servers/{id}/ai', { params, body: { account_ids } }))).data;
 	}
 	const saveChoice = () => save(data!.accounts.filter((a) => on[a.id]).map((a) => a.id));
+	/** The profiles of a computer keep the order they have there, before all others. */
+	const fixed = $derived(enabled.filter((a) => a.managed).length);
 	const moving = new Action();
 	function move(from: number, by: 1 | -1) {
 		const ids = enabled.map((a) => a.id);
@@ -102,22 +104,28 @@
 			<div>
 				<h3>{accountName(account)}</h3>
 				<Status tone={look.tone} icon={look.icon}>{account.status === 'cli_missing' ? `Bisa login setelah ${providers[account.provider]} terpasang` : account.id === preferred?.id ? 'Siap, dipakai lebih dulu' : look.label}</Status>
+				{#if accountRule(account)}<p class="caption">{accountRule(account)}</p>{/if}
 			</div>
-			{#if account.can_manage && account.kind !== 'builtin' && (account.status === 'other_account' || account.status === 'logged_out' || account.status === 'expired' || account.status === 'unknown') && server.status === 'connected'}
+			{#if account.can_manage && !account.managed && account.kind !== 'builtin' && (account.status === 'other_account' || account.status === 'logged_out' || account.status === 'expired' || account.status === 'unknown') && server.status === 'connected'}
 				<Button icon="login" onclick={() => (login = account.id)}>{account.status === 'other_account' ? 'Pilih akun' : 'Login'}</Button>
 			{/if}
-			{#if mayChoose && enabled.length > 1}
+			{#if mayChoose && !account.managed && enabled.length - fixed > 1}
 				<span class="order">
-					<ToolButton icon="arrow_upward" label="Naikkan {accountName(account)}" disabled={i === 0 || moving.busy} onclick={() => move(i, -1)} />
+					<ToolButton icon="arrow_upward" label="Naikkan {accountName(account)}" disabled={i === fixed || moving.busy} onclick={() => move(i, -1)} />
 					<ToolButton icon="arrow_downward" label="Turunkan {accountName(account)}" disabled={i === enabled.length - 1 || moving.busy} onclick={() => move(i, 1)} />
 				</span>
 			{/if}
 		</div>
 	{:else}
 		{#if data}
-			<p class="muted">{data.accounts.length ? 'Belum ada profil yang menyala untuk {place}.' : 'Belum ada profil AI.'} <a href="/akun-ai">Buka Akun AI</a></p>
+			<p class="muted">
+				{#if server.agent}Belum ada profil yang boleh dipakai di sini. Izinkan di aplikasi Jentera di {server.name}, halaman Komputer ini.
+				{:else}{data.accounts.length ? 'Belum ada profil yang menyala untuk server ini.' : 'Belum ada profil AI.'}{/if}
+				<a href="/akun-ai">Buka Akun AI</a>
+			</p>
 		{/if}
 	{/each}
+	{#if fixed}<p class="caption">{managedHint(server.name)}</p>{/if}
 	{#if moving.error}<Alert tone="danger" title={moving.error} />{/if}
 </section>
 
@@ -131,7 +139,7 @@
 	<ActionDialog title="Profil AI di {server.name}" label="Simpan" icon="check" onconfirm={saveChoice} onclose={() => (choosing = false)}>
 		<p class="muted">Hanya profil yang menyala yang bisa dipakai di {place}.</p>
 		{#each data.accounts as account (account.id)}
-			<Toggle label={accountName(account)} disabled={!account.can_manage && !user.can('settings:manage')} bind:checked={() => on[account.id], (value) => (on[account.id] = value)} />
+			<Toggle label={accountName(account)} disabled={account.managed || (!account.can_manage && !user.can('settings:manage'))} bind:checked={() => on[account.id], (value) => (on[account.id] = value)} />
 		{/each}
 		<p class="caption">Mematikan profil hanya mencegah sesi baru. Sesi yang berjalan tidak dihentikan.</p>
 	</ActionDialog>

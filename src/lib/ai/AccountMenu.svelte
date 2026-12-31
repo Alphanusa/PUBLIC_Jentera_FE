@@ -17,14 +17,17 @@
 
 	/** The CLI's own login on that machine: Jentera uses it, but never changes it. */
 	const builtin = $derived(account.kind === 'builtin');
+	/** Its login is only changed there, and it can go once that computer took it back. */
+	const elsewhere = $derived(builtin || account.managed);
+	const removable = $derived(account.managed ? !account.servers.length : !builtin);
 	const items = $derived<Item[]>([
 		{ label: 'Pilih model', icon: 'tune', onclick: () => (dialog = 'models') },
 		{ label: 'Ubah profil', icon: 'edit', onclick: () => (dialog = 'edit') },
-		...(user.can('settings:manage') && !builtin ? [{ label: 'Pasang API key', icon: 'key', onclick: () => (dialog = 'key') } as const] : []),
-		...(!builtin && account.servers.some((s) => s.status === 'logged_in')
+		...(user.can('settings:manage') && !elsewhere ? [{ label: 'Pasang API key', icon: 'key', onclick: () => (dialog = 'key') } as const] : []),
+		...(!elsewhere && account.servers.some((s) => s.status === 'logged_in')
 			? [{ label: 'Keluarkan dari server', icon: 'logout', onclick: () => (dialog = 'logout') } as const]
 			: []),
-		...(builtin ? [] : [{ label: 'Hapus', icon: 'delete', danger: true, onclick: () => (dialog = 'delete') } as const])
+		...(removable ? [{ label: 'Hapus', icon: 'delete', danger: true, onclick: () => (dialog = 'delete') } as const] : [])
 	]);
 
 	async function remove() {
@@ -42,6 +45,6 @@
 {:else if dialog === 'logout'}<LogoutDialog {account} {onclose} />
 {:else if dialog === 'delete'}
 	<ActionDialog title="Hapus {accountName(account)}?" label="Hapus profil" icon="delete" danger onconfirm={remove} {onclose}>
-		<p class="muted">Profil ini hilang dari Jentera. Login di server tidak ikut terhapus, jadi keluarkan dulu dari server kalau tidak dipakai lagi.</p>
+		<p class="muted">Profil ini hilang dari Jentera. {account.managed ? 'Login di komputernya tidak berubah.' : 'Login di server tidak ikut terhapus, jadi keluarkan dulu dari server kalau tidak dipakai lagi.'}</p>
 	</ActionDialog>
 {/if}

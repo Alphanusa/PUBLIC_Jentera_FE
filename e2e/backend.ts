@@ -62,11 +62,11 @@ export const usage = (total: number) => ({
 });
 
 export const account = (change: Partial<AIAccount> = {}): AIAccount => ({
-	id: uuid(40), provider: 'claude', label: 'Kantor', email: 'kantor@contoh.test', kind: 'subscription', machine: null, plan: null,
+	id: uuid(40), provider: 'claude', label: 'Kantor', email: 'kantor@contoh.test', kind: 'subscription', note: '', ask_first: false, machine: null, managed: false, plan: null,
 	owner: { id: me.id, name: me.name }, can_manage: true, can_use: true, max_sessions: 1,
 	models: [{ id: 'sonnet', efforts: [] }], default_model: 'sonnet',
 	servers: [{
-		server: ref(10, 'dev-jkt-01'), status: 'logged_out', email: null, method: null, expires_at: null, key_last4: null,
+		server: ref(10, 'dev-jkt-01'), priority: 1, status: 'logged_out', email: null, method: null, expires_at: null, key_last4: null,
 		installed_by: null, installed_at: null, checked_at: at(-1), token_command: 'jentera-login claude --profil kantor'
 	}],
 	active: [], queued: 0, chat_connections: [], limits: null, today: null, created_at: at(-600), ...change
@@ -94,7 +94,7 @@ export const connection = (change: Partial<Connection> = {}): Connection => ({
 
 export const accessRequest = (change: Partial<AccessRequest> = {}): AccessRequest => ({
 	id: uuid(70), connection: ref(60, 'ChatGPT'), chat: ref(61, 'Booking API'), kind: 'server', server: ref(10, 'dev-jkt-01'), folder: null,
-	session: null, task_list: null, reason: 'Memeriksa log deploy', status: 'pending', decided_by: null, decided_at: null, created_at: at(-1), ...change
+	session: null, task_list: null, account: null, task: null, reason: 'Memeriksa log deploy', status: 'pending', decided_by: null, decided_at: null, created_at: at(-1), ...change
 });
 
 export const task = (n: number, change: Partial<Task> = {}): Task => ({
@@ -130,7 +130,7 @@ export const serverAI = (change: Partial<ServerAI> = {}): ServerAI => ({
 		{ provider: 'codex', installed: false, version: null, outdated: false, min_version: '0.50.0', install_command: 'curl -fsSL https://contoh.test/install.sh | sh' },
 		{ provider: 'claude', installed: true, version: '2.1.0', outdated: false, min_version: '2.0.0', install_command: 'curl -fsSL https://contoh.test/claude.sh | bash' }
 	],
-	accounts: [{ id: uuid(40), provider: 'claude', label: 'Kantor', kind: 'subscription', enabled: true, can_manage: true, can_use: true, status: 'logged_out' }],
+	accounts: [{ id: uuid(40), provider: 'claude', label: 'Kantor', kind: 'subscription', note: '', ask_first: false, managed: false, enabled: true, can_manage: true, can_use: true, status: 'logged_out' }],
 	default_codex_id: null, default_claude_id: null, ...change
 });
 

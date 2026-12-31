@@ -15,7 +15,7 @@ export const other = { id: uuid(2), name: 'Raka Contoh' };
 
 export const server = (change: Partial<Server> = {}): Server => ({
 	id: uuid(10), name: 'dev-jkt-01', platform: 'linux', agent: false, host: '192.0.2.11', port: 22, username: 'jentera', environment: 'development',
-	tags: [], description: '', enabled: true, status: 'connected', status_reason: null,
+	tags: [], description: '', project_folder: '/home/jentera/projects', enabled: true, status: 'connected', status_reason: null,
 	host_key: { algorithm: 'ssh-ed25519', fingerprint: 'SHA256:contoh' }, enrollment: null,
 	agent_version: '1.0.0', latest_agent_version: '1.0.0', sudo: 'active', sudo_held_reason: null,
 	readiness: {

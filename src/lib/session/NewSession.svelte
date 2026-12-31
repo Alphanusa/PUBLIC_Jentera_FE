@@ -138,7 +138,7 @@
 			{/if}
 			<Field
 				label="Folder kerja"
-				hint={program === 'terminal' ? 'Opsional, path lengkap. Kosong berarti folder home.' : 'Path lengkap, tempat AI mulai bekerja'}
+				hint={program === 'terminal' ? 'Opsional, path lengkap. Kosong berarti folder home.' : `Path lengkap, tempat AI mulai bekerja. Folder project di sini: ${live.servers.get(server_id)?.project_folder}`}
 				required={program !== 'terminal'}
 				maxlength={4096}
 				autocapitalize="off"

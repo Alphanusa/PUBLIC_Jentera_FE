@@ -49,7 +49,9 @@ Halaman dan komponen hanya mengenal kontrak API. Hanya `connection.ts` yang tahu
 
 ## Memasang
 
-Isi `build/` adalah file statis. Web server harus:
+Pakai image `ghcr.io/alphanusa/jentera-frontend`, yang dibuat CI dari setiap perubahan di `master` (linux/amd64). Isinya nginx yang menyajikan halaman web dan meneruskan path API ke `API_URL` (bawaan `http://app:8080`). Contoh lengkapnya bersama backend dan database ada di `docker-compose.example.yml` di repo backend. HTTPS diurus proxy di depannya.
+
+Tanpa Docker, isi `build/` adalah file statis. Pengaturan nginx yang dipakai image ada di [`nginx.conf`](nginx.conf). Web server harus:
 
 - menyajikan `build/` dan API dari origin yang sama, karena login memakai cookie `HttpOnly`;
 - mengembalikan `200.html` untuk path yang tidak cocok dengan file;

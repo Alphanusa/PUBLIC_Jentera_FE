@@ -38,3 +38,36 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  # The main branch publishes the image, so only after everything else passed.
+  image:
+    needs: [test, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/alphanusa/jentera-frontend
+    steps:
+      - uses: actions/checkout@v7
+      # The label gives this repository control of the package.
+      - run: >-
+          docker build -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA"
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+      - name: Serves pages, and passes only API paths to the backend
+        run: |
+          docker run -d --name web -p 8080:8080 "$IMAGE"
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
+          status() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080$1"; }
+          test "$(status /server)" = 200
+          test "$(status /_app/immutable/missing.js)" = 404
+          # There is no backend here.
+          test "$(status /v1/me)" = 502
+      - name: Push to ghcr.io
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push --all-tags "$IMAGE"

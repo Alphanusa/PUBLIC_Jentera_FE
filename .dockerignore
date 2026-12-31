@@ -1,0 +1,15 @@
+# Only what npm run build needs.
+.git
+.github
+.claude
+.svelte-kit
+.env
+.env.*
+build
+e2e
+graphify-out
+node_modules
+playwright-report
+scripts
+test-results
+*.md

@@ -125,12 +125,16 @@ test('permintaan akses dari AI bisa dijawab dan ikut dihitung', async ({ page, b
 	backend.accessRequests = [accessRequest()];
 	backend.on(`POST /v1/access-requests/${accessRequest().id}/approve`, () => reply(accessRequest({ status: 'approved' })));
 	await page.goto('/izin');
-	await expect(page.getByText('1 izin menunggu')).toBeVisible();
+	await expect(page.getByRole('link', { name: '1 izin menunggu' })).toHaveText('1');
+	const stop = page.getByRole('button', { name: 'Hentikan semua AI' });
+	const place = await stop.boundingBox();
 	const request = page.getByRole('article', { name: 'Minta membuka server dev-jkt-01' });
 	await expect(request).toContainText('Memeriksa log deploy');
 	await request.getByRole('button', { name: 'Izinkan' }).click();
 	await expect(request).toHaveCount(0);
-	await expect(page.getByText('1 izin menunggu')).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Permintaan izin' })).toHaveText('');
+	// A request that comes or goes must not move the button from under the pointer.
+	expect(await stop.boundingBox()).toEqual(place);
 });
 
 test('permintaan memakai profil AI menyebut di mana dan untuk apa', async ({ page, backend }) => {

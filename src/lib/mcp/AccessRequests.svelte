@@ -12,14 +12,14 @@
 	const action = new Action();
 	let busy = $state<string>();
 
-	type How = 'approve' | 'always' | 'deny';
+	type How = 'approve' | 'chat' | 'deny';
 	function answer(request: AccessRequest, how: How) {
 		busy = request.id + how;
 		return action.run(async () => {
 			const params = { path: { id: request.id } };
 			try {
 				if (how === 'deny') await call(api.POST('/v1/access-requests/{id}/deny', { params }));
-				else await call(api.POST('/v1/access-requests/{id}/approve', { params, body: how === 'always' ? { always: true } : undefined }));
+				else await call(api.POST('/v1/access-requests/{id}/approve', { params, body: how === 'chat' ? { for_chat: true } : undefined }));
 			} catch (error) {
 				// Someone else was faster, or the app is gone. Either way nothing waits here any more.
 				if (error instanceof ApiError && (error.code === 'already_decided' || error.status === 404)) live.put.answered(request.id);
@@ -28,6 +28,7 @@
 			live.put.answered(request.id);
 		});
 	}
+	const wholeChat = (request: AccessRequest) => request.kind === 'mcp_call' && !!request.chat;
 	const from = (request: AccessRequest) =>
 		[request.connection.name, request.chat && `chat ${request.chat.name}`, request.mcp && request.session && `agent ${request.session.name}`, when(request.created_at)].filter(Boolean).join(', ');
 </script>
@@ -44,11 +45,16 @@
 			{:else if request.reason || request.kind !== 'mcp_call'}<p><span class="muted">Alasan menurut AI:</span> {request.reason || 'tidak disebutkan'}</p>{/if}
 			{#if request.arguments}<Arguments value={request.arguments} />{/if}
 			<p class="caption">{text.effect}</p>
+			{#if wholeChat(request)}
+				<p class="caption">
+					"Izinkan selama chat ini" berlaku untuk chat {request.chat?.name} dan semua agent-nya, dengan isi apa pun. Untuk mengakhirinya, ubah aturan di <a href="/koneksi/mcp/{request.mcp?.id}">halaman {request.mcp?.name}</a>.
+				</p>
+			{/if}
 		</div>
 		<div class="row">
 			{#if request.mcp && request.session}<Button kind="ghost" icon="terminal" href="/sesi/{request.session.id}">Lihat sesi</Button>{/if}
 			<Button icon="close" {...button('deny')}>{text.no ?? 'Tolak'}</Button>
-			{#if request.kind === 'mcp_call'}<Button icon="all_inclusive" {...button('always')}>Izinkan, jangan tanya lagi</Button>{/if}
+			{#if wholeChat(request)}<Button icon="chat" {...button('chat')}>Izinkan selama chat ini</Button>{/if}
 			<Button kind="primary" icon="check" {...button('approve')}>{text.yes ?? 'Izinkan'}</Button>
 		</div>
 	</article>

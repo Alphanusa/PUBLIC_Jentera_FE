@@ -11,7 +11,6 @@
 	import { refreshUser, signOut, toSignIn, user } from '#lib/user.svelte.ts';
 	import { Action } from '#lib/action.svelte.ts';
 	import Alert from '#lib/ui/Alert.svelte';
-	import Badge from '#lib/ui/Badge.svelte';
 	import Brand from '#lib/ui/Brand.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Finder, { type Found } from '#lib/ui/Finder.svelte';
@@ -113,21 +112,18 @@
 {:else if user.me}
 	<div class="shell">
 		<header>
-			<a href="/" aria-label="Jentera, ke Dashboard"><Brand /></a>
-			<span class="space"></span>
+			<a class="home" href="/" aria-label="Jentera, ke Dashboard"><Brand /></a>
 			<div class="finder"><Finder label="Cari sesi, project, atau server" items={findable} /></div>
-			<span class="space"></span>
-			{#if live.loaded && !live.connected}
-				<span class="caption offline" role="status">Menyambung ulang</span>
-			{/if}
-			<StopButton />
-			{#if user.can('session:read')}
-				{#if pending > 0}
-					<a class="waiting" href="/izin"><Badge tone="warning">{pending} izin menunggu</Badge></a>
+			<div class="tools">
+				{#if live.loaded && !live.connected}
+					<span class="caption offline" role="status">Menyambung ulang</span>
 				{/if}
-				<ToolButton icon="notifications" label="Permintaan izin" href="/izin" />
-			{/if}
-			<button class="avatar" type="button" popovertarget="akun" aria-label="Akun">{initials}</button>
+				<StopButton />
+				{#if user.can('session:read')}
+					<ToolButton icon="notifications" label={pending > 0 ? `${pending} izin menunggu` : 'Permintaan izin'} count={pending} href="/izin" />
+				{/if}
+				<button class="avatar" type="button" popovertarget="akun" aria-label="Akun">{initials}</button>
+			</div>
 			<div id="akun" popover class="panel">
 				<div>
 					<strong>{user.me.name}</strong>
@@ -182,15 +178,17 @@
 	}
 	header {
 		grid-area: top;
-		display: flex;
+		/* What comes and goes on the right must not move the search field. */
+		display: grid;
+		grid-template-columns: 1fr minmax(0, 420px) 1fr;
 		align-items: center;
 		gap: var(--space-3);
 		padding: 0 var(--space-4);
 		border-bottom: 1px solid var(--border);
 		background: var(--surface);
 	}
-	.space { flex: 1; }
-	.finder { display: contents; }
+	.home { justify-self: start; }
+	.tools { grid-column: -2; justify-self: end; display: flex; align-items: center; gap: var(--space-3); }
 	.offline { color: var(--warning); }
 	.avatar {
 		width: var(--control-sm);
@@ -263,8 +261,7 @@
 			font: 500 12px/1.5 var(--font-sans);
 			color: var(--text-secondary);
 		}
+		header { grid-template-columns: 1fr auto; }
 		.offline, .finder { display: none; }
-		/* The badge and the bell open the same page, and a phone only has room for one. */
-		.waiting + :global(a) { display: none; }
 	}
 </style>

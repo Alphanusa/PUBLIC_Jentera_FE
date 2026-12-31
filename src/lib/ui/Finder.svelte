@@ -53,7 +53,7 @@
 </form>
 
 <style>
-	form { position: relative; display: flex; align-items: center; flex: 0 1 420px; min-width: 0; height: var(--control-md); padding-left: var(--space-3); border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); }
+	form { position: relative; display: flex; align-items: center; height: var(--control-md); padding-left: var(--space-3); border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); }
 	form:focus-within { border-color: var(--brand); }
 	input { flex: 1; min-width: 0; height: 100%; padding: 0 var(--space-3); border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
 	ul { position: absolute; z-index: 2; inset: calc(100% + 4px) 0 auto; margin: 0; padding: var(--space-1) 0; border: 1px solid var(--border); background: var(--surface); list-style: none; }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, call, type Task } from '#lib/api/client.ts';
-	import { accountName } from '#lib/labels.ts';
+	import { accountName, accountRule } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import ActionDialog from '#lib/ui/ActionDialog.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -34,7 +34,7 @@
 
 <ActionDialog title="Ulangi {task.title}?" label="Ulangi" icon="refresh" onconfirm={retry} {onclose}>
 	{#if accounts.length}
-		<Select label="Profil" options={accounts.map((a) => ({ value: a.id, label: accountName(a) }))} bind:value={picked} />
+		<Select label="Profil" hint={account && accountRule(account)} options={accounts.map((a) => ({ value: a.id, label: accountName(a) }))} bind:value={picked} />
 	{/if}
 	{#if models.length}<Select label="Model" options={models} bind:value={model} />{/if}
 	<TextArea label="Petunjuk tambahan" hint="Opsional. Misalnya apa yang harus diperbaiki." maxlength={5000} bind:value={note} />

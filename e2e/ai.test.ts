@@ -133,6 +133,16 @@ test('permintaan akses dari AI bisa dijawab dan ikut dihitung', async ({ page, b
 	await expect(page.getByText('1 izin menunggu')).toHaveCount(0);
 });
 
+test('permintaan memakai profil AI menyebut di mana dan untuk apa', async ({ page, backend }) => {
+	const base = { kind: 'account' as const, folder: '/srv/app', account: { id: 'x', name: 'API kantor' } };
+	backend.accessRequests = [accessRequest(base), accessRequest({ ...base, id: 'tugas', task: { id: 't', name: 'Test jadwal' } })];
+	await page.goto('/izin');
+	const asked = page.getByRole('article', { name: 'Minta memakai profil AI API kantor di dev-jkt-01' });
+	await expect(asked).toHaveCount(2);
+	await expect(asked.filter({ hasText: 'Hanya untuk satu sesi di /srv/app' })).toHaveCount(1);
+	await expect(asked.filter({ hasText: 'Hanya untuk tugas Test jadwal' })).toHaveCount(1);
+});
+
 test.describe('akun AI', () => {
 	const login = (change = {}) => ({
 		id: 'l1', account: { id: account().id, name: 'Kantor' }, server: { id: server().id, name: 'dev-jkt-01' }, provider: 'claude',
@@ -375,7 +385,7 @@ test('prioritas akun diatur per server, dan akun bawaan tidak bisa dilogout dari
 	backend.accounts = [account(), builtin];
 	const state = serverAI();
 	state.clis[1] = { ...state.clis[1], outdated: true, min_version: '2.5.0' };
-	state.accounts.push({ id: 'bawaan', provider: 'claude', label: 'Bawaan', kind: 'builtin', enabled: true, can_manage: true, can_use: true, status: 'logged_in' });
+	state.accounts.push({ id: 'bawaan', provider: 'claude', label: 'Bawaan', kind: 'builtin', note: '', ask_first: false, managed: false, enabled: true, can_manage: true, can_use: true, status: 'logged_in' });
 	backend.on(`GET ${path}`, () => reply(state));
 	backend.on(`PUT ${path}`, () => reply({ ...state, accounts: state.accounts.toReversed() }));
 	await page.goto(`/server/${server().id}`);
@@ -398,6 +408,71 @@ test('prioritas akun diatur per server, dan akun bawaan tidak bisa dilogout dari
 	backend.calls.length = 0;
 	await page.getByRole('switch', { name: 'Boleh dipakai AI' }).click();
 	await expect.poll(() => backend.calls.map((c) => c.body)).toEqual([{ account_ids: [account().id] }]);
+});
+
+test('catatan dan aturan bertanya dikirim, lalu terlihat saat memilih profil', async ({ page, backend }) => {
+	const rules = { note: 'Jangan sering dipakai', ask_first: true };
+	backend.accounts = [account({ servers: [{ ...account().servers[0], status: 'logged_in' }] })];
+	backend.on(`PATCH /v1/ai/accounts/${account().id}`, () => reply({ ...backend.accounts[0], ...rules }));
+	await page.goto('/akun-ai');
+	await page.getByRole('button', { name: 'Tindakan untuk Claude Code, Kantor' }).click();
+	await page.getByRole('button', { name: 'Ubah profil' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Ubah Claude Code, Kantor' });
+	await dialog.getByLabel('Catatan pemakaian').fill(` ${rules.note} `);
+	await dialog.getByRole('switch', { name: 'Tanya dulu sebelum dipakai' }).check();
+	await dialog.getByRole('button', { name: 'Simpan' }).click();
+	const text = 'AI tanya dulu sebelum memakainya. Jangan sering dipakai';
+	await expect(page.getByRole('row', { name: /Kantor/ })).toContainText(text);
+	expect(backend.calls[0].body).toMatchObject(rules);
+	backend.accounts[0] = { ...backend.accounts[0], ...rules };
+	await page.goto('/sesi?baru');
+	await page.getByRole('radio', { name: /Claude Code/ }).check();
+	await expect(page.getByRole('radio', { name: /Kantor/ })).toHaveAccessibleName(new RegExp(text));
+});
+
+test('profil dari komputer hanya diubah di komputernya', async ({ page, backend }) => {
+	const pc = server({ agent: true, platform: 'windows' });
+	const path = `/v1/servers/${pc.id}/ai`;
+	const machine = { id: pc.id, name: pc.name };
+	const at = { ...account().servers[0], status: 'logged_out' as const };
+	backend.servers = [pc];
+	backend.accounts = [
+		account({ machine, managed: true, note: 'Punya kantor', servers: [at] }),
+		account({ id: 'dicabut', label: 'Lama', machine, managed: true, servers: [] }),
+		account({ id: 'bawaan', label: 'Bawaan', kind: 'builtin', machine, managed: true, servers: [at] })
+	];
+	const [one] = serverAI().accounts;
+	const state = serverAI({
+		accounts: [
+			{ ...one, managed: true, note: 'Punya kantor' }, { ...one, id: 'bawaan', label: 'Bawaan', kind: 'builtin', managed: true },
+			{ ...one, id: 'a', label: 'Satu' }, { ...one, id: 'b', label: 'Dua' }
+		]
+	});
+	backend.on(`GET ${path}`, () => reply(state));
+	backend.on(`PUT ${path}`, () => reply(state));
+	await page.goto(`/server/${pc.id}`);
+	await expect(page.getByText('Punya kantor')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Login', exact: true })).toHaveCount(2);
+	await expect(page.getByRole('button', { name: /^Naikkan/ })).toHaveCount(2);
+	await expect(page.getByRole('button', { name: 'Naikkan Claude Code, Satu' })).toBeDisabled();
+	await page.getByRole('button', { name: 'Naikkan Claude Code, Dua' }).click();
+	await expect.poll(() => backend.calls.map((c) => c.body)).toEqual([{ account_ids: [one.id, 'bawaan', 'b', 'a'] }]);
+	await page.getByRole('button', { name: 'Atur profil' }).click();
+	await expect(page.getByRole('switch', { name: 'Claude Code, Kantor' })).toBeDisabled();
+	await expect(page.getByRole('switch', { name: 'Claude Code, Satu' })).toBeEnabled();
+
+	await page.goto('/akun-ai');
+	await expect(page.getByRole('switch')).toHaveCount(0);
+	await page.getByRole('button', { name: /^Lihat server Claude Code, Kantor/ }).click();
+	await expect(page.getByText(`Diatur di aplikasi Jentera di ${pc.name}`)).toHaveCount(2);
+	await expect(page.getByRole('button', { name: /^Login/ })).toHaveCount(0);
+	await page.getByRole('button', { name: /^Tindakan untuk Claude Code, Kantor/ }).click();
+	await expect(page.getByRole('button', { name: 'Hapus' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Ubah profil' }).click();
+	await expect(page.getByLabel('Catatan pemakaian')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: /^Tindakan untuk Claude Code, Lama/ }).click();
+	await expect(page.getByRole('button', { name: 'Hapus' })).toBeVisible();
 });
 
 test('pencarian membuka server, sesi, dan project', async ({ page, backend }) => {

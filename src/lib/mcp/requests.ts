@@ -16,6 +16,11 @@ export function describeRequest(request: AccessRequest): { title: string; effect
 			return { title: `Minta membuka sesi ${name(request.session)}`, effect: 'Hanya sesi itu yang dibuka untuk chat ini.' };
 		case 'task_list':
 			return { title: `Minta membuka daftar tugas ${name(request.task_list)}`, effect: 'Hanya daftar tugas itu yang dibuka untuk chat ini.' };
+		case 'account':
+			return {
+				title: `Minta memakai profil AI ${name(request.account)} di ${name(request.server)}`,
+				effect: request.task ? `Hanya untuk tugas ${request.task.name}.` : `Hanya untuk satu sesi di ${request.folder ?? 'folder kerjanya'}, dalam 24 jam.`
+			};
 		case 'handover':
 			return {
 				title: `Minta mengendalikan sesi ${name(request.session)}`,

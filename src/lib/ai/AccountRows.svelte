@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { now } from '#lib/clock.svelte.ts';
 	import type { AIAccount, AIAccountServer } from '#lib/api/client.ts';
-	import { accountName, loginStatus, providers, type Look } from '#lib/labels.ts';
+	import { accountName, accountRule, loginStatus, managedHint, providers, type Look } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Status from '#lib/ui/Status.svelte';
@@ -27,7 +27,7 @@
 	const ending = (at: AIAccountServer) => (daysLeft(at) ?? 99) < 7;
 	const needsCheck = (at: AIAccountServer) => (at.status !== 'logged_in' || ending(at)) && !asleep(at);
 	const mayLogin = (at: AIAccountServer) =>
-		account.can_manage && (['other_account', 'logged_out', 'expired', 'unknown'].includes(at.status) || ending(at));
+		account.can_manage && !account.managed && (['other_account', 'logged_out', 'expired', 'unknown'].includes(at.status) || ending(at));
 
 	function lookOf(at: AIAccountServer): Look {
 		const left = daysLeft(at);
@@ -43,7 +43,7 @@
 	const shown = $derived(all ? places : places.slice(0, Math.max(5, problems.length)));
 	const names = $derived(account.servers.map((s) => s.server.name).sort((a, b) => a.localeCompare(b)));
 	const summary = $derived.by((): Look => {
-		if (!places.length) return { tone: 'neutral', icon: 'circle', label: 'Belum dipasang' };
+		if (!places.length) return { tone: 'neutral', icon: 'circle', label: account.managed ? 'Tidak diizinkan' : 'Belum dipasang' };
 		if (problems.length === 1) return lookOf(problems[0]);
 		if (problems.length) return { tone: 'warning', icon: 'error', label: `${problems.length} perlu dicek` };
 		const ready = places.filter((at) => !asleep(at)).length;
@@ -59,6 +59,7 @@
 			<span class="caption">
 				{[account.email, account.plan ? `paket ${account.plan}` : '', account.kind === 'api_key' ? 'dipakai bersama' : account.owner && account.owner.id !== user.me?.id ? `milik ${account.owner.name}` : ''].filter(Boolean).join(', ')}
 			</span>
+			{#if accountRule(account)}<span class="caption">{accountRule(account)}</span>{/if}
 		</th>
 		<td>
 			{places.length} server
@@ -97,9 +98,10 @@
 		{/each}
 		<tr class="more">
 			<td colspan="4">
-				{#if !places.length}<p class="muted">Profil ini belum dipasang di server mana pun.</p>{/if}
+				{#if !places.length}<p class="muted">{account.managed ? 'Izin memakai profil ini sudah dicabut di komputernya.' : 'Profil ini belum dipasang di server mana pun.'}</p>{/if}
 				{#if shown.length < places.length}<Button kind="ghost" icon="expand_more" onclick={() => (all = true)}>Tampilkan {places.length - shown.length} server lagi</Button>{/if}
-				{#if account.can_manage}<Button kind="ghost" icon="add" onclick={() => (placing = true)}>Pasang di server lain</Button>{/if}
+				{#if account.managed}<p class="caption">{managedHint(account.machine?.name)}</p>
+				{:else if account.can_manage}<Button kind="ghost" icon="add" onclick={() => (placing = true)}>Pasang di server lain</Button>{/if}
 			</td>
 		</tr>
 	{/if}

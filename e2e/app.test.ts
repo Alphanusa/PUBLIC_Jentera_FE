@@ -1,4 +1,4 @@
-import { approval, everything, expect, me, other, server, session, test } from './backend';
+import { accessRequest, approval, everything, expect, me, other, server, session, test } from './backend';
 
 const reply = (data: unknown, status = 200) => ({ status, body: { message: 'ok', data } });
 const failure = (status: number, error: string, message: string, data?: unknown) => ({ status, body: { message, error, data } });
@@ -336,4 +336,21 @@ test('notifikasi yang sudah mati bisa langsung dinyalakan lagi', async ({ page, 
 	await page.getByRole('button', { name: 'Kirim percobaan' }).click();
 	await expect(page.getByText('Layanan notifikasi perangkat ini menolak')).toBeVisible();
 	await expect(enable).toBeVisible();
+});
+
+test('pemilik koneksi AI bisa dikabari dan menjawab permintaan akses tanpa izin sudo', async ({ page, backend }) => {
+	backend.me = { ...me, permissions: ['server:read', 'mcp:manage'] };
+	backend.accessRequests = [accessRequest()];
+	backend.on('GET /v1/push', () => ({
+		body: { message: 'ok', data: { public_key: 'BContoh', subscriptions: [{ id: 'p1', endpoint: 'https://push.contoh.test/1', name: 'HP', kinds: [], current: true, created_at: new Date().toISOString() }] } }
+	}));
+	await page.addInitScript(() => {
+		const made = { endpoint: 'https://push.contoh.test/1' } as PushSubscription;
+		ServiceWorkerContainer.prototype.getRegistration = async () => ({ pushManager: { getSubscription: async () => made } }) as unknown as ServiceWorkerRegistration;
+	});
+	await page.goto('/pengaturan');
+	await expect(page.getByRole('switch', { name: 'AI minta izin atau akses' })).toBeVisible();
+	await page.goto('/izin');
+	await expect(page.getByRole('article', { name: 'Minta membuka server dev-jkt-01' }).getByRole('button', { name: 'Izinkan' })).toBeVisible();
+	await expect(page.getByText('Akunmu tidak punya izin')).toHaveCount(0);
 });

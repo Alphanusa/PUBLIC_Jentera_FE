@@ -3222,7 +3222,8 @@ export interface components {
             expires_at: string;
         };
         /**
-         * @description `approval` permintaan sudo menunggu, hanya sampai ke pemilik `sudo:approve`. `agent_waiting` AI
+         * @description `approval` permintaan sudo menunggu, hanya sampai ke pemilik `sudo:approve`, atau AI meminta akses
+         *     maupun kendali sesi, hanya sampai ke pemilik koneksinya yang punya `mcp:manage`. `agent_waiting` AI
          *     menunggu jawaban, `agent_done` selesai, `agent_failed` gagal. `ai_login` akun AI hampir atau
          *     sudah ter-logout.
          * @enum {string}

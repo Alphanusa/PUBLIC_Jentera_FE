@@ -135,6 +135,15 @@ test('folder project diganti di server, tapi tidak untuk komputer', async ({ pag
 	await expect(page.getByLabel('Folder project')).toHaveCount(0);
 });
 
+test('kunci pemeriksa izin tampil dengan namanya, path-nya cukup sekali', async ({ page, backend }) => {
+	const path = '/etc/jentera/00000000-0000-4000-8000-000000000001/izin.pub';
+	const { readiness } = server();
+	backend.servers = [server({ readiness: { ...readiness!, files: [{ path, ok: true, detail: 'root:root 644' }] } })];
+	await page.goto(`/server/${server().id}`);
+	await expect(page.getByRole('heading', { name: 'Kunci pemeriksa izin' })).toBeVisible();
+	await expect(page.getByText(path)).toHaveCount(1);
+});
+
 test('server yang dihapus hilang dari daftar', async ({ page, backend }) => {
 	const { id } = server();
 	backend.on(`DELETE /v1/servers/${id}`, () => reply(null));

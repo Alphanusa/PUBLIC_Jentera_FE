@@ -54,12 +54,18 @@ Pakai image `ghcr.io/alphanusa/jentera-frontend`, yang dibuat CI dari setiap per
 Tanpa Docker, isi `build/` adalah file statis. Pengaturan nginx yang dipakai image ada di [`nginx.conf`](nginx.conf). Web server harus:
 
 - menyajikan `build/` dan API dari origin yang sama, karena login memakai cookie `HttpOnly`;
-- mengembalikan `200.html` untuk path yang tidak cocok dengan file;
+- mengembalikan `200.html` untuk path yang tidak cocok dengan file, kecuali di `/_app/immutable/`: file yang tidak ada di sana dijawab 404 dengan `Cache-Control: no-store`;
 - meneruskan `/v1` (termasuk WebSocket), `/mcp`, `/oauth/`, `/.well-known/`, `/s/`, dan `/agent/` ke backend. `/mcp`, `/oauth/`, dan `/.well-known/` dipakai aplikasi AI, sedangkan `/s/` dan `/agent/` dipakai perintah instalasi Jentera Agent;
 - menyajikan `sw.js` tanpa cache lama (`Cache-Control: no-cache`), dan memakai HTTPS. Notifikasi browser tidak jalan tanpa HTTPS, kecuali di `localhost`;
 - mengirim header `Content-Security-Policy: frame-ancestors 'none'`. CSP lainnya sudah ada di HTML, tetapi `frame-ancestors` hanya berlaku lewat header.
 
 Tombol muncul sesuai permission user, tetapi pemeriksaan sebenarnya ada di backend.
+
+### Di belakang Cloudflare
+
+Buat Cache Rule supaya Cloudflare tidak menyimpan apa pun dari Jentera: **Caching > Cache Rules > Create rule**, pilih **Hostname** *equals* alamat Jentera, lalu **Cache eligibility: Bypass cache**. Browser tetap menyimpan file `/_app/immutable/` sendiri, jadi halaman tetap cepat dibuka.
+
+Tanpa aturan itu, Cloudflare menyimpan file `.js` dan `.css`, termasuk balasan 404 selama 3 menit. Saat container `web` diganti, Traefik (dipakai Dokploy) menjawab 404 untuk semua alamat, dan balasan itu tetap dikirim setelah container yang baru siap. Akibatnya halaman tertentu gagal dibuka. Jentera mencoba lagi sendiri sampai file-nya ada. Supaya langsung pulih, buka **Caching > Configuration > Purge Cache** di Cloudflare, lalu tekan Ctrl+Shift+R di browser.
 
 # Vibe Code Starter Pack
 

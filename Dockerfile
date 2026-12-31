@@ -16,5 +16,6 @@ ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/build /usr/share/nginx/html
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+# Traefik sends no visitors here until this passes once, so the first checks come quickly.
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=30s --start-interval=1s \
     CMD wget -qO /dev/null http://127.0.0.1:8080/robots.txt || exit 1

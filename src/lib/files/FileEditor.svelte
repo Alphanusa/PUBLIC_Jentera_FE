@@ -10,6 +10,7 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Status from '#lib/ui/Status.svelte';
 	import ToolButton from '#lib/ui/ToolButton.svelte';
+	import { outside } from './outside.svelte';
 	import { base, fileHref, parent, readText, writeText } from './path';
 
 	/** One file. The parent recreates this component when the file changes. */
@@ -24,10 +25,12 @@
 	let etag = $state<string>();
 	let view = $state<'loading' | 'text' | 'other'>('loading');
 	let blocked = $state<string>();
+	let large = $state(false);
 	let conflict = $state(false);
 	let leaving = $state<string>();
 	const loading = new Action();
 	const saving = new Action();
+	const opening = new Action();
 	const dirty = $derived(view === 'text' && text !== original);
 	const params = $derived({ path: { id: server }, query: { path } });
 
@@ -35,7 +38,8 @@
 		loading.run(async () => {
 			const stat = (await call(api.GET('/v1/servers/{id}/files/stat', { params }))).data;
 			blocked = undefined;
-			if (stat.size > limit) {
+			large = stat.size > limit;
+			if (large) {
 				view = 'other';
 				blocked = `File ini ${size(stat.size)}, terlalu besar untuk dibuka di sini. Unduh untuk melihatnya.`;
 				return;
@@ -112,6 +116,11 @@
 		</div>
 		{#if dirty}<Status tone="warning" icon="edit">Belum disimpan</Status>{/if}
 		<ToolButton icon="download" label="Unduh" onclick={() => connection.download(`/v1/servers/${server}/files/content?${new URLSearchParams({ path, download: 'true' })}`)} />
+		{#if outside.available && view !== 'loading' && !large}
+			<Button icon="open_in_new" disabled={dirty} title={dirty ? 'Simpan dulu perubahanmu di sini' : undefined} busy={opening.busy} onclick={() => opening.run(() => outside.open(server, path))}>
+				Buka di {outside.editor}
+			</Button>
+		{/if}
 		{#if view === 'text' && !blocked}
 			<Button kind="primary" icon="save" disabled={!dirty} busy={saving.busy} onclick={() => save()}>Simpan</Button>
 		{/if}
@@ -119,7 +128,13 @@
 	{#if loading.error}
 		<Alert tone="danger" title={loading.error}><Button kind="ghost" icon="refresh" onclick={load}>Coba lagi</Button></Alert>
 	{/if}
-	{#if saving.error}<Alert tone="danger" title={saving.error} />{/if}
+	{#if saving.error}
+		<Alert tone="danger" title={saving.error}>
+			Perubahanmu masih ada di sini.
+			{#if saving.code === 'file_permission_denied'}User Jentera di server tidak boleh mengubah file ini atau foldernya. File milik root hanya bisa diubah lewat terminal, dengan izin sudo.{/if}
+		</Alert>
+	{/if}
+	{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
 	{#if blocked}<Alert tone="info" title={blocked} />{/if}
 	{#if view === 'text'}
 		<textarea aria-label="Isi {base(path)}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" readonly={!!blocked} bind:value={text}></textarea>

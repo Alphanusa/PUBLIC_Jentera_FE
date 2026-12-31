@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import FileBrowser from '#lib/files/FileBrowser.svelte';
 	import FileEditor from '#lib/files/FileEditor.svelte';
+	import Outside from '#lib/files/Outside.svelte';
+	import { outside } from '#lib/files/outside.svelte.ts';
 	import { fileHref } from '#lib/files/path.ts';
 	import { serverLook } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
@@ -30,6 +32,7 @@
 			{/if}
 		{/snippet}
 	</PageHead>
+	{#if outside.available}<Outside />{/if}
 	{#if !user.can('session:control')}
 		<Alert tone="warning" title="Akunmu tidak punya izin membuka file">Izin yang dibutuhkan: session:control.</Alert>
 	{:else if !live.loaded}

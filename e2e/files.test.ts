@@ -105,6 +105,18 @@ test.describe('editor', () => {
 		expect(backend.calls[1].body.match).toBe('"dua"');
 	});
 
+	test('file yang hanya boleh diubah root dijelaskan, dan ketikannya tidak hilang', async ({ page, backend }) => {
+		backend.on(`PUT ${files}/content`, () => failure(409, 'file_permission_denied', 'Tidak punya izin untuk file atau folder ini'));
+		await page.goto('/file?path=/srv/app');
+		await page.getByRole('button', { name: 'Tindakan untuk .env' }).click();
+		await expect(page.getByRole('button', { name: 'Buka di' })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		await page.getByRole('textbox', { name: 'Isi .env' }).fill('A=9');
+		await page.getByRole('button', { name: 'Simpan' }).click();
+		await expect(page.getByRole('alert')).toContainText('File milik root hanya bisa diubah lewat terminal, dengan izin sudo');
+		await expect(page.getByRole('textbox', { name: 'Isi .env' })).toHaveValue('A=9');
+	});
+
 	test('file kosong bisa dibuka dan diisi', async ({ page, backend }) => {
 		backend.on(`GET ${files}/content`, () => ({ body: '', headers: { etag: '"satu"', 'content-length': '0' } }));
 		backend.on(`PUT ${files}/content`, () => reply(file('/srv/app/.env')));
@@ -132,6 +144,76 @@ test.describe('editor', () => {
 		await page.goto('/file?path=/srv/app&buka=/srv/app/.env');
 		await expect(page.getByText('Isinya bukan teks UTF-8')).toBeVisible();
 		await expect(page.getByRole('textbox')).toHaveCount(0);
+	});
+});
+
+test.describe('editor di komputer ini', () => {
+	const path = '/srv/app/.env';
+	const edit = (change = {}) => ({ id: 'e1', server: server().id, path, state: 'open', code: '', error: '', saved_at: null, ...change });
+	let edits: ReturnType<typeof edit>[];
+	let calls: string[];
+
+	/** Stands in for the desktop app, which serves the page with this line and answers these requests. */
+	test.beforeEach(async ({ page, backend }) => {
+		edits = [];
+		calls = [];
+		backend.on(`GET ${files}/stat`, () => reply(file(path)));
+		backend.on(`GET ${files}/content`, () => ({ body: 'A=1\n', headers: { etag: '"satu"' } }));
+		await page.route((url) => url.pathname === '/file', async (route) => {
+			const response = await route.fetch();
+			const body = (await response.text()).replace('</head>', '<meta name="jentera-editor" content="/_desktop/edits"></head>');
+			await route.fulfill({ response, body });
+		});
+		await page.route('**/_desktop/edits**', async (route) => {
+			const request = route.request();
+			const { pathname, search } = new URL(request.url());
+			const call = [request.method(), pathname.slice('/_desktop/edits'.length) + search, request.postData()].filter(Boolean).join(' ');
+			if (request.method() !== 'GET') calls.push(call);
+			if (call.startsWith('POST {')) edits = [edit()];
+			if (call === 'DELETE /e1' && edits[0].state !== 'saved') {
+				return route.fulfill({ status: 409, json: { error: 'unsent', message: 'Perubahan terakhir belum tersimpan ke server' } });
+			}
+			if (call.startsWith('DELETE')) edits = [];
+			if (call.includes('overwrite')) edits = [edit({ state: 'saved', saved_at: '2026-01-01T03:00:00Z' })];
+			await route.fulfill({ json: { editor: 'VS Code', edits } });
+		});
+	});
+
+	test('membuka file dari menu, lalu menyelesaikan konflik', async ({ page }) => {
+		await page.goto('/file?path=/srv/app');
+		await page.getByRole('button', { name: 'Tindakan untuk .env' }).click();
+		await page.getByRole('button', { name: 'Buka di VS Code' }).click();
+		const list = page.getByRole('region', { name: 'Dibuka di VS Code' });
+		await expect(list).toContainText('Belum ada perubahan');
+		await expect(list).toContainText('dev-jkt-01: /srv/app/.env');
+
+		edits = [edit({ state: 'changed', code: 'file_changed', error: 'File ini sudah berubah sejak dibuka' })];
+		await list.getByRole('button', { name: 'Pilih versi' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Timpa' }).click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(list).toContainText('Tersimpan ke server, 1 Jan 2026');
+		await list.getByRole('button', { name: 'Selesai mengedit .env' }).click();
+		await expect(list).toHaveCount(0);
+		expect(calls).toEqual([`POST ${JSON.stringify({ server: server().id, path })}`, 'POST /e1 {"action":"overwrite"}', 'DELETE /e1']);
+	});
+
+	test('file milik root dijelaskan, dan perubahannya tidak dibuang tanpa bertanya', async ({ page }) => {
+		edits = [edit({ state: 'failed', code: 'file_permission_denied', error: 'Tidak punya izin untuk file atau folder ini' })];
+		await page.goto(`/file?path=/srv/app&buka=${path}`);
+		const list = page.getByRole('region', { name: 'Dibuka di VS Code' });
+		await expect(list).toContainText('hanya bisa diubah lewat terminal, dengan izin sudo');
+		await list.getByRole('button', { name: 'Selesai mengedit .env' }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Buang' }).click();
+		await expect(list).toHaveCount(0);
+		expect(calls).toEqual(['DELETE /e1', 'DELETE /e1?discard']);
+	});
+
+	test('perubahan di editor bawaan disimpan dulu sebelum pindah editor', async ({ page }) => {
+		await page.goto(`/file?path=/srv/app&buka=${path}`);
+		const open = page.getByRole('button', { name: 'Buka di VS Code' });
+		await expect(open).toBeEnabled();
+		await page.getByRole('textbox', { name: 'Isi .env' }).fill('A=2');
+		await expect(open).toBeDisabled();
 	});
 });
 

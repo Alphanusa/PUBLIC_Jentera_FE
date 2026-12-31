@@ -42,6 +42,8 @@
 		'/etc/sudoers.d/jentera': 'Aturan sudo',
 		'/etc/jentera/izin.pub': 'Kunci pemeriksa izin'
 	};
+	/** Every Jentera has its own folder in /etc/jentera, named after its id. */
+	const fileName = (path: string) => fileNames[path.replace(/^\/etc\/jentera\/[^/]+\//, '/etc/jentera/')] ?? path;
 
 	const checking = new Action();
 	const opening = new Action();
@@ -139,22 +141,23 @@
 			<Enroll {server} />
 		{/if}
 
-		{#if server.description || canWrite}
-			<section class="panel">
-				<h2>Deskripsi</h2>
-				<p class={['description', { muted: !server.description }]}>
-					{server.description || 'Belum diisi. Tulis kegunaan server ini lewat tombol Ubah, supaya AI tahu.'}
-				</p>
-			</section>
-		{/if}
-
-		{#if server.project_folder}
-			<section class="panel">
-				<h2>Folder project</h2>
-				<p class="description"><code>{server.project_folder}</code></p>
-				<p class="muted">AI menaruh pekerjaannya di sini, satu folder per project. {computer ? 'Folder ini dipilih di aplikasi Jentera di komputer itu.' : canWrite ? 'Ganti lewat tombol Ubah.' : ''}</p>
-			</section>
-		{/if}
+		<div class="facts">
+			{#if server.description || canWrite}
+				<section class="panel">
+					<h2>Deskripsi</h2>
+					<p class={['description', { muted: !server.description }]}>
+						{server.description || 'Belum diisi. Tulis kegunaan server ini lewat tombol Ubah, supaya AI tahu.'}
+					</p>
+				</section>
+			{/if}
+			{#if server.project_folder}
+				<section class="panel">
+					<h2>Folder project</h2>
+					<p class="description"><code>{server.project_folder}</code></p>
+					<p class="muted">AI menaruh pekerjaannya di sini, satu folder per project. {computer ? 'Folder ini dipilih di aplikasi Jentera di komputer itu.' : canWrite ? 'Ganti lewat tombol Ubah.' : ''}</p>
+				</section>
+			{/if}
+		</div>
 
 		{#if server.readiness || computer}
 			<div class="columns">
@@ -164,7 +167,7 @@
 					<h2>Keamanan file</h2>
 					<p class="muted">Semua file ini harus milik root dan tidak bisa diubah AI. Dicek setiap kali Jentera terhubung.</p>
 					{#each server.readiness.files as file (file.path)}
-						{@render row(file.ok, fileNames[file.path] ?? file.path, `${file.path}, ${file.detail}`, file.ok ? 'Aman' : 'Berubah')}
+						{@render row(file.ok, fileName(file.path), `${file.path}, ${file.detail}`, file.ok ? 'Aman' : 'Berubah')}
 					{/each}
 				</section>
 				<section class="panel">
@@ -176,17 +179,19 @@
 				</section>
 				{/if}
 				<section class="panel">
-					<h2>{computer ? 'Aplikasi Jentera' : 'Jentera Agent'}</h2>
-					<div class="line">
-						{@render row(
-							!outdated && !!server.agent_version,
-							`Versi ${server.agent_version ?? 'tidak diketahui'}`,
-							outdated ? `Ada versi ${server.latest_agent_version}` : computer ? 'Diperbarui dari komputer itu' : 'Versi terbaru'
-						)}
+					<header>
+						<h2>{computer ? 'Aplikasi Jentera' : 'Jentera Agent'}</h2>
 						{#if canWrite && !setup && !computer}
 							<Button icon="refresh" onclick={() => (dialog = 'reinstall')}>{outdated ? 'Perbarui' : 'Pasang ulang'}</Button>
 						{/if}
-					</div>
+					</header>
+					{@render row(
+						!outdated && !!server.agent_version,
+						'Versi',
+						!server.agent_version
+							? 'Tidak diketahui'
+							: `${server.agent_version}, ${outdated ? `ada versi baru ${server.latest_agent_version}` : computer ? 'diperbarui dari komputer itu' : 'sudah terbaru'}`
+					)}
 					{#if !computer || server.platform === 'windows'}
 						{@render row(
 							server.sudo !== 'held',
@@ -263,12 +268,16 @@
 </div>
 
 <style>
-	.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-5); align-items: start; }
+	.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-5); }
+	.facts:not(:has(section)) { display: none; }
+	/* Cards of very different heights: text columns pack them without the holes a grid row leaves. */
+	.columns { columns: 3 420px; column-gap: var(--space-5); }
+	.columns > :global(.panel) { break-inside: avoid; }
+	.columns > :global(.panel ~ .panel) { margin-top: var(--space-5); }
+	header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
 	section > p { margin-top: var(--space-1); }
 	.description { white-space: pre-line; overflow-wrap: anywhere; }
-	.line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
-	.line > .check { flex: 1 1 200px; }
-	.check { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; }
+	.check { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; padding: var(--space-2) 0; }
 	.check > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 	.ok { color: var(--success); }
 	.bad { color: var(--warning); }

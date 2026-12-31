@@ -150,7 +150,8 @@
 
 <style>
 	header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
-	.line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); min-height: 64px; }
+	section > p { margin-top: var(--space-1); }
+	.line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); min-height: 64px; padding: var(--space-2) 0; }
 	.line > div { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 	.order { display: flex; }
 	.ok { color: var(--success); }

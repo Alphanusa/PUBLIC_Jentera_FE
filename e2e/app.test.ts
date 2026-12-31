@@ -108,6 +108,33 @@ test('deskripsi server bisa diubah dan tampil di detail', async ({ page, backend
 	expect(backend.calls[0].body.description).toBe('Database produksi.\nJangan restart siang hari.');
 });
 
+test('folder project diganti di server, tapi tidak untuk komputer', async ({ page, backend }) => {
+	const { id } = server();
+	backend.on(`PATCH /v1/servers/${id}`, (body) => reply(server(body)));
+	await page.goto(`/server/${id}`);
+	await expect(page.getByText('/home/jentera/projects', { exact: true })).toBeVisible();
+	const edit = page.getByRole('button', { name: 'Ubah' });
+	const save = page.getByRole('button', { name: 'Simpan' });
+	await edit.click();
+	await page.getByLabel('Folder project').fill('kerja');
+	await save.click();
+	await expect(page.getByText('Path lengkap, diawali / atau ~/')).toBeVisible();
+	await page.getByLabel('Folder project').fill('/srv/kerja');
+	await save.click();
+	await expect(page.getByText('/srv/kerja', { exact: true })).toBeVisible();
+	await edit.click();
+	await save.click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	expect(backend.calls.map((call) => call.body.project_folder)).toEqual(['/srv/kerja', undefined]);
+
+	backend.servers = [server({ agent: true, platform: 'windows', project_folder: '/D:/Kerja' })];
+	await page.goto(`/server/${id}`);
+	await expect(page.getByText('/D:/Kerja', { exact: true })).toBeVisible();
+	await expect(page.getByText('dipilih di aplikasi Jentera di komputer itu')).toBeVisible();
+	await edit.click();
+	await expect(page.getByLabel('Folder project')).toHaveCount(0);
+});
+
 test('server yang dihapus hilang dari daftar', async ({ page, backend }) => {
 	const { id } = server();
 	backend.on(`DELETE /v1/servers/${id}`, () => reply(null));

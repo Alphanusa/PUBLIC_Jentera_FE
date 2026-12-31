@@ -2381,6 +2381,14 @@ export interface components {
             tags?: string[];
             /** @description Untuk apa server ini. Informasi untuk manusia dan AI, tidak menentukan izin. */
             description?: string;
+            /**
+             * @description Path lengkap, atau diawali `~/` untuk folder di dalam home. Kosong berarti `~/projects`. Kalau servernya
+             *     terhubung, foldernya langsung dibuat (`409 folder_not_made` kalau gagal). Isi folder lama tidak dipindah.
+             *     Folder home dan folder yang memuatnya ditolak dengan `400 bad_project_folder`. Dengan `agent` ditolak
+             *     dengan `409 unsupported`, karena setelannya ada di komputer itu.
+             * @example /srv/projects
+             */
+            project_folder?: string;
             enabled?: boolean;
         };
         HostKey: {
@@ -2436,6 +2444,12 @@ export interface components {
             tags: string[];
             /** @description Kosong berarti tanpa deskripsi */
             description: string;
+            /**
+             * @description Path lengkap folder tempat AI menaruh pekerjaannya, satu folder per project. Diawali `~/` selama folder
+             *     home-nya belum diketahui, yaitu sebelum terhubung pertama kali. Dengan `agent`, dipilih di komputer itu.
+             * @example /home/jentera/projects
+             */
+            project_folder: string;
             enabled: boolean;
             status: components["schemas"]["ServerStatus"];
             /**
@@ -2477,6 +2491,8 @@ export interface components {
         Readiness: {
             /** Format: date-time */
             checked_at: string;
+            /** @description Folder home. Tidak ada di hasil pemeriksaan versi lama. */
+            home?: string;
             tools: {
                 /** @enum {string} */
                 name: "codex" | "claude" | "tmux" | "git" | "sftp";
@@ -2681,6 +2697,7 @@ export interface components {
             /**
              * @description Folder yang boleh dipakai, berlaku di semua server yang dipilih. Kosong berarti tidak dibatasi.
              *     File dibatasi penuh. Command hanya dibatasi tempat mulainya, karena shell bisa membuka apa pun yang boleh dibuka user OS.
+             *     Selain path lengkap, isinya boleh `project_folder`, yaitu folder project di setiap server, juga kalau nanti diganti.
              */
             folders: string[];
             capabilities: components["schemas"]["ConnectionCapability"][];
@@ -2695,6 +2712,7 @@ export interface components {
         ConnectionAccess: {
             all_servers: boolean;
             servers: components["schemas"]["Ref"][];
+            /** @description `project_folder` berarti folder project di setiap server */
             folders: string[];
             capabilities: components["schemas"]["ConnectionCapability"][];
             all_accounts: boolean;

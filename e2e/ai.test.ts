@@ -53,12 +53,17 @@ test.describe('persetujuan koneksi MCP', () => {
 		const allow = page.getByRole('button', { name: 'Izinkan', exact: true });
 		await expect(allow).toBeDisabled();
 		await page.getByRole('switch', { name: 'dev-jkt-01' }).check();
-		await page.getByLabel('Folder yang boleh dibuka').fill('/srv');
+		// Only the project folder to begin with, and never all of them by accident.
+		const project = page.getByRole('switch', { name: 'Folder project di setiap server' });
+		await project.uncheck();
+		await expect(allow).toBeDisabled();
+		await project.check();
+		await page.getByLabel('Folder lain').fill('/srv');
 		await allow.click();
 		await expect(page).toHaveURL(/kembali=ya/);
 		expect(backend.calls[0].body).toEqual({
 			connection_id: null, label: 'ChatGPT',
-			access: { all_servers: false, server_ids: [server().id], folders: ['/srv'], capabilities: ['terminal', 'files', 'agent'], all_accounts: true, account_ids: [] }
+			access: { all_servers: false, server_ids: [server().id], folders: ['project_folder', '/srv'], capabilities: ['terminal', 'files', 'agent'], all_accounts: true, account_ids: [] }
 		});
 	});
 
@@ -102,7 +107,12 @@ test('koneksi MCP menampilkan akses, lalu bisa diubah dan diputus', async ({ pag
 	const row = page.getByRole('article', { name: 'ChatGPT' });
 	await expect(row).toContainText('chatgpt.com');
 	await row.getByRole('button', { name: 'Ubah izin' }).click();
-	await page.getByLabel('Folder yang boleh dibuka').fill('');
+	await expect(page.getByLabel('Folder lain')).toHaveValue('/srv');
+	await page.getByRole('switch', { name: 'Folder project di setiap server' }).check();
+	await page.getByRole('button', { name: 'Simpan' }).click();
+	await expect(row).toContainText('Folder project, /srv');
+	await row.getByRole('button', { name: 'Ubah izin' }).click();
+	await page.getByRole('radio', { name: 'Semua folder' }).check();
 	await page.getByRole('button', { name: 'Simpan' }).click();
 	await expect(row).toContainText('Semua folder');
 	await row.getByRole('button', { name: 'Putuskan' }).click();

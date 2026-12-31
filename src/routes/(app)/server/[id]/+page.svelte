@@ -67,7 +67,7 @@
 
 	async function save() {
 		if (!form) return;
-		const { name, host, port, environment, description } = form;
+		const { name, host, port, environment, description, projectFolder } = form;
 		errors = check(form, computer);
 		if (Object.keys(errors).length) return;
 		const saved = await saving.run(async () => {
@@ -75,7 +75,8 @@
 				name: name.trim(),
 				...(!computer && { host: host.trim(), port: Number(port) }),
 				environment,
-				description: description.trim()
+				description: description.trim(),
+				...(projectFolder !== undefined && projectFolder.trim() !== server?.project_folder && { project_folder: projectFolder.trim() })
 			};
 			live.put.server((await call(api.PATCH('/v1/servers/{id}', { params, body }))).data);
 		});
@@ -145,6 +146,14 @@
 				<p class={['description', { muted: !server.description }]}>
 					{server.description || 'Belum diisi. Tulis kegunaan server ini lewat tombol Ubah, supaya AI tahu.'}
 				</p>
+			</section>
+		{/if}
+
+		{#if server.project_folder}
+			<section class="panel">
+				<h2>Folder project</h2>
+				<p class="description"><code>{server.project_folder}</code></p>
+				<p class="muted">AI menaruh pekerjaannya di sini, satu folder per project. {computer ? 'Folder ini dipilih di aplikasi Jentera di komputer itu.' : canWrite ? 'Ganti lewat tombol Ubah.' : ''}</p>
 			</section>
 		{/if}
 

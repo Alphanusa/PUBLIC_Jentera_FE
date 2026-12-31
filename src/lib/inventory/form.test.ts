@@ -13,6 +13,7 @@ it.each([
 	['port', { port: '65536' }],
 	['port', { port: '22a' }],
 	['name', { name: '  ' }],
+	['projectFolder', { projectFolder: 'projects' }],
 	['username', { username: 'root' }],
 	['username', { username: 'Ai Dev' }]
 ])('rejects a wrong %s: %o', (field, change) => {

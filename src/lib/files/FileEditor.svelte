@@ -10,7 +10,7 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Status from '#lib/ui/Status.svelte';
 	import ToolButton from '#lib/ui/ToolButton.svelte';
-	import { outside } from './outside.svelte';
+	import { outside } from './editing.svelte';
 	import { base, fileHref, parent, readText, writeText } from './path';
 
 	/** One file. The parent recreates this component when the file changes. */

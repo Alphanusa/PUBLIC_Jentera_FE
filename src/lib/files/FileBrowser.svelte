@@ -13,7 +13,7 @@
 	import Menu, { type Item } from '#lib/ui/Menu.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
 	import ModeDialog from './ModeDialog.svelte';
-	import { outside } from './outside.svelte';
+	import { outside } from './editing.svelte';
 	import PathDialog from './PathDialog.svelte';
 	import { base, crumbs, fileHref, join, modeText, nameProblem, parent } from './path';
 	import Uploads from './Uploads.svelte';

@@ -4,7 +4,7 @@
 	import FileBrowser from '#lib/files/FileBrowser.svelte';
 	import FileEditor from '#lib/files/FileEditor.svelte';
 	import Outside from '#lib/files/Outside.svelte';
-	import { outside } from '#lib/files/outside.svelte.ts';
+	import { outside } from '#lib/files/editing.svelte.ts';
 	import { fileHref } from '#lib/files/path.ts';
 	import { serverLook } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';

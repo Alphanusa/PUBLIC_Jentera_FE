@@ -10,7 +10,7 @@
 	import Status from '#lib/ui/Status.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
 	import type { Tone } from '#lib/ui/tone.ts';
-	import { outside, type OutsideFile, type OutsideState } from './outside.svelte';
+	import { outside, type OutsideFile, type OutsideState } from './editing.svelte';
 	import { base } from './path';
 
 	const looks: Record<OutsideState, { label: string; tone: Tone; icon: IconName }> = {

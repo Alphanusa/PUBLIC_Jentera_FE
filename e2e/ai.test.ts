@@ -544,6 +544,7 @@ test('workspace Lokal tidak punya login, dan memasang Agent dari komputer user',
 	await expect(page.getByRole('heading', { name: 'Rekaman terminal' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Konfirmasi izin sudo' })).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Perangkat yang sedang masuk' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Notifikasi' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Akun', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Keluar' })).toHaveCount(0);
 	await page.goto('/server/tambah');

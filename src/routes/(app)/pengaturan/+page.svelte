@@ -28,8 +28,10 @@
 			{#if !user.local}<SudoConfirmation bind:settings />{/if}
 			<RecordingDays bind:settings />
 		{/if}
-		<PushSettings />
-		{#if !user.local}<Devices />{/if}
+		{#if !user.local}
+			<PushSettings />
+			<Devices />
+		{/if}
 	</div>
 </div>
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
-	import { environments, serverLook } from '#lib/labels.ts';
+	import { serverLook } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import { openTerminal } from '#lib/session/open.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -42,7 +42,7 @@
 			<table>
 				<thead>
 					<tr>
-						<th>Server</th><th>Environment</th><th>Sesi</th><th>Agent</th><th>Koneksi</th>
+						<th>Server</th><th>Sesi</th><th>Agent</th><th>Koneksi</th>
 						<th><span class="sr">Tindakan</span></th>
 					</tr>
 				</thead>
@@ -59,7 +59,6 @@
 									<span class="mono address">{server.agent ? server.host : `${server.username}@${server.host}:${server.port}`}</span>
 								{/if}
 							</td>
-							<td class="muted">{environments[server.environment]}</td>
 							<td class="mono">{server.active_sessions}</td>
 							<td>
 								{#if !server.agent_version}<span class="muted">Belum ada</span>
@@ -121,6 +120,6 @@
 		tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
 		td { height: auto; padding: 0; }
 		td:first-child { flex: 1 0 100%; }
-		td:nth-child(3) { display: none; }
+		td:nth-child(2) { display: none; }
 	}
 </style>

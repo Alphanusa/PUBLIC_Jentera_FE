@@ -27,6 +27,20 @@
 	error={errors.description}
 	bind:value={form.description}
 />
+{#if form.projectFolder !== undefined}
+	<Field
+		label="Folder project"
+		hint="AI menaruh pekerjaannya di sini, satu folder per project. Kosong berarti ~/projects. Folder lama tidak ikut dipindah."
+		placeholder="~/projects"
+		maxlength={4096}
+		autocomplete="off"
+		autocapitalize="off"
+		spellcheck="false"
+		{disabled}
+		error={errors.projectFolder}
+		bind:value={form.projectFolder}
+	/>
+{/if}
 
 <style>
 	.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-4); }

@@ -4,7 +4,7 @@
 	import { connection as jentera } from '#lib/connection.ts';
 	import { now } from '#lib/clock.svelte.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { capabilityNames } from '#lib/mcp/access.ts';
+	import { capabilityNames, folderNames } from '#lib/mcp/access.ts';
 	import AccessRequests from '#lib/mcp/AccessRequests.svelte';
 	import EditConnection from '#lib/mcp/EditConnection.svelte';
 	import { age, when } from '#lib/text.ts';
@@ -95,7 +95,7 @@
 					</div>
 					<dl>
 						<Meta label="Server yang boleh dibuka" value={access.all_servers ? 'Semua server' : access.servers.map((s) => s.name).join(', ') || 'Tidak ada'} />
-						<Meta label="Folder" value={access.folders.join(', ') || 'Semua folder'} />
+						<Meta label="Folder" value={folderNames(access.folders)} />
 						<Meta label="Yang boleh dilakukan" value={access.capabilities.map((c) => capabilityNames[c]).join(', ') || 'Tidak ada'} />
 						<Meta label="Sesi berjalan" value={String(item.active_sessions)} />
 					</dl>

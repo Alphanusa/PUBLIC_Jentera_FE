@@ -26,13 +26,17 @@
 		</div>
 	{/if}
 </fieldset>
-<TextArea
-	label="Folder yang boleh dibuka"
-	hint="Satu folder per baris. Kosong berarti semua folder. Berlaku untuk semua chat di {app}. Command di terminal hanya dibatasi tempat mulainya."
-	placeholder="/srv"
-	rows={2}
-	bind:value={form.folders}
-/>
+<fieldset>
+	<legend>Folder yang boleh dibuka</legend>
+	<Choice name="{id}-folder" value="all" icon="folder_open" label="Semua folder" bind:group={form.folders} />
+	<Choice name="{id}-folder" value="some" icon="check" label="Folder tertentu" detail="Command di terminal hanya dibatasi tempat mulainya" bind:group={form.folders} />
+	{#if form.folders === 'some'}
+		<div class="more">
+			<Toggle label="Folder project di setiap server" bind:checked={form.projectFolder} />
+			<TextArea label="Folder lain" hint="Opsional, satu folder per baris. Berlaku untuk semua chat di {app}." placeholder="/srv" rows={2} bind:value={form.folderPaths} />
+		</div>
+	{/if}
+</fieldset>
 <fieldset>
 	<legend>Yang boleh dilakukan</legend>
 	<Toggle label="Membuka terminal dan menjalankan command" bind:checked={form.capabilities.terminal} />
@@ -56,5 +60,6 @@
 <style>
 	fieldset { display: flex; flex-direction: column; gap: var(--space-2); padding: 0; border: 0; min-width: 0; }
 	legend { padding: 0 0 var(--space-2); font: 600 12px/1.4 var(--font-sans); }
+	.more { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
 	.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-2); padding: var(--space-2) var(--space-3); }
 </style>

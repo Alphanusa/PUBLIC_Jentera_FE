@@ -39,7 +39,6 @@
 						host: form.host.trim(),
 						port: Number(form.port),
 						username: form.username,
-						environment: form.environment,
 						description: form.description.trim()
 					}
 				})

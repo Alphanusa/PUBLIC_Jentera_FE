@@ -5,7 +5,7 @@
 	import ServerAI from '#lib/ai/ServerAI.svelte';
 	import { fileHref } from '#lib/files/path.ts';
 	import { api, call } from '#lib/api/client.ts';
-	import { environments, serverLook, statusReason } from '#lib/labels.ts';
+	import { serverLook, statusReason } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Enroll from '#lib/inventory/Enroll.svelte';
 	import InstallCommand from '#lib/inventory/InstallCommand.svelte';
@@ -67,14 +67,13 @@
 
 	async function save() {
 		if (!form) return;
-		const { name, host, port, environment, description, projectFolder } = form;
+		const { name, host, port, description, projectFolder } = form;
 		errors = check(form, computer);
 		if (Object.keys(errors).length) return;
 		const saved = await saving.run(async () => {
 			const body = {
 				name: name.trim(),
 				...(!computer && { host: host.trim(), port: Number(port) }),
-				environment,
 				description: description.trim(),
 				...(projectFolder !== undefined && projectFolder.trim() !== server?.project_folder && { project_folder: projectFolder.trim() })
 			};
@@ -112,7 +111,7 @@
 		<PageHead title={live.loaded ? 'Server tidak ditemukan' : 'Memuat server'} />
 		{#if live.loaded}<div><Button icon="arrow_back" href="/server">Ke daftar server</Button></div>{/if}
 	{:else}
-		<PageHead title={server.name} subtitle={computer ? `Komputer${server.host ? ` ${server.host}` : ''}, ${environments[server.environment]}` : `${server.username}@${server.host}:${server.port}, ${environments[server.environment]}`}>
+		<PageHead title={server.name} subtitle={computer ? `Komputer${server.host ? ` ${server.host}` : ''}` : `${server.username}@${server.host}:${server.port}`}>
 			{#snippet actions()}
 				<Status tone={status.tone} icon={status.icon}>{status.label}</Status>
 				{#if server.status === 'connected'}

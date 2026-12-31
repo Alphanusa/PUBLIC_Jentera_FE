@@ -2542,8 +2542,6 @@ export interface components {
                 local: boolean;
             };
         };
-        /** @enum {string} */
-        Environment: "development" | "staging" | "production";
         ServerCreate: {
             name: string;
             platform?: components["schemas"]["Platform"];
@@ -2558,7 +2556,6 @@ export interface components {
              * @default jentera
              */
             username?: string;
-            environment?: components["schemas"]["Environment"];
             tags?: string[];
             /** @description Untuk apa server ini. Informasi untuk manusia dan AI, tidak menentukan izin. */
             description?: string;
@@ -2567,7 +2564,6 @@ export interface components {
             name?: string;
             host?: string;
             port?: number;
-            environment?: components["schemas"]["Environment"];
             tags?: string[];
             /** @description Untuk apa server ini. Informasi untuk manusia dan AI, tidak menentukan izin. */
             description?: string;
@@ -2630,7 +2626,11 @@ export interface components {
             /** @description 0 dengan `agent` */
             port: number;
             username: string;
-            environment: components["schemas"]["Environment"];
+            /**
+             * @deprecated
+             * @description Tidak dipakai lagi dan tidak bisa diubah. Masih dikirim karena aplikasi Android sampai 0.1.3 menolak server tanpa field ini.
+             */
+            environment?: string;
             tags: string[];
             /** @description Kosong berarti tanpa deskripsi */
             description: string;

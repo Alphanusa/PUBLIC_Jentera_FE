@@ -13,7 +13,6 @@ export type ApprovalRule = Schemas['ApprovalRule'];
 export type AuditEvent = Schemas['AuditEvent'];
 export type Activity = Schemas['Activity'];
 export type SudoConfirmation = Schemas['SudoConfirmation'];
-export type Environment = Schemas['Environment'];
 export type Settings = Schemas['Settings'];
 export type Emergency = Schemas['Emergency'];
 export type RemoteFile = Schemas['File'];

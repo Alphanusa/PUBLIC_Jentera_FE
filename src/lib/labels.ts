@@ -1,14 +1,8 @@
-import type { AIAccountServer, AIProvider, AIRun, AuditEvent, Environment, MCP, MCPRule, Server, Session, Task, TaskList } from './api/client';
+import type { AIAccountServer, AIProvider, AIRun, AuditEvent, MCP, MCPRule, Server, Session, Task, TaskList } from './api/client';
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
 export type Look = { label: string; tone: Tone; icon: IconName };
-
-export const environments: Record<Environment, string> = {
-	development: 'Development',
-	staging: 'Staging',
-	production: 'Production'
-};
 
 const serverStatus: Record<Server['status'], Look> = {
 	pending: { label: 'Belum terhubung', tone: 'warning', icon: 'hourglass_top' },

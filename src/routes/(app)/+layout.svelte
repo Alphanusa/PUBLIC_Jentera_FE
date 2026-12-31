@@ -213,7 +213,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
-		padding: var(--space-4) 0;
+		/* The desktop app puts its workspace picker over the foot of this menu. */
+		padding: var(--space-4) 0 calc(var(--space-4) + var(--menu-foot, 0px));
+		scroll-padding-bottom: var(--menu-foot, 0px);
 		border-right: 1px solid var(--border);
 		background: var(--surface);
 		overflow: auto;

@@ -45,10 +45,8 @@
 <div class="page">
 	<PageHead title="Permintaan izin" subtitle={waiting ? `${waiting} menunggu jawaban, dari semua server` : 'Tidak ada yang menunggu'} />
 	<ConfirmationResult success="Verifikasi berhasil. Izin sudah diberikan." />
-	{#if !user.can('session:read')}
-		<Alert tone="warning" title="Akunmu tidak punya izin melihat permintaan">Izin yang dibutuhkan: session:read.</Alert>
-	{:else}
-		<AccessRequests />
+	<AccessRequests />
+	{#if user.can('session:read')}
 		{#each requests as approval (approval.id)}
 			{const open = $derived(isPending(approval))}
 			<article class={['panel', { open }]} aria-label="Permintaan dari {approval.server.name}">
@@ -94,6 +92,8 @@
 		{:else}
 			{#if rules}<p class="panel muted">Belum ada command yang selalu diizinkan.</p>{/if}
 		{/each}
+	{:else if !user.can('mcp:manage')}
+		<Alert tone="warning" title="Akunmu tidak punya izin melihat permintaan">Izin yang dibutuhkan: session:read.</Alert>
 	{/if}
 </div>
 

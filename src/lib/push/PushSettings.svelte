@@ -8,14 +8,14 @@
 	import { Push, support } from './push.svelte';
 
 	const kinds: { value: PushKind; label: string }[] = [
-		{ value: 'approval', label: 'AI minta izin sudo' },
+		{ value: 'approval', label: 'AI minta izin atau akses' },
 		{ value: 'agent_waiting', label: 'AI bertanya' },
 		{ value: 'agent_failed', label: 'Tugas AI gagal' },
 		{ value: 'ai_login', label: 'Akun AI perlu login' },
 		{ value: 'agent_done', label: 'Tugas AI selesai' }
 	];
-	// Only people who can answer a request are told about one.
-	const shown = $derived(kinds.filter((kind) => kind.value !== 'approval' || user.can('sudo:approve')));
+	// Only people who can answer a request are told about one: sudo, or access for their own AI apps.
+	const shown = $derived(kinds.filter((kind) => kind.value !== 'approval' || user.can('sudo:approve') || user.can('mcp:manage')));
 
 	const push = new Push();
 	const loading = new Action();

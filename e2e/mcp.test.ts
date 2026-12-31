@@ -85,7 +85,7 @@ test('koneksi hanya ditawari MCP milik pemiliknya', async ({ page, backend }) =>
 	expect(backend.calls[0].body.access).toMatchObject({ all_mcps: false, mcp_ids: [mcp().id] });
 });
 
-test('izin satu panggilan menampilkan isi lengkapnya, dan bisa dibuat tetap', async ({ page, backend }) => {
+test('izin satu panggilan menampilkan isi lengkapnya, dan bisa berlaku untuk seluruh chat', async ({ page, backend }) => {
 	const asked = {
 		kind: 'mcp_call' as const, server: null, mcp: { id: mcp().id, name: 'Penpot' }, tool: 'execute_code', purpose: 'Desain halaman login', step: 'Bikin navbar', reason: '',
 		session: { id: 's9', name: 'Navbar' }
@@ -102,9 +102,9 @@ test('izin satu panggilan menampilkan isi lengkapnya, dan bisa dibuat tetap', as
 	await expect(call).toContainText('agent Navbar');
 	// Code keeps its lines, and nothing in it can hide.
 	expect(await call.locator('code').first().innerText()).toBe('const a = 1;\npenpot.hapusU+202E(a);');
-	await call.getByRole('button', { name: 'Izinkan, jangan tanya lagi' }).click();
+	await call.getByRole('button', { name: 'Izinkan selama chat ini' }).click();
 	await expect(call).toHaveCount(0);
-	expect(backend.calls[0].body).toEqual({ always: true });
+	expect(backend.calls[0].body).toEqual({ for_chat: true });
 
 	const pause = page.getByRole('article', { name: 'Agent Navbar dijeda di Penpot' });
 	await expect(pause).toContainText('Panggilan yang sama diulang 12 kali');

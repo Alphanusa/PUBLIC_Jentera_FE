@@ -6101,10 +6101,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description Untuk `mcp_call`: tool itu tidak ditanyakan lagi, yaitu aturannya menjadi `allow`
+                     * @description Untuk `mcp_call`: chat itu dan semua agent-nya boleh memakai tool itu tanpa ditanya lagi, apa pun isinya. Panggilan lain dari chat itu yang sedang menunggu tool yang sama ikut diizinkan. Aturan tool di MCP-nya tidak berubah, dan mengubah aturan di sana mengakhiri izin ini.
                      * @default false
                      */
-                    always?: boolean;
+                    for_chat?: boolean;
                 };
             };
         };

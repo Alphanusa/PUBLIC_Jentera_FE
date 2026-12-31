@@ -21,6 +21,7 @@
 		const parts = ['command', 'tool', 'label', 'reason', 'note', 'error'].map((key) => event.details[key]);
 		if (event.details.arguments !== undefined) parts.splice(2, 0, JSON.stringify(event.details.arguments));
 		if (Array.isArray(event.details.fields)) parts.push(`Diubah: ${event.details.fields.join(', ')}`);
+		if (event.details.for_chat) parts.push('Untuk seluruh chat itu');
 		return parts
 			.filter((part) => typeof part === 'string' && part)
 			.map((part) => revealHidden(part as string).map((s) => (s.hidden ? `[${s.text}]` : s.text)).join(''))

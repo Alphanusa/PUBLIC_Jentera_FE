@@ -14,6 +14,8 @@ export type AccessForm = {
 	capabilities: Record<Capability, boolean>;
 	accounts: 'all' | 'some';
 	accountIds: Record<string, boolean>;
+	mcps: 'all' | 'some';
+	mcpIds: Record<string, boolean>;
 };
 
 export const capabilityNames: Record<Capability, string> = { terminal: 'Terminal', files: 'File', agent: 'Codex dan Claude Code' };
@@ -31,7 +33,9 @@ export function noAccess(): AccessForm {
 		folderPaths: '',
 		capabilities: { terminal: true, files: true, agent: true },
 		accounts: 'all',
-		accountIds: {}
+		accountIds: {},
+		mcps: 'some',
+		mcpIds: {}
 	};
 }
 
@@ -47,11 +51,16 @@ export function fromAccess(access: Connection['access']): AccessForm {
 		folderPaths: access.folders.filter((folder) => folder !== projectFolder).join('\n'),
 		capabilities: { terminal: has('terminal'), files: has('files'), agent: has('agent') },
 		accounts: access.all_accounts ? 'all' : 'some',
-		accountIds: marks(access.accounts)
+		accountIds: marks(access.accounts),
+		mcps: access.all_mcps ? 'all' : 'some',
+		// A Jentera that is older than this app does not send them.
+		mcpIds: marks(access.mcps ?? [])
 	};
 }
 
 export const folderNames = (folders: string[]) => folders.map((folder) => (folder === projectFolder ? 'Folder project' : folder)).join(', ') || 'Semua folder';
+
+export const mcpNames = (access: Connection['access']) => (access.all_mcps ? 'Semua MCP' : (access.mcps ?? []).map((m) => m.name).join(', ') || 'Tidak ada');
 
 const paths = (form: AccessForm) => (form.folders === 'all' ? [] : form.folderPaths.split('\n').map((line) => line.trim()).filter(Boolean));
 
@@ -66,7 +75,9 @@ export function toAccess(form: AccessForm): ConnectionAccessInput {
 		// Agents run in a terminal, so one cannot be allowed without the other.
 		capabilities: [...(terminal ? ['terminal' as const] : []), ...(files ? ['files' as const] : []), ...(terminal && agent ? ['agent' as const] : [])],
 		all_accounts: form.accounts === 'all',
-		account_ids: form.accounts === 'all' ? [] : picked(form.accountIds)
+		account_ids: form.accounts === 'all' ? [] : picked(form.accountIds),
+		all_mcps: form.mcps === 'all',
+		mcp_ids: form.mcps === 'all' ? [] : picked(form.mcpIds)
 	};
 }
 

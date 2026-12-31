@@ -63,7 +63,7 @@ test.describe('persetujuan koneksi MCP', () => {
 		await expect(page).toHaveURL(/kembali=ya/);
 		expect(backend.calls[0].body).toEqual({
 			connection_id: null, label: 'ChatGPT',
-			access: { all_servers: false, server_ids: [server().id], folders: ['project_folder', '/srv'], capabilities: ['terminal', 'files', 'agent'], all_accounts: true, account_ids: [] }
+			access: { all_servers: false, server_ids: [server().id], folders: ['project_folder', '/srv'], capabilities: ['terminal', 'files', 'agent'], all_accounts: true, account_ids: [], all_mcps: false, mcp_ids: [] }
 		});
 	});
 

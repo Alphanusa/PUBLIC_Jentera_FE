@@ -1,15 +1,22 @@
 <script lang="ts">
+	import { api, call, type MCP } from '#lib/api/client.ts';
 	import { accountName } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Choice from '#lib/ui/Choice.svelte';
 	import TextArea from '#lib/ui/TextArea.svelte';
 	import Toggle from '#lib/ui/Toggle.svelte';
+	import { user } from '#lib/user.svelte.ts';
 	import type { AccessForm } from './access';
 
-	let { form = $bindable(), app }: { form: AccessForm; app: string } = $props();
+	/** `owner` is whose connection it is: only their MCP servers can be used by it. */
+	let { form = $bindable(), app, owner = user.me?.id }: { form: AccessForm; app: string; owner?: string } = $props();
 	const id = $props.id();
 	const servers = $derived([...live.servers.values()].sort((a, b) => a.name.localeCompare(b.name)));
 	const accounts = $derived([...live.accounts.values()].filter((a) => a.can_use || form.accountIds[a.id]));
+	let all = $state.raw<MCP[]>([]);
+	const mcps = $derived(all.filter((m) => m.owner.id === owner));
+	// Without the list, what was picked before stays as it is.
+	void call(api.GET('/v1/mcps')).then(({ data }) => (all = data), () => {});
 </script>
 
 <fieldset>
@@ -51,6 +58,19 @@
 			<div class="picks">
 				{#each accounts as account (account.id)}
 					<Toggle label={accountName(account)} bind:checked={() => !!form.accountIds[account.id], (on) => (form.accountIds[account.id] = on)} />
+				{/each}
+			</div>
+		{/if}
+	</fieldset>
+{/if}
+{#if mcps.length}
+	<fieldset>
+		<legend>MCP lain yang boleh dipakai</legend>
+		<Toggle label="Semua MCP-ku, termasuk yang ditambahkan nanti" bind:checked={() => form.mcps === 'all', (on) => (form.mcps = on ? 'all' : 'some')} />
+		{#if form.mcps === 'some'}
+			<div class="picks">
+				{#each mcps as mcp (mcp.id)}
+					<Toggle label={mcp.name} bind:checked={() => !!form.mcpIds[mcp.id], (on) => (form.mcpIds[mcp.id] = on)} />
 				{/each}
 			</div>
 		{/if}

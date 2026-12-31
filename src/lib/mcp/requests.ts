@@ -2,8 +2,10 @@ import type { AccessRequest } from '../api/client';
 
 const name = (ref: { name: string } | null) => ref?.name ?? 'yang sudah dihapus';
 
+type Description = { title: string; effect: string; /** Of the buttons, when these are not "Izinkan" and "Tolak". */ yes?: string; no?: string };
+
 /** What an AI asks for, and what changes when it is allowed. */
-export function describeRequest(request: AccessRequest): { title: string; effect: string } {
+export function describeRequest(request: AccessRequest): Description {
 	switch (request.kind) {
 		case 'server':
 			return { title: `Minta membuka server ${name(request.server)}`, effect: 'Server ini ditambahkan ke izin aplikasinya, untuk semua chat di sana.' };
@@ -25,6 +27,17 @@ export function describeRequest(request: AccessRequest): { title: string; effect
 			return {
 				title: `Minta mengendalikan sesi ${name(request.session)}`,
 				effect: 'Kendali pindah ke AI, dan ketikan kamu berhenti masuk ke terminal itu.'
+			};
+		case 'mcp':
+			return { title: `Minta memakai MCP ${name(request.mcp)}`, effect: 'MCP ini ditambahkan ke izin aplikasinya, untuk semua chat di sana. Aturan setiap tool tetap berlaku.' };
+		case 'mcp_call':
+			return { title: `Mau memakai ${request.tool} di ${name(request.mcp)}`, effect: 'Yang dijalankan persis isi di atas, satu kali.' };
+		case 'mcp_pause':
+			return {
+				title: `${request.session ? `Agent ${request.session.name}` : 'AI di chat ini'} dijeda di ${name(request.mcp)}`,
+				effect: request.session ? 'Hentikan mengakhiri sesi agent itu.' : 'Hentikan membuat chat ini tidak bisa memakai MCP lagi untuk tujuan ini.',
+				yes: 'Lanjutkan',
+				no: 'Hentikan'
 			};
 	}
 }

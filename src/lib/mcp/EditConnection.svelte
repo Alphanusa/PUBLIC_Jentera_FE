@@ -20,7 +20,7 @@
 
 <ActionDialog title="Izin {connection.label}" label="Simpan" icon="check" disabled={!!problem} onconfirm={save} {onclose}>
 	<Field label="Nama" maxlength={100} bind:value={label} />
-	<AccessFields bind:form app={connection.label} />
+	<AccessFields bind:form app={connection.label} owner={connection.owner.id} />
 	{#if problem}<p class="caption" role="status">{problem}</p>{/if}
 	<p class="caption">Berlaku di permintaan AI berikutnya. Sesi yang sudah berjalan tidak dihentikan.</p>
 </ActionDialog>

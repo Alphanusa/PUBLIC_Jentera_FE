@@ -26,10 +26,10 @@ type LiveEvent =
 	| { type: 'task_list.updated'; data: TaskList }
 	| { type: 'ai_account.updated'; data: Omit<AIAccount, 'can_manage' | 'can_use'> & Partial<AIAccount> }
 	| { type: 'ai_account.deleted'; data: { id: string } }
-	| { type: 'project.updated' | 'connection.updated' | 'connection.deleted' | 'access_request.updated'; data: { id: string } };
+	| { type: 'project.updated' | 'connection.updated' | 'connection.deleted' | 'access_request.updated' | 'mcp.updated'; data: { id: string } };
 
 /** Things that differ per user, so an event only says that they changed. */
-export type Topic = 'project' | 'connection' | 'access_request';
+export type Topic = 'project' | 'connection' | 'access_request' | 'mcp';
 
 const servers = new SvelteMap<string, Server>();
 const sessions = new SvelteMap<string, Session>();
@@ -87,6 +87,9 @@ function apply(event: LiveEvent) {
 			break;
 		case 'project.updated':
 			notify('project');
+			break;
+		case 'mcp.updated':
+			notify('mcp');
 			break;
 		case 'connection.updated':
 		case 'connection.deleted':

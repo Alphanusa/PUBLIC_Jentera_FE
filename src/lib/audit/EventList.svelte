@@ -25,7 +25,7 @@
 	void load();
 </script>
 
-{#if events?.length}<AuditRows {events} />
+{#if events?.length}<AuditRows {events} compact />
 {:else if events}<p class="caption empty">Rinciannya sudah dihapus. Yang tersisa hanya jumlahnya.</p>
 {:else if !loading.error}<p class="caption empty" role="status">Memuat catatan</p>{/if}
 {#if loading.error}<Alert tone="danger" title={loading.error}><Button kind="ghost" icon="refresh" onclick={load}>Coba lagi</Button></Alert>{/if}

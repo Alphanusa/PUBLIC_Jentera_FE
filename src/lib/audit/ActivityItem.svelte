@@ -91,8 +91,8 @@
 	summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); cursor: pointer; list-style: none; }
 	summary::-webkit-details-marker { display: none; }
 	summary:hover { background: var(--hover); }
-	details[open] > summary > :global(svg) { transform: rotate(90deg); }
-	.what { display: flex; flex: 1 1 280px; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+	details[open] > summary > :global(span:first-child) { transform: rotate(90deg); }
+	.what { display: flex; flex: 1 1 180px; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 	strong { font-weight: 500; }
 	.inside { margin-left: var(--space-6); border-left: 1px solid var(--border); }
 	.lead { padding: var(--space-3) var(--space-4); }

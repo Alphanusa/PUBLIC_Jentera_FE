@@ -1,6 +1,6 @@
 import { test as base, type Page, type WebSocketRoute } from '@playwright/test';
 import type {
-	AccessRequest, AIAccount, AIRun, Approval, AuditEvent, Connection, Emergency, Me, Project, RemoteFile, Server, ServerAI, Session, Task, TaskList
+	AccessRequest, Activity, AIAccount, AIRun, Approval, AuditEvent, Connection, Emergency, MCP, Me, Project, RemoteFile, Server, ServerAI, Session, Task, TaskList
 } from '../src/lib/api/client';
 
 /** Stand-in for the backend. The data below exists only in these tests. */
@@ -53,7 +53,7 @@ export const approval = (change: Partial<Approval> = {}): Approval => ({
 export const event = (n: number, change: Partial<AuditEvent> = {}): AuditEvent => ({
 	id: uuid(100 + n), created_at: at(-n), action: 'session.create', outcome: 'success',
 	actor: { id: me.id, name: me.name }, server: { id: uuid(10), name: 'dev-jkt-01' },
-	session: { id: uuid(20), name: 'Backend booking' }, details: {}, ip: '192.0.2.1', request_id: 'r', ...change
+	session: { id: uuid(20), name: 'Backend booking' }, activity_id: null, step_id: null, notable: false, details: {}, ip: '192.0.2.1', request_id: 'r', ...change
 });
 
 const ref = (id: number, name: string) => ({ id: uuid(id), name });
@@ -74,7 +74,7 @@ export const account = (change: Partial<AIAccount> = {}): AIAccount => ({
 
 export const run = (change: Partial<AIRun> = {}): AIRun => ({
 	id: uuid(50), session: ref(20, 'Backend booking'), server: ref(10, 'dev-jkt-01'), provider: 'codex', account: ref(41, 'Kantor'),
-	model: 'gpt-contoh', model_used: null, effort: null, state: 'working', chat: ref(61, 'Booking API'), task: null,
+	model: 'gpt-contoh', model_used: null, effort: null, state: 'working', chat: ref(61, 'Booking API'), task: null, mcps: [],
 	started_by: ref(61, 'Booking API'), usage: usage(412_000), started_at: at(-20), ended_at: null, ...change
 });
 
@@ -87,20 +87,21 @@ export const aiSession = (change: Partial<Session> = {}): Session =>
 export const connection = (change: Partial<Connection> = {}): Connection => ({
 	id: uuid(60), app: { name: 'ChatGPT', host: 'chatgpt.com' }, label: 'ChatGPT', owner: { id: me.id, name: me.name }, status: 'active',
 	access: {
-		all_servers: false, servers: [ref(10, 'dev-jkt-01')], folders: ['/srv'], capabilities: ['terminal', 'files'], all_accounts: true, accounts: []
+		all_servers: false, servers: [ref(10, 'dev-jkt-01')], folders: ['/srv'], capabilities: ['terminal', 'files'], all_accounts: true, accounts: [],
+		all_mcps: false, mcps: []
 	},
 	chat_account: null, chats: 1, active_sessions: 1, last_used_at: at(-1), created_at: at(-600), ...change
 });
 
 export const accessRequest = (change: Partial<AccessRequest> = {}): AccessRequest => ({
 	id: uuid(70), connection: ref(60, 'ChatGPT'), chat: ref(61, 'Booking API'), kind: 'server', server: ref(10, 'dev-jkt-01'), folder: null,
-	session: null, task_list: null, account: null, task: null, reason: 'Memeriksa log deploy', status: 'pending', decided_by: null, decided_at: null, created_at: at(-1), ...change
+	session: null, task_list: null, account: null, task: null, mcp: null, tool: null, arguments: null, purpose: null, step: null, reason: 'Memeriksa log deploy', status: 'pending', decided_by: null, decided_at: null, created_at: at(-1), ...change
 });
 
 export const task = (n: number, change: Partial<Task> = {}): Task => ({
 	id: uuid(80 + n), list_id: uuid(80), title: `Tugas ${n}`, instructions: 'Kerjakan bagian ini', criteria: 'Semua test lolos', check_command: null,
 	server: ref(10, 'dev-jkt-01'), working_directory: '/srv/contoh/api', branch: null, provider: 'codex', account: ref(41, 'Kantor'), account_reason: '',
-	backup_account: null, model: 'gpt-contoh', model_used: null, model_reason: '', effort: null, max_minutes: 60, depends_on: [], status: 'queued', waiting_for: null,
+	backup_account: null, model: 'gpt-contoh', model_used: null, model_reason: '', effort: null, mcps: [], max_minutes: 60, depends_on: [], status: 'queued', waiting_for: null,
 	attempt: 0, session: null, summary: '', links: [], error: null, check: null, usage: null, position: n, started_at: null, ended_at: null,
 	created_at: at(-30), ...change
 });
@@ -134,6 +135,21 @@ export const serverAI = (change: Partial<ServerAI> = {}): ServerAI => ({
 	default_codex_id: null, default_claude_id: null, ...change
 });
 
+export const mcp = (change: Partial<MCP> = {}): MCP => ({
+	id: uuid(90), name: 'Penpot', url: 'https://penpot.contoh.test/mcp', note: '', owner: { id: me.id, name: me.name }, auth: 'none', key_in_url: true, header: null,
+	status: 'ready', problem: null, checked_at: at(-1), changing: 'ask', call_limit: null, restore_points: true,
+	tools: [
+		{ name: 'get_shape', title: '', description: 'Membaca satu bentuk', read_only: true, destructive: false, rule: 'allow', chosen: false },
+		{ name: 'execute_code', title: 'Jalankan kode', description: 'Menjalankan kode plugin di file yang sedang terbuka', read_only: false, destructive: true, rule: 'ask', chosen: false }
+	],
+	created_at: at(-600), ...change
+});
+
+export const activity = (n: number, change: Partial<Activity> = {}): Activity => ({
+	id: uuid(200 + n), purpose: 'Desain halaman login', actor: { id: me.id, name: me.name }, connection: ref(60, 'ChatGPT'), chat: ref(61, 'Booking API'), parent: null, agent: null,
+	step: null, started_at: at(-30), last_at: at(-1), open: true, ended_at: null, total: 0, failed: 0, notable: 0, summary: [], ...change
+});
+
 type Answer = { status?: number; body: unknown; headers?: Record<string, string> };
 type Handler = (body: Record<string, unknown>, url: URL) => Answer;
 
@@ -147,6 +163,8 @@ export class Backend {
 	accessRequests: AccessRequest[] = [];
 	connections: Connection[] = [];
 	projects: Project[] = [];
+	mcps: MCP[] = [];
+	activities: Activity[] = [];
 	emergency: Emergency = { stopped: false, by: null, at: null, note: '', sessions: [] };
 	audit: AuditEvent[] = [event(1), event(2, { action: 'sudo.approve', details: { command: 'systemctl reload caddy' } })];
 	/** Every request that changes something, as "POST /v1/...". */
@@ -228,6 +246,8 @@ export class Backend {
 		if (key === 'GET /v1/task-lists') return list(this.taskLists);
 		if (key === 'GET /v1/access-requests') return list(this.accessRequests);
 		if (key === 'GET /v1/connections') return list(this.connections);
+		if (key === 'GET /v1/mcps') return list(this.mcps);
+		if (key === 'GET /v1/activities') return list(this.activities.filter((a) => (a.parent?.id ?? null) === url.searchParams.get('parent_id')));
 		if (key === 'GET /v1/projects') return list(this.projects);
 		if (key === 'GET /v1/ai-actions' || key === 'GET /v1/ai/runs' || key === 'GET /v1/auth/logins') return list([]);
 		if (key === 'GET /v1/push') return { body: { message: 'ok', data: { public_key: 'BContoh', subscriptions: [] } } };

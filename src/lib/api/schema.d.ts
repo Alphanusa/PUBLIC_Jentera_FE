@@ -1300,6 +1300,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kegiatan AI, menurut tujuannya
+         * @description Butuh `session:read`. Urut dari yang terakhir dimulai. Satu kegiatan adalah satu tujuan yang disebut AI, dengan jumlah
+         *     semua yang dilakukan untuk itu. Rinciannya di `/v1/audit?activity_id=ID`, dan bisa sudah terhapus lebih dulu.
+         */
+        get: operations["listActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Satu kegiatan AI dengan langkahnya
+         * @description Butuh `session:read`.
+         */
+        get: operations["getActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events": {
         parameters: {
             query?: never;
@@ -1655,8 +1698,9 @@ export interface paths {
          * Beri akses
          * @description Butuh `mcp:manage`. Untuk `server` dan `folder`, akses koneksi ditambah. Untuk `session` dan `task_list`,
          *     hanya objek itu yang dibuka. Untuk `handover`, kendali sesi pindah dari user ke chat itu. Untuk `account`, AI boleh
-         *     memakai akun itu satu kali dalam 24 jam, atau untuk satu tugas; izin koneksinya tidak berubah.
-         *     `409 already_decided` kalau sudah dijawab.
+         *     memakai akun itu satu kali dalam 24 jam, atau untuk satu tugas; izin koneksinya tidak berubah. Untuk `mcp`, MCP itu
+         *     ditambahkan ke akses koneksi. Untuk `mcp_call`, hanya panggilan itu yang dijalankan, persis seperti di `arguments`. Untuk
+         *     `mcp_pause`, AI boleh lanjut. `409 already_decided` kalau sudah dijawab.
          */
         post: operations["approveAccessRequest"];
         delete?: never;
@@ -1678,9 +1722,155 @@ export interface paths {
         put?: never;
         /**
          * Tolak permintaan akses
-         * @description Butuh `mcp:manage`. `409 already_decided` kalau sudah dijawab.
+         * @description Butuh `mcp:manage`. Menolak `mcp_pause` menghentikan pekerjaannya: sesi agent diakhiri, dan aplikasi AI tidak bisa memakai
+         *     MCP lagi untuk tujuan itu. `409 already_decided` kalau sudah dijawab.
          */
         post: operations["denyAccessRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mcps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MCP yang terdaftar
+         * @description Butuh `mcp:manage`. MCP milik user ini (`admin`: semua). Hanya koneksi milik `owner` yang bisa memakainya. Perubahannya
+         *     dikirim sebagai event `mcp.updated` berisi `id`.
+         */
+        get: operations["listMCPs"];
+        put?: never;
+        /**
+         * Tambah MCP
+         * @description Butuh `mcp:manage`. Jentera langsung mencobanya, dengan Streamable HTTP lalu SSE. MCP tetap ditambahkan kalau belum bisa
+         *     dipakai; alasannya di `status` dan `problem`. `400 bad_url`, `400 bad_header`, dan `400 mcp_is_jentera`.
+         */
+        post: operations["createMCP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mcps/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Akhir login MCP
+         * @description Butuh `mcp:manage`, dan harus user yang memulai login. Dipanggil halaman web `/koneksi/mcp/masuk` dengan isi alamat yang
+         *     dibuka MCP itu. `404 login_expired`, `409 login_failed`.
+         */
+        post: operations["finishMCPLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mcps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail MCP
+         * @description Butuh `mcp:manage`.
+         */
+        get: operations["getMCP"];
+        put?: never;
+        post?: never;
+        /**
+         * Hapus MCP
+         * @description Butuh `mcp:manage`. Kunci dan loginnya ikut terhapus, dan AI langsung tidak bisa memakainya.
+         */
+        delete: operations["deleteMCP"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah MCP
+         * @description Butuh `mcp:manage`, dan hanya pemiliknya (`403 not_owner`). Kunci dan login dihapus kalau `url` pindah ke host lain.
+         */
+        patch: operations["updateMCP"];
+        trace?: never;
+    };
+    "/v1/mcps/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Periksa MCP dan baca ulang daftar tool-nya
+         * @description Butuh `mcp:manage`.
+         */
+        post: operations["checkMCP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mcps/{id}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mulai login MCP lewat browser
+         * @description Butuh `mcp:manage`, dan hanya pemiliknya. Buka `url` di browser yang sama dalam 10 menit. `url` kosong berarti MCP itu
+         *     tidak meminta login. `409 login_unsupported` di workspace Lokal, `409 login_failed` kalau MCP itu tidak bisa memulai login.
+         */
+        post: operations["startMCPLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-mcp/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Alamat MCP untuk agent
+         * @description Dipanggil Codex dan Claude Code yang dijalankan AI, bukan frontend. MCP Streamable HTTP tanpa sesi. Token-nya milik satu
+         *     sesi agent dan mati bersama sesi itu. Jawaban bisa lama, karena panggilan bisa menunggu izin user.
+         */
+        post: operations["agentMCP"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2662,7 +2852,7 @@ export interface components {
          */
         RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -2676,12 +2866,125 @@ export interface components {
             actor: components["schemas"]["Ref"] | null;
             server: components["schemas"]["Ref"] | null;
             session: components["schemas"]["Ref"] | null;
-            /** @description Tambahan per tindakan, misalnya `command`, `reason`, `note`, atau `fields` */
+            /**
+             * Format: uuid
+             * @description Kegiatan AI yang memuat tindakan ini
+             */
+            activity_id: string | null;
+            /** Format: uuid */
+            step_id: string | null;
+            /** @description Gagal, ditolak, menghapus sesuatu, atau butuh izin */
+            notable: boolean;
+            /**
+             * @description Tambahan per tindakan, misalnya `command`, `reason`, `note`, atau `fields`. `mcp.call` punya `mcp`, `tool`, `arguments`
+             *     (dipotong, dan tanpa yang tampak seperti rahasia), `duration_ms`, dan `error`.
+             */
             details: {
                 [key: string]: unknown;
             };
             ip: string;
             request_id: string;
+        };
+        /** @description Yang dicatat Jentera */
+        ActivityTally: {
+            total: number;
+            failed: number;
+            /** @description Yang gagal, ditolak, menghapus sesuatu, atau butuh izin */
+            notable: number;
+            /** @description Per jenis tindakan, terbanyak dulu */
+            summary: {
+                action: components["schemas"]["AuditAction"];
+                server: components["schemas"]["Ref"] | null;
+                mcp: components["schemas"]["Ref"] | null;
+                total: number;
+                failed: number;
+            }[];
+        };
+        /** @description Satu tujuan AI dengan semua yang dilakukan untuk itu */
+        Activity: components["schemas"]["ActivityTally"] & {
+            /** Format: uuid */
+            id: string;
+            /** @description Pernyataan AI, bukan bukti */
+            purpose: string;
+            actor: components["schemas"]["Ref"];
+            connection: components["schemas"]["Ref"];
+            chat: components["schemas"]["Ref"] | null;
+            /** @description Kegiatan yang memulai agent ini, dengan tujuannya sebagai `name` */
+            parent: components["schemas"]["Ref"] | null;
+            /** @description null berarti dikerjakan chat itu sendiri */
+            agent: {
+                provider: components["schemas"]["AIProvider"];
+                session: components["schemas"]["Ref"] | null;
+                task: components["schemas"]["Ref"] | null;
+            } | null;
+            /** @description Langkah terakhir */
+            step: components["schemas"]["Ref"] | null;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            last_at: string;
+            /** @description Masih berjalan */
+            open: boolean;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** @description Hanya di `/v1/activities/{id}`, menurut waktu mulainya. Yang tanpa `id` berisi tindakan di luar langkah. */
+            steps?: (components["schemas"]["ActivityTally"] & {
+                /** Format: uuid */
+                id: string | null;
+                name: string;
+                /** Format: date-time */
+                started_at: string | null;
+            })[];
+        };
+        /**
+         * @description `allow` langsung boleh, `ask` setiap panggilan menunggu izin user, `off` tidak terlihat oleh AI
+         * @enum {string}
+         */
+        MCPRule: "allow" | "ask" | "off";
+        MCP: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Tanpa kunci di alamatnya */
+            url: string;
+            note: string;
+            owner: components["schemas"]["Ref"];
+            /**
+             * @description Cara masuk. `none` juga untuk kunci di alamat, lihat `key_in_url`
+             * @enum {string}
+             */
+            auth: "none" | "header" | "oauth";
+            key_in_url: boolean;
+            /** @description Header yang membawa kunci */
+            header: string | null;
+            /**
+             * @description `login_needed`: panggil `/v1/mcps/{id}/login`, atau isi kunci. `failed`: alasannya di `problem`
+             * @enum {string}
+             */
+            status: "ready" | "login_needed" | "failed";
+            problem: string | null;
+            /** Format: date-time */
+            checked_at: string | null;
+            /** @description Aturan untuk tool yang tidak menyatakan bahwa ia hanya membaca */
+            changing: components["schemas"]["MCPRule"];
+            /** @description Setelah panggilan sebanyak ini untuk satu tujuan, AI dijeda sampai user menjawab. null berarti tanpa batas. */
+            call_limit: number | null;
+            /** @description Menyimpan versi file sebelum perubahan pertama. null berarti MCP ini tidak mendukungnya. */
+            restore_points: boolean | null;
+            tools: {
+                name: string;
+                title: string;
+                description: string;
+                /** @description Menurut MCP itu, jadi bisa salah */
+                read_only: boolean;
+                /** @description Menurut MCP itu, jadi bisa salah */
+                destructive: boolean;
+                rule: components["schemas"]["MCPRule"];
+                /** @description Dipilih user untuk tool ini */
+                chosen: boolean;
+            }[];
+            /** Format: date-time */
+            created_at: string;
         };
         /**
          * @description `terminal` membuka terminal, mengetik, dan menjalankan command. `files` membaca, menulis, dan menghapus file.
@@ -2708,6 +3011,13 @@ export interface components {
             all_accounts?: boolean;
             /** @description Diabaikan kalau `all_accounts` true */
             account_ids?: string[];
+            /**
+             * @description Semua MCP milik pemilik koneksi, termasuk yang ditambahkan nanti
+             * @default false
+             */
+            all_mcps?: boolean;
+            /** @description Diabaikan kalau `all_mcps` true */
+            mcp_ids?: string[];
         };
         ConnectionAccess: {
             all_servers: boolean;
@@ -2717,6 +3027,8 @@ export interface components {
             capabilities: components["schemas"]["ConnectionCapability"][];
             all_accounts: boolean;
             accounts: components["schemas"]["Ref"][];
+            all_mcps: boolean;
+            mcps: components["schemas"]["Ref"][];
         };
         /** @description Aplikasi AI. Nama berasal dari aplikasi itu sendiri dan bisa ditiru, jadi selalu tampilkan `host` bersamanya. */
         App: {
@@ -2772,16 +3084,25 @@ export interface components {
             chat: components["schemas"]["Ref"] | null;
             /**
              * @description `account` berarti AI mau memakai `account` sekali, di `server` dan `folder`, untuk `task` kalau ada. Permintaan ini
-             *     muncul untuk akun dengan `ask_first`.
+             *     muncul untuk akun dengan `ask_first`. `mcp` berarti koneksi itu mau memakai `mcp`. `mcp_call` satu panggilan `tool` dengan
+             *     `arguments` itu, dan `mcp_pause` pertanyaan apakah AI yang muter-muter boleh lanjut, dengan alasan dari Jentera di `reason`.
+             *     Di keduanya, `session` adalah agent yang meminta, atau null kalau chat itu sendiri.
              * @enum {string}
              */
-            kind: "server" | "folder" | "session" | "task_list" | "handover" | "account";
+            kind: "server" | "folder" | "session" | "task_list" | "handover" | "account" | "mcp" | "mcp_call" | "mcp_pause";
             server: components["schemas"]["Ref"] | null;
             folder: string | null;
             session: components["schemas"]["Ref"] | null;
             task_list: components["schemas"]["Ref"] | null;
             account: components["schemas"]["Ref"] | null;
             task: components["schemas"]["Ref"] | null;
+            mcp: components["schemas"]["Ref"] | null;
+            tool: string | null;
+            /** @description Isi panggilan sebagai JSON, lengkap. null setelah dijawab atau dipakai. */
+            arguments: string | null;
+            /** @description Yang sedang dikerjakan AI, menurut AI itu sendiri */
+            purpose: string | null;
+            step: string | null;
             /** @description Pernyataan AI, bukan bukti */
             reason: string;
             /**
@@ -2898,6 +3219,8 @@ export interface components {
             model_used: string | null;
             model_reason: string;
             effort: string | null;
+            /** @description MCP dari pusat MCP yang boleh dipakai agent tugas ini */
+            mcps: components["schemas"]["Ref"][];
             /** @description Batas waktu agent bekerja tanpa jeda */
             max_minutes: number;
             /** @description Tugas di daftar yang sama yang harus `done` dulu */
@@ -3109,6 +3432,8 @@ export interface components {
             state: "starting" | "working" | "waiting_input" | "idle" | "logged_out" | "limited" | "finished" | "failed" | "unknown";
             chat: components["schemas"]["Ref"] | null;
             task: components["schemas"]["Ref"] | null;
+            /** @description MCP dari pusat MCP yang boleh dipakai agent ini */
+            mcps: components["schemas"]["Ref"][];
             started_by: components["schemas"]["Ref"];
             usage: components["schemas"]["AIUsage"] | null;
             /** Format: date-time */
@@ -3428,6 +3753,18 @@ export interface components {
                 "application/json": {
                     message: string;
                     data: components["schemas"]["Connection"];
+                };
+            };
+        };
+        /** @description MCP */
+        MCP: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["MCP"];
                 };
             };
         };
@@ -5185,6 +5522,13 @@ export interface operations {
                 session_id?: string;
                 action?: components["schemas"]["AuditAction"];
                 outcome?: components["schemas"]["AuditOutcome"];
+                activity_id?: string;
+                step_id?: string;
+                mcp_id?: string;
+                /** @description `true`: hanya yang gagal, ditolak, menghapus, atau butuh izin */
+                notable?: boolean;
+                /** @description `true`: hanya yang di luar langkah */
+                no_step?: boolean;
             };
             header?: never;
             path?: never;
@@ -5206,6 +5550,70 @@ export interface operations {
                 };
             };
             403: components["responses"]["Error"];
+        };
+    };
+    listActivities: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+                filter_date_start?: string;
+                filter_date_end?: string;
+                connection_id?: string;
+                chat_id?: string;
+                /** @description Kegiatan agent yang dimulai dari kegiatan ini */
+                parent_id?: string;
+                session_id?: string;
+                task_id?: string;
+                /** @description `true`: tanpa kegiatan agent yang dimulai dari kegiatan lain */
+                top_level?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar kegiatan, tanpa `steps` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Activity"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    getActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kegiatan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["Activity"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
         };
     };
     events: {
@@ -5689,7 +6097,17 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Untuk `mcp_call`: tool itu tidak ditanyakan lagi, yaitu aturannya menjadi `allow`
+                     * @default false
+                     */
+                    always?: boolean;
+                };
+            };
+        };
         responses: {
             200: components["responses"]["AccessRequest"];
             403: components["responses"]["Error"];
@@ -5711,6 +6129,226 @@ export interface operations {
             200: components["responses"]["AccessRequest"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+        };
+    };
+    listMCPs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar MCP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["MCP"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    createMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @description Harus `https`. Semua yang ada setelah `?` dianggap kunci, dan disimpan terenkripsi */
+                    url: string;
+                    /** @description Untuk AI: kapan memakai MCP ini */
+                    note?: string;
+                    /**
+                     * @description Header yang membawa `key`
+                     * @default Authorization
+                     */
+                    header?: string;
+                    /** @description Kunci. Di `Authorization`, kunci tanpa spasi dikirim sebagai `Bearer` */
+                    key?: string;
+                    /** @description Untuk login di MCP yang tidak menerima pendaftaran otomatis. Redirect URI-nya `PUBLIC_URL/koneksi/mcp/masuk` */
+                    client_id?: string;
+                    client_secret?: string;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["MCP"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    finishMCPLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    state: string;
+                    /** @description Kosong kalau user menolak di sana */
+                    code?: string;
+                    iss?: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["MCP"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    getMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["MCP"];
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    url?: string;
+                    note?: string;
+                    header?: string;
+                    /** @description Kosong menghapus kuncinya */
+                    key?: string;
+                    client_id?: string;
+                    client_secret?: string;
+                    changing?: components["schemas"]["MCPRule"];
+                    /** @description Aturan per nama tool. Yang tidak disebut tidak berubah, dan teks kosong kembali ke aturan umum */
+                    rules?: {
+                        [key: string]: "allow" | "ask" | "off" | "";
+                    };
+                    call_limit?: number | null;
+                    restore_points?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["MCP"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    checkMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["MCP"];
+            404: components["responses"]["Error"];
+        };
+    };
+    startMCPLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alamat untuk dibuka */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            url: string;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    agentMCP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Jawaban MCP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token salah, atau sesinya sudah berakhir */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     listProjects: {

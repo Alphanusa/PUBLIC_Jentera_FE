@@ -4,9 +4,10 @@
 	import { connection as jentera } from '#lib/connection.ts';
 	import { now } from '#lib/clock.svelte.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { capabilityNames, folderNames } from '#lib/mcp/access.ts';
+	import { capabilityNames, folderNames, mcpNames } from '#lib/mcp/access.ts';
 	import AccessRequests from '#lib/mcp/AccessRequests.svelte';
 	import EditConnection from '#lib/mcp/EditConnection.svelte';
+	import McpList from '#lib/mcp/McpList.svelte';
 	import { age, when } from '#lib/text.ts';
 	import ActionDialog from '#lib/ui/ActionDialog.svelte';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -41,7 +42,7 @@
 </script>
 
 <div class="page">
-	<PageHead title="Koneksi MCP" subtitle="Aplikasi AI yang boleh mengendalikan servermu" />
+	<PageHead title="Koneksi MCP" subtitle="Aplikasi AI yang boleh mengendalikan servermu, dan MCP yang boleh dipakainya" />
 	{#if !allowed}
 		<Alert tone="warning" title="Akunmu tidak punya izin mengatur koneksi">Izin yang dibutuhkan: mcp:manage.</Alert>
 	{:else}
@@ -97,6 +98,7 @@
 						<Meta label="Server yang boleh dibuka" value={access.all_servers ? 'Semua server' : access.servers.map((s) => s.name).join(', ') || 'Tidak ada'} />
 						<Meta label="Folder" value={folderNames(access.folders)} />
 						<Meta label="Yang boleh dilakukan" value={access.capabilities.map((c) => capabilityNames[c]).join(', ') || 'Tidak ada'} />
+						<Meta label="MCP lain" value={mcpNames(access)} />
 						<Meta label="Sesi berjalan" value={String(item.active_sessions)} />
 					</dl>
 					<div class="row">
@@ -108,6 +110,7 @@
 				{#if connections}<p class="muted">Belum ada. Aplikasi AI muncul di sini setelah kamu mengizinkannya.</p>{/if}
 			{/each}
 		</section>
+		<McpList />
 	{/if}
 </div>
 

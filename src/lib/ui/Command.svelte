@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { revealHidden } from '#lib/text.ts';
 
-	let { value }: { value: string } = $props();
-	const segments = $derived(revealHidden(value));
+	/** `lines` shows line breaks and tabs as such, for text that is no command. */
+	let { value, lines = false }: { value: string; lines?: boolean } = $props();
+	const spaces: Record<string, string> = { 'U+000A': '\n', 'U+0009': '\t' };
+	const segments = $derived(
+		revealHidden(value).map((part) => (lines && part.hidden && spaces[part.text] ? { text: spaces[part.text]!, hidden: false } : part))
+	);
 </script>
 
 <!-- dir and unicode-bidi keep the visual order equal to the byte order. -->

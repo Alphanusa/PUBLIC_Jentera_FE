@@ -49,6 +49,7 @@
 		<dl>
 			<Meta label="Server" value={task.server.name} />
 			<Meta label="Folder" value={task.working_directory} />
+			{#if task.mcps?.length}<Meta label="MCP" value={task.mcps.map((m) => m.name).join(', ')} />{/if}
 			{#if task.branch}<Meta label="Branch" value={task.branch} />{/if}
 			{#if task.started_at}<Meta label="Mulai" value={when(task.started_at)} />{/if}
 			{#if spent !== undefined}<Meta label="Lama" value={duration(spent)} />{/if}

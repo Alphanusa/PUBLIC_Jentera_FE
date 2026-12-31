@@ -1,4 +1,4 @@
-import type { AIAccountServer, AIProvider, AIRun, AuditEvent, Environment, Server, Session, Task, TaskList } from './api/client';
+import type { AIAccountServer, AIProvider, AIRun, AuditEvent, Environment, MCP, MCPRule, Server, Session, Task, TaskList } from './api/client';
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
@@ -64,6 +64,7 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'session.create': 'Membuka terminal',
 	'session.control_take': 'Mengambil alih terminal',
 	'session.control_release': 'Melepas kendali terminal',
+	'session.input': 'Mengetik di terminal',
 	'session.interrupt': 'Mengirim Ctrl+C',
 	'session.terminate': 'Mengakhiri terminal',
 	'session.end': 'Terminal berakhir',
@@ -106,6 +107,13 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'task.review': 'Memeriksa hasil tugas',
 	'task.retry': 'Mengulang tugas',
 	'agent.start': 'Memulai Codex atau Claude Code',
+	'agent.prompt': 'Memberi perintah ke agent',
+	'mcp.create': 'Menambah MCP',
+	'mcp.update': 'Mengubah MCP',
+	'mcp.delete': 'Menghapus MCP',
+	'mcp.login': 'Login MCP',
+	'mcp.call': 'Memakai tool MCP',
+	'mcp.restore_point': 'Menyimpan titik balik',
 	'ai_account.create': 'Menambah akun AI',
 	'ai_account.update': 'Mengubah akun AI',
 	'ai_account.delete': 'Menghapus akun AI',
@@ -143,6 +151,14 @@ export const loginStatus: Record<AIAccountServer['status'], Look> = {
 	disconnected: { label: 'Server terputus', tone: 'danger', icon: 'link_off' },
 	unknown: { label: 'Belum dicek', tone: 'neutral', icon: 'help' }
 };
+
+export const mcpStatus: Record<MCP['status'], Look> = {
+	ready: { label: 'Siap dipakai', tone: 'success', icon: 'check_circle' },
+	login_needed: { label: 'Perlu login', tone: 'warning', icon: 'login' },
+	failed: { label: 'Belum bisa dipakai', tone: 'danger', icon: 'error' }
+};
+
+export const mcpRules: Record<MCPRule, string> = { allow: 'Langsung boleh', ask: 'Tanya dulu', off: 'Mati' };
 
 export const runState: Record<AIRun['state'], Look> = {
 	starting: { label: 'Memulai', tone: 'neutral', icon: 'hourglass_top' },

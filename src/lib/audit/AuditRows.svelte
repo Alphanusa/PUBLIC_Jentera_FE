@@ -17,13 +17,15 @@
 
 	/** The most useful part of the details: what was run, or why. */
 	function detail(event: AuditEvent): string {
-		const parts = ['command', 'reason', 'note'].map((key) => event.details[key]);
+		const parts = ['command', 'tool', 'label', 'reason', 'note', 'error'].map((key) => event.details[key]);
+		if (event.details.arguments !== undefined) parts.splice(2, 0, JSON.stringify(event.details.arguments));
 		if (Array.isArray(event.details.fields)) parts.push(`Diubah: ${event.details.fields.join(', ')}`);
 		return parts
 			.filter((part) => typeof part === 'string' && part)
 			.map((part) => revealHidden(part as string).map((s) => (s.hidden ? `[${s.text}]` : s.text)).join(''))
 			.join(' · ');
 	}
+	const mcp = ({ details }: AuditEvent) => (details.mcp && typeof details.mcp === 'object' && 'name' in details.mcp ? ` di ${details.mcp.name}` : '');
 </script>
 
 <ul>
@@ -33,7 +35,7 @@
 			<time class="mono" datetime={event.created_at}>{when(event.created_at)}</time>
 			<span class="actor"><Icon name={event.actor ? 'person' : 'hub'} />{event.actor?.name ?? 'Jentera'}</span>
 			<span class="what">
-				{auditActions[event.action] ?? event.action}
+				{auditActions[event.action] ?? event.action}{mcp(event)}
 				<span class="caption">{detail(event)}</span>
 			</span>
 			<span class="muted session">{event.session?.name ?? ''}</span>

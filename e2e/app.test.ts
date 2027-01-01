@@ -305,6 +305,15 @@ test.describe('izin sudo', () => {
 		await expect(dialog.getByText('Selalu izinkan command persis ini')).toHaveCount(0);
 	});
 
+	test('memperingatkan command yang menerima ketikan di terminal', async ({ page, backend }) => {
+		backend.approvals = [approval({ command: 'docker run --rm -it binwiederhier/ntfy:v2.41.0 user hash', terminal: true, can_always_allow: false })];
+		await page.goto('/izin');
+		await page.getByRole('button', { name: 'Periksa dan jawab' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog.getByText('Yang diketik di terminalnya ikut berjalan sebagai root')).toBeVisible();
+		await expect(dialog.getByText('Selalu izinkan command persis ini')).toHaveCount(0);
+	});
+
 	test('memperingatkan asal sesi yang tidak cocok', async ({ page, backend }) => {
 		backend.approvals = [approval({ session_check: 'mismatch' })];
 		await page.goto('/izin');

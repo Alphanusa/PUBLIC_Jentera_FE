@@ -1525,7 +1525,7 @@ export interface paths {
          * @description Streamable HTTP untuk ChatGPT, Claude, Claude Code, dan Codex. Butuh access token dari `/oauth/token`,
          *     bukan cookie. Daftar tool ada di `docs/mcp.md`.
          *
-         *     Yang ditampilkan di halaman Koneksi MCP cukup alamat ini, `PUBLIC_URL/mcp`, dan dua perintah siap salin:
+         *     Yang ditampilkan di halaman Koneksi cukup alamat ini, `PUBLIC_URL/mcp`, dan dua perintah siap salin:
          *     `claude mcp add --transport http jentera PUBLIC_URL/mcp` dan `codex mcp add jentera --url PUBLIC_URL/mcp`.
          */
         post: operations["mcp"];

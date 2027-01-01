@@ -6,7 +6,7 @@ const reply = (data: unknown, status = 200) => ({ status, body: { message: 'ok',
 const one = `/v1/skills/${skill().id}`;
 const proposal: NonNullable<Skill['proposal']> = {
 	about: 'Kode sesederhana mungkin', needs: '', worker: 'chosen', scripts: true, reason: 'Kamu memintanya dua kali',
-	chat: { id: 'c', name: 'Booking API' }, app: { id: 'a', name: 'ChatGPT' }, created_at: new Date().toISOString()
+	chat: { id: 'c', name: 'Booking API' }, app: { id: 'a', name: 'ChatGPT' }, agent: null, created_at: new Date().toISOString()
 };
 const script = { path: 'scripts/periksa.sh', text: '#!/bin/sh\nnpm test\n', size: 20, script: true };
 
@@ -105,12 +105,15 @@ test('usulan AI terlihat di Permintaan izin, dan yang disetujui adalah yang diba
 });
 
 test('menolak usulan skill baru', async ({ page, backend }) => {
-	backend.skills = [skill({ active: false, content: { text: '', files: [] }, proposal: { ...proposal, scripts: false }, proposed: { text: 'Isi', files: [] } })];
+	const agent = { provider: 'codex' as const, session: { id: 's', name: 'Rilis toko' }, task: { id: 't', name: 'Rilis toko' } };
+	backend.skills = [skill({ active: false, content: { text: '', files: [] }, proposal: { ...proposal, scripts: false, agent }, proposed: { text: 'Isi', files: [] } })];
 	backend.on(`DELETE ${one}/proposal`, () => ((backend.skills = []), reply(null)));
 	await page.goto('/skill');
 	await expect(page.getByText('Belum ada. Tambahkan dari folder')).toBeVisible();
+	await expect(page.getByRole('article', { name: 'Usulan skill ponytail' })).toContainText('Worker mengusulkan skill baru: ponytail Worker Rilis toko (Codex), ChatGPT, chat Booking API');
 	await page.getByRole('link', { name: 'Periksa' }).click();
-	await expect(page.getByText('AI mengusulkan skill baru')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Worker mengusulkan skill baru' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Lihat sesi worker' })).toHaveAttribute('href', '/sesi/s');
 	await page.getByRole('button', { name: 'Tolak' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Tolak' }).click();
 	await expect(page).toHaveURL('/skill');

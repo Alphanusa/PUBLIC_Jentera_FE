@@ -19,7 +19,7 @@
 	import Toggle from '#lib/ui/Toggle.svelte';
 	import ToolButton from '#lib/ui/ToolButton.svelte';
 	import DiffView from './DiffView.svelte';
-	import { changesOf, contentOf, entriesOf, guide, importSkill, pathProblem, readEntry, type Entry } from './skill';
+	import { changesOf, contentOf, entriesOf, guide, importSkill, originOf, pathProblem, readEntry, type Entry } from './skill';
 
 	/** Without `id` it makes a new skill. The parent recreates this component when that changes. */
 	let { id }: { id?: string } = $props();
@@ -278,10 +278,10 @@
 	{#if proposal}
 		<section class="panel stack proposal" aria-label="Usulan dari AI">
 			<div>
-				<h2>{skill?.active ? 'AI mau mengubah skill ini' : 'AI mengusulkan skill baru'}</h2>
-				<p class="caption">{[proposal.app.name, proposal.chat.name && `chat ${proposal.chat.name}`, when(proposal.created_at)].filter(Boolean).join(', ')}</p>
+				<h2>{proposal.agent ? 'Worker' : 'AI'} {skill?.active ? 'mau mengubah skill ini' : 'mengusulkan skill baru'}</h2>
+				<p class="caption">{originOf(proposal)}</p>
 			</div>
-			<p><span class="muted">Alasan menurut AI:</span> {proposal.reason}</p>
+			{#if proposal.reason}<p><span class="muted">Alasan menurut AI:</span> {proposal.reason}</p>{/if}
 			<p>
 				{changes.length ? `File yang ${skill?.active ? 'berubah' : 'dibuat'}: ` : 'Tidak ada file yang berubah.'}
 				{#each changes as one, i (one.path)}{i ? ', ' : ''}<button type="button" class="link mono" onclick={() => ((selected = one.path), (editing = false))}>{one.path}</button> ({kinds[one.kind]}){/each}
@@ -290,6 +290,7 @@
 				<Alert tone="warning" title="Skill ini berisi script">Baca dulu isinya. Setelah disetujui, worker bisa menjalankannya di servermu sebagai user biasa.</Alert>
 			{/if}
 			<div class="row end">
+				{#if proposal.agent}<Button kind="ghost" icon="terminal" href="/sesi/{proposal.agent.session.id}">Lihat sesi worker</Button>{/if}
 				<Button icon="close" disabled={saving.busy} onclick={() => (dialog = 'reject')}>Tolak</Button>
 				<Button kind="primary" icon="check" disabled={!ready} busy={saving.busy} onclick={save}>{dirty ? 'Setujui dengan perubahanku' : 'Setujui'}</Button>
 			</div>

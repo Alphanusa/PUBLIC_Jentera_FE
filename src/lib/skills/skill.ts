@@ -1,5 +1,7 @@
-import { ApiError, type SkillDetail, type SkillFile } from '#lib/api/client.ts';
+import { ApiError, type Skill, type SkillDetail, type SkillFile } from '#lib/api/client.ts';
 import { readText } from '#lib/files/path.ts';
+import { providers } from '#lib/labels.ts';
+import { when } from '#lib/text.ts';
 
 /** The guide itself, which is listed like the other files of a skill. */
 export const guide = 'SKILL.md';
@@ -10,6 +12,12 @@ const limit = 2 * 1024 * 1024;
 export type Entry = { path: string; text?: string; data?: string };
 /** A skill from a folder on this computer. */
 export type Imported = { name: string; about: string; needs: string; files: Entry[] };
+
+/** Who proposed a skill, and when: the leader itself, or one of its workers. */
+export function originOf({ agent, app, chat, created_at }: NonNullable<Skill['proposal']>): string {
+	const task = agent?.task && agent.task.name !== agent.session.name && `tugas ${agent.task.name}`;
+	return [agent && `Worker ${agent.session.name} (${providers[agent.provider]})`, task, app.name, chat.name && `chat ${chat.name}`, when(created_at)].filter(Boolean).join(', ');
+}
 
 export function entriesOf(content: SkillDetail['content']): Entry[] {
 	return [{ path: guide, text: content.text }, ...content.files.map(({ path, text, data }: SkillFile) => (data === undefined ? { path, text: text ?? '' } : { path, data }))];

@@ -445,3 +445,24 @@ test.describe('file halaman yang belum sampai', () => {
 		await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible();
 	});
 });
+
+test('komputer ditambahkan dari aplikasinya, bukan dari halaman Tambah server', async ({ page, backend }) => {
+	backend.on('GET /v1/info', () => reply({ name: 'Jentera', api_version: '0.2.0', apps_url: 'https://contoh.test/unduh' }));
+	await page.goto('/server/tambah');
+	await expect(page.getByLabel('Host')).toBeVisible();
+	await expect(page.getByRole('radio')).toHaveCount(0);
+	await expect(page.getByText('klik Komputer ini di kanan atas')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Unduh aplikasinya' })).toHaveAttribute('href', 'https://contoh.test/unduh');
+});
+
+test('di aplikasi desktop, alamat yang disalin adalah alamat Jentera', async ({ page, backend }) => {
+	backend.connections = [];
+	// Stands in for the desktop app, which adds this line to the page.
+	await page.route((url) => url.pathname === '/koneksi', async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace('</head>', '<meta name="jentera-address" content="https://jentera.contoh.test"></head>');
+		await route.fulfill({ response, body });
+	});
+	await page.goto('/koneksi');
+	await expect(page.getByText('https://jentera.contoh.test/mcp', { exact: true })).toBeVisible();
+});

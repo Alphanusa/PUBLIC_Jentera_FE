@@ -13,8 +13,11 @@ export const connection = {
 		return new WebSocket(url);
 	},
 
-	/** The full address of a path, for people to copy into another program. */
-	url: (path: string) => resolve(path).href,
+	/**
+	 * The full address of a path, for people to copy into another program. The desktop app serves
+	 * these screens itself, on an address that only works inside it, and tells the real one.
+	 */
+	url: (path: string) => new URL(path, told('address') ?? resolve('')).href,
 
 	/** Saves an answer of the API as a file, without leaving the page when it fails. */
 	download(path: string) {
@@ -29,7 +32,7 @@ export const connection = {
 	 * a browser, which cannot do that.
 	 */
 	get editor() {
-		return document.querySelector<HTMLMetaElement>('meta[name="jentera-editor"]')?.content;
+		return told('editor');
 	},
 
 	/** Leaves the app for a page of the backend or of Logto, which later returns the user here. */
@@ -37,6 +40,11 @@ export const connection = {
 		location.assign(resolve(target));
 	}
 };
+
+/** What the desktop app adds to the page. A browser has none of it. */
+function told(name: 'address' | 'editor') {
+	return document.querySelector<HTMLMetaElement>(`meta[name="jentera-${name}"]`)?.content;
+}
 
 function resolve(target: string): URL {
 	return new URL(target, new URL(connection.address, location.href));

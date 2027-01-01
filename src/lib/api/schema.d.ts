@@ -3050,7 +3050,13 @@ export interface components {
             reason: string;
             /** @description Argumen berupa path yang masih bisa diubah AI setelah disetujui */
             writable_args: string[];
-            /** @description false kalau ada `writable_args` */
+            /**
+             * @description Command memegang terminal pemanggilnya (`jentera-sudo -t`). Siapa pun yang mengetik di sana,
+             *     termasuk AI, memberi input ke program root sampai programnya selesai. Selalu peringatkan
+             *     user sebelum menyetujuinya.
+             */
+            terminal: boolean;
+            /** @description false kalau ada `writable_args` atau `terminal` */
             can_always_allow: boolean;
             status: components["schemas"]["ApprovalStatus"];
             /**

@@ -45,7 +45,7 @@ export const approval = (change: Partial<Approval> = {}): Approval => ({
 	id: uuid(30), server: { id: uuid(10), name: 'dev-jkt-01' }, username: 'jentera',
 	session: { id: uuid(20), name: 'Backend booking' }, session_check: 'match', connection: null, chat: null,
 	argv: ['systemctl', 'reload', 'caddy'], exe: '/usr/bin/systemctl', command: 'systemctl reload caddy',
-	has_hidden_characters: false, reason: 'Memuat konfigurasi port yang baru', writable_args: [], can_always_allow: true,
+	has_hidden_characters: false, reason: 'Memuat konfigurasi port yang baru', writable_args: [], terminal: false, can_always_allow: true,
 	status: 'pending', rule_id: null, decided_by: null, decided_at: null, delivered_at: null,
 	created_at: at(-1), expires_at: at(9), ...change
 });

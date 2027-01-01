@@ -5,6 +5,7 @@ export type OutsideState = 'open' | 'saving' | 'saved' | 'retrying' | 'changed' 
 /** A file of a server that is open in an editor on this computer. The desktop app sends every save to the server. */
 export type OutsideFile = {
 	id: string;
+	/** The id of the server, or `skill:` and the id of a skill. */
 	server: string;
 	path: string;
 	state: OutsideState;

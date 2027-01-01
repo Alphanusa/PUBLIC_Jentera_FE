@@ -1,6 +1,6 @@
 import { test as base, type Page, type WebSocketRoute } from '@playwright/test';
 import type {
-	AccessRequest, Activity, AIAccount, AIRun, Approval, AuditEvent, Connection, Emergency, GitApp, MCP, Me, Project, RemoteFile, Server, ServerAI, Session, Task, TaskList
+	AccessRequest, Activity, AIAccount, AIRun, Approval, AuditEvent, Connection, Emergency, GitApp, MCP, Me, Project, RemoteFile, Server, ServerAI, Session, SkillDetail, Task, TaskList
 } from '../src/lib/api/client';
 
 /** Stand-in for the backend. The data below exists only in these tests. */
@@ -101,7 +101,7 @@ export const accessRequest = (change: Partial<AccessRequest> = {}): AccessReques
 export const task = (n: number, change: Partial<Task> = {}): Task => ({
 	id: uuid(80 + n), list_id: uuid(80), title: `Tugas ${n}`, instructions: 'Kerjakan bagian ini', criteria: 'Semua test lolos', check_command: null,
 	server: ref(10, 'dev-jkt-01'), working_directory: '/srv/contoh/api', branch: null, provider: 'codex', account: ref(41, 'Kantor'), account_reason: '',
-	backup_account: null, model: 'gpt-contoh', model_used: null, model_reason: '', effort: null, mcps: [], max_minutes: 60, depends_on: [], status: 'queued', waiting_for: null,
+	backup_account: null, model: 'gpt-contoh', model_used: null, model_reason: '', effort: null, mcps: [], skills: [], max_minutes: 60, depends_on: [], status: 'queued', waiting_for: null,
 	attempt: 0, session: null, summary: '', links: [], error: null, check: null, usage: null, position: n, started_at: null, ended_at: null,
 	created_at: at(-30), ...change
 });
@@ -152,6 +152,11 @@ export const gitApp = (change: Partial<GitApp> = {}): GitApp => ({
 	checked_at: at(-1), created_at: at(-600), ...change
 });
 
+export const skill = (change: Partial<SkillDetail> = {}): SkillDetail => ({
+	id: uuid(90), name: 'ponytail', about: 'Kode sesederhana mungkin', needs: '', worker: 'chosen', leader: false, enabled: true, active: true, scripts: false, proposal: null,
+	created_at: at(-600), updated_at: at(-60), content: { text: 'Tulis kode sesedikit mungkin.', files: [] }, proposed: null, ...change
+});
+
 export const activity = (n: number, change: Partial<Activity> = {}): Activity => ({
 	id: uuid(200 + n), purpose: 'Desain halaman login', actor: { id: me.id, name: me.name }, connection: ref(60, 'ChatGPT'), chat: ref(61, 'Booking API'), parent: null, agent: null,
 	step: null, started_at: at(-30), last_at: at(-1), open: true, ended_at: null, total: 0, failed: 0, notable: 0, summary: [], ...change
@@ -172,6 +177,7 @@ export class Backend {
 	projects: Project[] = [];
 	mcps: MCP[] = [];
 	gitApps: GitApp[] = [];
+	skills: SkillDetail[] = [];
 	activities: Activity[] = [];
 	emergency: Emergency = { stopped: false, by: null, at: null, note: '', sessions: [] };
 	audit: AuditEvent[] = [event(1), event(2, { action: 'sudo.approve', details: { command: 'systemctl reload caddy' } })];
@@ -256,6 +262,10 @@ export class Backend {
 		if (key === 'GET /v1/connections') return list(this.connections);
 		if (key === 'GET /v1/mcps') return list(this.mcps);
 		if (key === 'GET /v1/git/apps') return list(this.gitApps);
+		if (key === 'GET /v1/skills')
+			return { body: { message: 'ok', data: { skills: this.skills.map(({ content: _, proposed: __, ...listed }) => listed), roles: { leader: 'You lead this work.', worker: 'You are a worker.' } } } };
+		const asked = this.skills.find((s) => key === `GET /v1/skills/${s.id}`);
+		if (asked) return { body: { message: 'ok', data: asked } };
 		if (key === 'GET /v1/activities') return list(this.activities.filter((a) => (a.parent?.id ?? null) === url.searchParams.get('parent_id')));
 		if (key === 'GET /v1/projects') return list(this.projects);
 		if (key === 'GET /v1/ai-actions' || key === 'GET /v1/ai/runs' || key === 'GET /v1/auth/logins') return list([]);

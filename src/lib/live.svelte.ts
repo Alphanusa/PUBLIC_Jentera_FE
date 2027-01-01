@@ -10,6 +10,7 @@ import {
 	type Emergency,
 	type Server,
 	type Session,
+	type Skill,
 	type TaskList
 } from './api/client';
 import { now } from './clock.svelte';
@@ -26,10 +27,10 @@ type LiveEvent =
 	| { type: 'task_list.updated'; data: TaskList }
 	| { type: 'ai_account.updated'; data: Omit<AIAccount, 'can_manage' | 'can_use'> & Partial<AIAccount> }
 	| { type: 'ai_account.deleted'; data: { id: string } }
-	| { type: 'project.updated' | 'connection.updated' | 'connection.deleted' | 'access_request.updated' | 'mcp.updated' | 'git.updated'; data: { id: string } };
+	| { type: 'project.updated' | 'connection.updated' | 'connection.deleted' | 'access_request.updated' | 'mcp.updated' | 'git.updated' | 'skill.updated'; data: { id: string } };
 
 /** Things that differ per user, so an event only says that they changed. */
-export type Topic = 'project' | 'connection' | 'access_request' | 'mcp' | 'git';
+export type Topic = 'project' | 'connection' | 'access_request' | 'mcp' | 'git' | 'skill';
 
 const servers = new SvelteMap<string, Server>();
 const sessions = new SvelteMap<string, Session>();
@@ -37,6 +38,7 @@ const approvals = new SvelteMap<string, Approval>();
 const accounts = new SvelteMap<string, AIAccount>();
 const taskLists = new SvelteMap<string, TaskList>();
 const accessRequests = new SvelteMap<string, AccessRequest>();
+const skills = new SvelteMap<string, Skill>();
 const watchers = new Set<{ topic: Topic; reload: () => void }>();
 let emergency = $state.raw<Emergency>();
 let loaded = $state(false);
@@ -94,6 +96,10 @@ function apply(event: LiveEvent) {
 		case 'git.updated':
 			notify('git');
 			break;
+		case 'skill.updated':
+			void loadSkills();
+			notify('skill');
+			break;
 		case 'connection.updated':
 		case 'connection.deleted':
 			notify('connection');
@@ -116,6 +122,12 @@ async function loadAccessRequests() {
 	if (data) replace(accessRequests, data);
 }
 
+async function loadSkills() {
+	if (!user.can('mcp:manage')) return;
+	const data = await call(api.GET('/v1/skills')).then((r) => r.data, () => undefined);
+	if (data) replace(skills, data.skills);
+}
+
 function replace<T extends { id: string }>(map: SvelteMap<string, T>, items: T[]) {
 	const ids = new Set(items.map((item) => item.id));
 	for (const id of map.keys()) if (!ids.has(id)) map.delete(id);
@@ -132,7 +144,7 @@ async function reload() {
 	held = [];
 	try {
 		const seesSessions = user.can('session:read');
-		const [allServers, active, ended, pending, stop, allAccounts, lists, asked] = await Promise.all([
+		const [allServers, active, ended, pending, stop, allAccounts, lists, asked, guides] = await Promise.all([
 			user.can('server:read') ? call(api.GET('/v1/servers')).then((r) => r.data) : [],
 			seesSessions
 				? call(api.GET('/v1/sessions', { params: { query: { active: true, size: 1000 } } })).then((r) => r.data)
@@ -148,7 +160,8 @@ async function reload() {
 			seesSessions
 				? call(api.GET('/v1/task-lists', { params: { query: { size: 50 } } })).then((r) => r.data).catch(missing)
 				: [],
-			user.can('mcp:manage') ? call(api.GET('/v1/access-requests')).then((r) => r.data).catch(missing) : []
+			user.can('mcp:manage') ? call(api.GET('/v1/access-requests')).then((r) => r.data).catch(missing) : [],
+			user.can('mcp:manage') ? call(api.GET('/v1/skills')).then((r) => r.data.skills).catch(missing) : []
 		]);
 		if (run !== loading) return;
 		replace(servers, allServers);
@@ -157,6 +170,7 @@ async function reload() {
 		replace(accounts, allAccounts ?? []);
 		replace(taskLists, lists ?? []);
 		replace(accessRequests, asked ?? []);
+		replace(skills, guides ?? []);
 		emergency = stop;
 		for (const { reload } of watchers) reload();
 		loaded = true;
@@ -181,6 +195,12 @@ export const live = {
 	taskLists,
 	/** Requests from AI for more access, still waiting. */
 	accessRequests,
+	/** The skills of this user, without their files. */
+	skills,
+	/** Skills that an AI wrote or changed, which count after this user agrees. */
+	get proposals(): Skill[] {
+		return [...skills.values()].filter((skill) => skill.proposal);
+	},
 	/** Whether AI is stopped, or undefined when this user may not see it. */
 	get emergency() {
 		return emergency;
@@ -214,6 +234,8 @@ export const live = {
 		emergency: (data: Emergency) => apply({ type: 'emergency.updated', data }),
 		account: (data: AIAccount) => apply({ type: 'ai_account.updated', data }),
 		taskList: (data: TaskList) => apply({ type: 'task_list.updated', data }),
+		skill: (data: Skill) => void skills.set(data.id, data),
+		removedSkill: (id: string) => void skills.delete(id),
 		answered: (id: string) => void accessRequests.delete(id),
 		removedAccount: (id: string) => apply({ type: 'ai_account.deleted', data: { id } }),
 		removed: (id: string) => apply({ type: 'server.deleted', data: { id } })
@@ -249,6 +271,7 @@ export const live = {
 			accounts.clear();
 			taskLists.clear();
 			accessRequests.clear();
+			skills.clear();
 		};
 	}
 };

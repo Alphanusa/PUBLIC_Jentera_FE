@@ -1,4 +1,4 @@
-import type { AIAccountServer, AIProvider, AIRun, AuditEvent, GitApp, MCP, MCPRule, Server, Session, Task, TaskList } from './api/client';
+import type { AIAccountServer, AIProvider, AIRun, AuditEvent, GitApp, MCP, MCPRule, Server, Session, SkillWorker, Task, TaskList } from './api/client';
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
@@ -111,6 +111,13 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'git.connect': 'Menghubungkan GitHub',
 	'git.disconnect': 'Memutus GitHub',
 	'git.token': 'Membuka repo GitHub',
+	'skill.create': 'Menambah skill',
+	'skill.update': 'Mengubah skill',
+	'skill.delete': 'Menghapus skill',
+	'skill.enable': 'Mengaktifkan skill',
+	'skill.disable': 'Menonaktifkan skill',
+	'skill.propose': 'Mengusulkan skill',
+	'skill.reject': 'Menolak usulan skill',
 	'ai_account.create': 'Menambah akun AI',
 	'ai_account.update': 'Mengubah akun AI',
 	'ai_account.delete': 'Menghapus akun AI',
@@ -159,6 +166,12 @@ export const gitStatus: Record<GitApp['status'], Look> = {
 	ready: { label: 'Terhubung', tone: 'success', icon: 'check_circle' },
 	not_installed: { label: 'Repo belum dipilih', tone: 'warning', icon: 'hourglass_top' },
 	failed: { label: 'Tidak bisa dipakai', tone: 'danger', icon: 'error' }
+};
+
+export const skillWorker: Record<SkillWorker, { label: string; detail: string }> = {
+	chosen: { label: 'Leader yang memilih', detail: 'Worker hanya mendapatnya kalau tugasnya membutuhkannya. Paling hemat konteks.' },
+	always: { label: 'Selalu dipakai', detail: 'Setiap worker membacanya sebelum mulai. Cocok untuk skill yang pendek.' },
+	never: { label: 'Tidak untuk worker', detail: 'Misalnya skill yang hanya untuk leader.' }
 };
 
 export const mcpRules: Record<MCPRule, string> = { allow: 'Langsung boleh', ask: 'Tanya dulu', off: 'Mati' };

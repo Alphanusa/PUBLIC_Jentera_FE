@@ -52,7 +52,7 @@
 				<div class="text">
 					<span class="name">{base(file.path)}</span>
 					<Status tone={look.tone} icon={look.icon}>{look.label}{file.state === 'saved' && file.saved_at ? `, ${when(file.saved_at)}` : ''}</Status>
-					<span class="caption mono path">{live.servers.get(file.server)?.name ?? 'Server'}: {file.path}</span>
+					<span class="caption mono path">{file.server.startsWith('skill:') ? 'Skill' : (live.servers.get(file.server)?.name ?? 'Server')}: {file.path}</span>
 					{#if file.code === 'file_permission_denied'}
 						<span class="caption">User Jentera di server tidak boleh mengubah file ini atau foldernya. File milik root hanya bisa diubah lewat terminal, dengan izin sudo.</span>
 					{:else if file.error && file.state !== 'changed'}<span class="caption">{file.error}.</span>{/if}

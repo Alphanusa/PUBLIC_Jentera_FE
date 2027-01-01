@@ -24,6 +24,14 @@ export const connection = {
 		link.click();
 	},
 
+	/**
+	 * Where the desktop app opens files of servers in an editor on this computer, or undefined in
+	 * a browser, which cannot do that.
+	 */
+	get editor() {
+		return document.querySelector<HTMLMetaElement>('meta[name="jentera-editor"]')?.content;
+	},
+
 	/** Leaves the app for a page of the backend or of Logto, which later returns the user here. */
 	leave(target: string) {
 		location.assign(resolve(target));

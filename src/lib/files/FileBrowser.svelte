@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, call, type FileList, type RemoteFile, type Server } from '#lib/api/client.ts';
 	import { connection } from '#lib/connection.ts';
@@ -12,6 +13,7 @@
 	import Menu, { type Item } from '#lib/ui/Menu.svelte';
 	import type { IconName } from '#lib/ui/icons.ts';
 	import ModeDialog from './ModeDialog.svelte';
+	import { outside } from './editing.svelte';
 	import PathDialog from './PathDialog.svelte';
 	import { base, crumbs, fileHref, join, modeText, nameProblem, parent } from './path';
 	import Uploads from './Uploads.svelte';
@@ -92,8 +94,15 @@
 
 	function actions(file: RemoteFile): Item[] {
 		const ask = (which: Which) => () => (dialog = { which, file });
+		const open: Item[] = [
+			{ label: 'Edit', icon: 'description', onclick: () => void goto(fileHref(server.id, parent(file.path), file.path)) },
+			...(outside.available
+				? [{ label: `Buka di ${outside.editor}`, icon: 'open_in_new', onclick: () => void opening.run(() => outside.open(server.id, file.path)) } as const]
+				: []),
+			{ label: 'Unduh', icon: 'download', onclick: () => download(file) }
+		];
 		return [
-			...(isFile(file) ? [{ label: 'Unduh', icon: 'download', onclick: () => download(file) } as const] : []),
+			...(isFile(file) ? open : []),
 			{ label: 'Ganti nama', icon: 'edit', onclick: ask('rename') },
 			{ label: 'Pindahkan', icon: 'drive_file_move', onclick: ask('move') },
 			{ label: 'Salin', icon: 'content_copy', onclick: ask('copy') },

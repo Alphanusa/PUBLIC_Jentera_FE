@@ -1,4 +1,4 @@
-import { ApiError } from '../api/client';
+import { askApp } from '../app';
 import { connection } from '../connection';
 
 export type OutsideState = 'open' | 'saving' | 'saved' | 'retrying' | 'changed' | 'failed';
@@ -20,14 +20,7 @@ let latest = 0;
 
 async function ask(method: string, path = '', body?: object) {
 	const current = ++latest;
-	let response: Response;
-	try {
-		response = await fetch(`${connection.editor}${path}`, { method, body: body && JSON.stringify(body) });
-	} catch {
-		throw new ApiError(0, 'network', 'Aplikasi tidak menjawab. Tutup lalu buka lagi.');
-	}
-	const data = await response.json().catch(() => ({}));
-	if (!response.ok) throw new ApiError(response.status, data.error ?? 'unknown', data.message ?? 'Terjadi kesalahan di aplikasi.');
+	const data = await askApp<Answer>(method, `${connection.editor}${path}`, body);
 	// An older answer must not undo what a newer one shows.
 	if (current === latest) answer = data;
 }

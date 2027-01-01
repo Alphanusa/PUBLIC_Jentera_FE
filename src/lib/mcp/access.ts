@@ -16,6 +16,9 @@ export type AccessForm = {
 	accountIds: Record<string, boolean>;
 	mcps: 'all' | 'some';
 	mcpIds: Record<string, boolean>;
+	repos: 'all' | 'some';
+	/** By OWNER/NAME, as GitHub calls them. */
+	repoNames: Record<string, boolean>;
 };
 
 export const capabilityNames: Record<Capability, string> = { terminal: 'Terminal', files: 'File', agent: 'Codex dan Claude Code' };
@@ -35,11 +38,14 @@ export function noAccess(): AccessForm {
 		accounts: 'all',
 		accountIds: {},
 		mcps: 'some',
-		mcpIds: {}
+		mcpIds: {},
+		repos: 'some',
+		repoNames: {}
 	};
 }
 
-const marks = (items: { id: string }[]) => Object.fromEntries(items.map((item) => [item.id, true]));
+const mark = (names: string[]) => Object.fromEntries(names.map((name) => [name, true]));
+const marks = (items: { id: string }[]) => mark(items.map((item) => item.id));
 
 export function fromAccess(access: Connection['access']): AccessForm {
 	const has = (capability: Capability) => access.capabilities.includes(capability);
@@ -54,13 +60,17 @@ export function fromAccess(access: Connection['access']): AccessForm {
 		accountIds: marks(access.accounts),
 		mcps: access.all_mcps ? 'all' : 'some',
 		// A Jentera that is older than this app does not send them.
-		mcpIds: marks(access.mcps ?? [])
+		mcpIds: marks(access.mcps ?? []),
+		repos: access.all_repos ? 'all' : 'some',
+		repoNames: mark(access.repos ?? [])
 	};
 }
 
 export const folderNames = (folders: string[]) => folders.map((folder) => (folder === projectFolder ? 'Folder project' : folder)).join(', ') || 'Semua folder';
 
 export const mcpNames = (access: Connection['access']) => (access.all_mcps ? 'Semua MCP' : (access.mcps ?? []).map((m) => m.name).join(', ') || 'Tidak ada');
+
+export const repoNames = (access: Connection['access']) => (access.all_repos ? 'Semua repo' : (access.repos ?? []).join(', ') || 'Tidak ada');
 
 const paths = (form: AccessForm) => (form.folders === 'all' ? [] : form.folderPaths.split('\n').map((line) => line.trim()).filter(Boolean));
 
@@ -77,7 +87,9 @@ export function toAccess(form: AccessForm): ConnectionAccessInput {
 		all_accounts: form.accounts === 'all',
 		account_ids: form.accounts === 'all' ? [] : picked(form.accountIds),
 		all_mcps: form.mcps === 'all',
-		mcp_ids: form.mcps === 'all' ? [] : picked(form.mcpIds)
+		mcp_ids: form.mcps === 'all' ? [] : picked(form.mcpIds),
+		all_repos: form.repos === 'all',
+		repos: form.repos === 'all' ? [] : picked(form.repoNames)
 	};
 }
 

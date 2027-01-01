@@ -30,6 +30,8 @@ export function describeRequest(request: AccessRequest): Description {
 			};
 		case 'mcp':
 			return { title: `Minta memakai MCP ${name(request.mcp)}`, effect: 'MCP ini ditambahkan ke izin aplikasinya, untuk semua chat di sana. Aturan setiap tool tetap berlaku.' };
+		case 'repo':
+			return { title: `Minta membuka repo ${request.repo ?? ''}`, effect: 'Git di sana sedang menunggu jawabanmu. Repo ini ditambahkan ke izin aplikasinya, untuk semua chat di sana.' };
 		case 'mcp_call':
 			return { title: `Mau memakai ${request.tool} di ${name(request.mcp)}`, effect: 'Yang dijalankan persis isi di atas, satu kali.' };
 		case 'mcp_pause':

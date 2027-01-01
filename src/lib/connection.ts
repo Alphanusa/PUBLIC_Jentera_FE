@@ -35,6 +35,14 @@ export const connection = {
 		return told('editor');
 	},
 
+	/**
+	 * Where the desktop app opens GitHub in the browser of this computer, or undefined in a
+	 * browser, which goes there by itself.
+	 */
+	get github() {
+		return told('github');
+	},
+
 	/** Leaves the app for a page of the backend or of Logto, which later returns the user here. */
 	leave(target: string) {
 		location.assign(resolve(target));
@@ -42,7 +50,7 @@ export const connection = {
 };
 
 /** What the desktop app adds to the page. A browser has none of it. */
-function told(name: 'address' | 'editor') {
+function told(name: 'address' | 'editor' | 'github') {
 	return document.querySelector<HTMLMetaElement>(`meta[name="jentera-${name}"]`)?.content;
 }
 

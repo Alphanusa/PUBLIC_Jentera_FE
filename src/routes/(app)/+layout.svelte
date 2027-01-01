@@ -28,7 +28,7 @@
 		{ href: '/project', label: 'Project', icon: 'folder_open', needs: 'session:read' },
 		{ href: '/server', label: 'Server', icon: 'dns', needs: 'server:read' },
 		{ href: '/file', label: 'File', icon: 'draft', needs: 'session:control' },
-		{ href: '/koneksi', label: 'Koneksi MCP', icon: 'conversion_path', needs: 'mcp:manage' },
+		{ href: '/koneksi', label: 'Koneksi', icon: 'conversion_path', needs: 'mcp:manage' },
 		{ href: '/akun-ai', label: 'Akun AI', icon: 'badge', needs: 'session:read' },
 		{ href: '/audit', label: 'Audit', icon: 'history', needs: 'session:read' },
 		{ href: '/pengaturan', label: 'Pengaturan', icon: 'settings' }

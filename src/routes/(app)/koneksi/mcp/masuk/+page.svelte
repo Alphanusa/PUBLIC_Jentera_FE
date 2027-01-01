@@ -25,7 +25,7 @@
 	<PageHead title="Login MCP" />
 	{#if action.error || !state}
 		<Alert tone="danger" title={action.error ?? 'Alamat ini tidak lengkap.'}>Login belum tersimpan. Coba lagi dari halaman MCP-nya.</Alert>
-		<div><Button icon="arrow_back" href="/koneksi">Ke Koneksi MCP</Button></div>
+		<div><Button icon="arrow_back" href="/koneksi">Ke Koneksi</Button></div>
 	{:else}
 		<p class="muted" role="status">Menyimpan login</p>
 	{/if}

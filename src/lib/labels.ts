@@ -1,4 +1,4 @@
-import type { AIAccountServer, AIProvider, AIRun, AuditEvent, MCP, MCPRule, Server, Session, Task, TaskList } from './api/client';
+import type { AIAccountServer, AIProvider, AIRun, AuditEvent, GitApp, MCP, MCPRule, Server, Session, Task, TaskList } from './api/client';
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
@@ -108,6 +108,9 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'mcp.login': 'Login MCP',
 	'mcp.call': 'Memakai tool MCP',
 	'mcp.restore_point': 'Menyimpan titik balik',
+	'git.connect': 'Menghubungkan GitHub',
+	'git.disconnect': 'Memutus GitHub',
+	'git.token': 'Membuka repo GitHub',
 	'ai_account.create': 'Menambah akun AI',
 	'ai_account.update': 'Mengubah akun AI',
 	'ai_account.delete': 'Menghapus akun AI',
@@ -150,6 +153,12 @@ export const mcpStatus: Record<MCP['status'], Look> = {
 	ready: { label: 'Siap dipakai', tone: 'success', icon: 'check_circle' },
 	login_needed: { label: 'Perlu login', tone: 'warning', icon: 'login' },
 	failed: { label: 'Belum bisa dipakai', tone: 'danger', icon: 'error' }
+};
+
+export const gitStatus: Record<GitApp['status'], Look> = {
+	ready: { label: 'Terhubung', tone: 'success', icon: 'check_circle' },
+	not_installed: { label: 'Repo belum dipilih', tone: 'warning', icon: 'hourglass_top' },
+	failed: { label: 'Tidak bisa dipakai', tone: 'danger', icon: 'error' }
 };
 
 export const mcpRules: Record<MCPRule, string> = { allow: 'Langsung boleh', ask: 'Tanya dulu', off: 'Mati' };

@@ -94,7 +94,7 @@
 		<div class="panel stack">
 			<h2>Belum ada project</h2>
 			<p class="muted">Project muncul sendiri saat AI di chat mulai bekerja lewat Jentera.</p>
-			{#if user.can('mcp:manage')}<div><Button icon="conversion_path" href="/koneksi">Buka Koneksi MCP</Button></div>{/if}
+			{#if user.can('mcp:manage')}<div><Button icon="conversion_path" href="/koneksi">Buka Koneksi</Button></div>{/if}
 		</div>
 	{:else if projects && !project}
 		<Alert tone="warning" title="Project ini tidak ditemukan" />
@@ -159,7 +159,7 @@
 						<Menu label="chat {chat.label}" items={chatItems(chat)} />
 					</div>
 				{/each}
-				{#if user.can('mcp:manage')}<Button icon="conversion_path" href="/koneksi">Buka Koneksi MCP</Button>{/if}
+				{#if user.can('mcp:manage')}<Button icon="conversion_path" href="/koneksi">Buka Koneksi</Button>{/if}
 			</section>
 		</div>
 	{:else}

@@ -75,7 +75,7 @@
 <div class="page">
 	<PageHead title={mcp?.name ?? 'MCP'} subtitle={mcp?.url}>
 		{#snippet actions()}
-			<Button kind="ghost" icon="arrow_back" href="/koneksi">Koneksi MCP</Button>
+			<Button kind="ghost" icon="arrow_back" href="/koneksi">Koneksi</Button>
 			{#if mcp}
 				{#if mine}<Button icon="edit" onclick={() => (dialog = 'edit')}>Ubah</Button>{/if}
 				<Button icon="delete" onclick={() => (dialog = 'delete')}>Hapus</Button>

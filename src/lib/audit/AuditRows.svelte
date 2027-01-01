@@ -18,7 +18,7 @@
 
 	/** The most useful part of the details: what was run, or why. */
 	function detail(event: AuditEvent): string {
-		const parts = ['command', 'tool', 'label', 'reason', 'note', 'error'].map((key) => event.details[key]);
+		const parts = ['command', 'tool', 'label', 'account', 'repo', 'reason', 'note', 'error'].map((key) => event.details[key]);
 		if (event.details.arguments !== undefined) parts.splice(2, 0, JSON.stringify(event.details.arguments));
 		if (Array.isArray(event.details.fields)) parts.push(`Diubah: ${event.details.fields.join(', ')}`);
 		if (event.details.for_chat) parts.push('Untuk seluruh chat itu');

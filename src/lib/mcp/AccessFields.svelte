@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, call, type MCP } from '#lib/api/client.ts';
+	import { api, call, type GitApp, type MCP } from '#lib/api/client.ts';
 	import { accountName } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Choice from '#lib/ui/Choice.svelte';
@@ -8,15 +8,19 @@
 	import { user } from '#lib/user.svelte.ts';
 	import type { AccessForm } from './access';
 
-	/** `owner` is whose connection it is: only their MCP servers can be used by it. */
+	/** `owner` is whose connection it is: only their MCP servers and repos can be used by it. */
 	let { form = $bindable(), app, owner = user.me?.id }: { form: AccessForm; app: string; owner?: string } = $props();
 	const id = $props.id();
 	const servers = $derived([...live.servers.values()].sort((a, b) => a.name.localeCompare(b.name)));
 	const accounts = $derived([...live.accounts.values()].filter((a) => a.can_use || form.accountIds[a.id]));
 	let all = $state.raw<MCP[]>([]);
+	let apps = $state.raw<GitApp[]>([]);
 	const mcps = $derived(all.filter((m) => m.owner.id === owner));
 	// Without the list, what was picked before stays as it is.
 	void call(api.GET('/v1/mcps')).then(({ data }) => (all = data), () => {});
+	void call(api.GET('/v1/git/apps')).then(({ data }) => (apps = data), () => {});
+	/** Also what was picked before and GitHub does not show any more. */
+	const repos = $derived([...new Set([...apps.filter((a) => a.owner.id === owner).flatMap((a) => a.repos.map((r) => r.name)), ...Object.keys(form.repoNames)])].sort());
 </script>
 
 <fieldset>
@@ -63,6 +67,20 @@
 		{/if}
 	</fieldset>
 {/if}
+{#if form.capabilities.terminal && (repos.length || form.repos === 'all')}
+	<fieldset>
+		<legend>Repo GitHub yang boleh dibuka git</legend>
+		<Toggle label="Semua repo yang terhubung, termasuk yang ditambahkan nanti" bind:checked={() => form.repos === 'all', (on) => (form.repos = on ? 'all' : 'some')} />
+		{#if form.repos === 'some'}
+			<div class="picks">
+				{#each repos as repo (repo)}
+					<Toggle label={repo} bind:checked={() => !!form.repoNames[repo], (on) => (form.repoNames[repo] = on)} />
+				{/each}
+			</div>
+			<p class="caption">Repo lain ditanyakan dulu ke kamu saat git di sana memakainya.</p>
+		{/if}
+	</fieldset>
+{/if}
 {#if mcps.length}
 	<fieldset>
 		<legend>MCP lain yang boleh dipakai</legend>
@@ -81,5 +99,5 @@
 	fieldset { display: flex; flex-direction: column; gap: var(--space-2); padding: 0; border: 0; min-width: 0; }
 	legend { padding: 0 0 var(--space-2); font: 600 12px/1.4 var(--font-sans); }
 	.more { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
-	.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+	.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-2); max-height: 280px; padding: var(--space-2) var(--space-3); overflow: auto; overflow-wrap: anywhere; }
 </style>

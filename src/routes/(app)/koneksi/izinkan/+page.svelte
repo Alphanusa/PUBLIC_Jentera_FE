@@ -86,7 +86,7 @@
 	{#if error}
 		<h1>Aplikasi ini tidak bisa disambungkan</h1>
 		<Alert tone="danger" title={problems[error] ?? 'Permintaannya tidak bisa dibaca.'}>Tidak ada akses yang diberikan. Coba sambungkan lagi dari aplikasi AI-nya.</Alert>
-		<div><Button icon="arrow_back" href="/koneksi">Ke Koneksi MCP</Button></div>
+		<div><Button icon="arrow_back" href="/koneksi">Ke Koneksi</Button></div>
 	{:else if !allowed}
 		<h1>Aplikasi AI mau mengakses Jentera</h1>
 		<Alert tone="warning" title="Akunmu tidak punya izin menyambungkan aplikasi AI">Izin yang dibutuhkan: mcp:manage.</Alert>
@@ -95,7 +95,7 @@
 	{:else if gone || !id}
 		<h1>Permintaan ini sudah tidak berlaku</h1>
 		<p class="muted">Permintaan berlaku 15 menit dan hanya bisa dijawab sekali. Coba sambungkan lagi dari aplikasi AI-nya.</p>
-		<div><Button icon="arrow_back" href="/koneksi">Ke Koneksi MCP</Button></div>
+		<div><Button icon="arrow_back" href="/koneksi">Ke Koneksi</Button></div>
 	{:else if loading.error}
 		<Alert tone="danger" title={loading.error}><Button kind="ghost" icon="refresh" onclick={load}>Coba lagi</Button></Alert>
 	{:else if request}

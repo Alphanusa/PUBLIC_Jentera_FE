@@ -1,6 +1,6 @@
 import { test as base, type Page, type WebSocketRoute } from '@playwright/test';
 import type {
-	AccessRequest, Activity, AIAccount, AIRun, Approval, AuditEvent, Connection, Emergency, MCP, Me, Project, RemoteFile, Server, ServerAI, Session, Task, TaskList
+	AccessRequest, Activity, AIAccount, AIRun, Approval, AuditEvent, Connection, Emergency, GitApp, MCP, Me, Project, RemoteFile, Server, ServerAI, Session, Task, TaskList
 } from '../src/lib/api/client';
 
 /** Stand-in for the backend. The data below exists only in these tests. */
@@ -88,14 +88,14 @@ export const connection = (change: Partial<Connection> = {}): Connection => ({
 	id: uuid(60), app: { name: 'ChatGPT', host: 'chatgpt.com' }, label: 'ChatGPT', owner: { id: me.id, name: me.name }, status: 'active',
 	access: {
 		all_servers: false, servers: [ref(10, 'dev-jkt-01')], folders: ['/srv'], capabilities: ['terminal', 'files'], all_accounts: true, accounts: [],
-		all_mcps: false, mcps: []
+		all_mcps: false, mcps: [], all_repos: false, repos: []
 	},
 	chat_account: null, chats: 1, active_sessions: 1, last_used_at: at(-1), created_at: at(-600), ...change
 });
 
 export const accessRequest = (change: Partial<AccessRequest> = {}): AccessRequest => ({
 	id: uuid(70), connection: ref(60, 'ChatGPT'), chat: ref(61, 'Booking API'), kind: 'server', server: ref(10, 'dev-jkt-01'), folder: null,
-	session: null, task_list: null, account: null, task: null, mcp: null, tool: null, arguments: null, purpose: null, step: null, reason: 'Memeriksa log deploy', status: 'pending', decided_by: null, decided_at: null, created_at: at(-1), ...change
+	session: null, task_list: null, account: null, task: null, mcp: null, tool: null, repo: null, arguments: null, purpose: null, step: null, reason: 'Memeriksa log deploy', status: 'pending', decided_by: null, decided_at: null, created_at: at(-1), ...change
 });
 
 export const task = (n: number, change: Partial<Task> = {}): Task => ({
@@ -145,6 +145,13 @@ export const mcp = (change: Partial<MCP> = {}): MCP => ({
 	created_at: at(-600), ...change
 });
 
+export const gitApp = (change: Partial<GitApp> = {}): GitApp => ({
+	id: uuid(95), provider: 'github', name: 'Jentera contoh 1a2b3c', account: 'contoh', organization: true, owner: { id: me.id, name: me.name }, status: 'ready', problem: null,
+	all_repos: false, repos: [{ name: 'contoh/api', private: true }, { name: 'contoh/web', private: false }],
+	install_url: 'https://github.com/apps/jentera-contoh-1a2b3c/installations/new', settings_url: 'https://github.com/organizations/contoh/settings/apps/jentera-contoh-1a2b3c',
+	checked_at: at(-1), created_at: at(-600), ...change
+});
+
 export const activity = (n: number, change: Partial<Activity> = {}): Activity => ({
 	id: uuid(200 + n), purpose: 'Desain halaman login', actor: { id: me.id, name: me.name }, connection: ref(60, 'ChatGPT'), chat: ref(61, 'Booking API'), parent: null, agent: null,
 	step: null, started_at: at(-30), last_at: at(-1), open: true, ended_at: null, total: 0, failed: 0, notable: 0, summary: [], ...change
@@ -164,6 +171,7 @@ export class Backend {
 	connections: Connection[] = [];
 	projects: Project[] = [];
 	mcps: MCP[] = [];
+	gitApps: GitApp[] = [];
 	activities: Activity[] = [];
 	emergency: Emergency = { stopped: false, by: null, at: null, note: '', sessions: [] };
 	audit: AuditEvent[] = [event(1), event(2, { action: 'sudo.approve', details: { command: 'systemctl reload caddy' } })];
@@ -247,6 +255,7 @@ export class Backend {
 		if (key === 'GET /v1/access-requests') return list(this.accessRequests);
 		if (key === 'GET /v1/connections') return list(this.connections);
 		if (key === 'GET /v1/mcps') return list(this.mcps);
+		if (key === 'GET /v1/git/apps') return list(this.gitApps);
 		if (key === 'GET /v1/activities') return list(this.activities.filter((a) => (a.parent?.id ?? null) === url.searchParams.get('parent_id')));
 		if (key === 'GET /v1/projects') return list(this.projects);
 		if (key === 'GET /v1/ai-actions' || key === 'GET /v1/ai/runs' || key === 'GET /v1/auth/logins') return list([]);

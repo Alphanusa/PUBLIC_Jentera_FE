@@ -268,6 +268,15 @@ test.describe('terminal', () => {
 		await expect(open.getByRole('link')).toHaveCount(1);
 		expect(backend.calls).toEqual([]);
 	});
+
+	test('nama sesi yang panjang dipotong di dalam tab', async ({ page, backend }) => {
+		const name = 'Android: penerimaan UnifiedPush dan status struk Aurelia';
+		backend.sessions = [session({ name })];
+		await page.goto(path);
+		const tab = page.getByRole('navigation', { name: 'Terminal terbuka' }).getByRole('link', { name });
+		await expect(tab).toBeVisible();
+		expect(await tab.evaluate((link) => link.scrollWidth - link.clientWidth)).toBe(0);
+	});
 });
 
 test.describe('izin sudo', () => {

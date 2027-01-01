@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { live } from '#lib/live.svelte.ts';
-	import { when } from '#lib/text.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import { originOf } from './skill';
 </script>
 
 <!-- What an AI wrote is only answered on the page of the skill, where all of it can be read. -->
@@ -10,9 +10,9 @@
 	{const proposal = $derived(skill.proposal!)}
 	<article class="panel" aria-label="Usulan skill {skill.name}">
 		<div class="what">
-			<h3>{skill.active ? `AI mau mengubah skill ${skill.name}` : `AI mengusulkan skill baru: ${skill.name}`}</h3>
-			<p class="caption">{[proposal.app.name, proposal.chat.name && `chat ${proposal.chat.name}`, when(proposal.created_at)].filter(Boolean).join(', ')}</p>
-			<p><span class="muted">Alasan menurut AI:</span> {proposal.reason}</p>
+			<h3>{proposal.agent ? 'Worker' : 'AI'} {skill.active ? `mau mengubah skill ${skill.name}` : `mengusulkan skill baru: ${skill.name}`}</h3>
+			<p class="caption">{originOf(proposal)}</p>
+			{#if proposal.reason}<p><span class="muted">Alasan menurut AI:</span> {proposal.reason}</p>{/if}
 		</div>
 		{#if proposal.scripts}<Badge tone="warning">Berisi script</Badge>{/if}
 		<Button kind="primary" icon="visibility" href="/skill/{skill.id}">Periksa</Button>

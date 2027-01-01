@@ -2010,7 +2010,7 @@ export interface paths {
          */
         get: operations["getSkill"];
         /**
-         * Ubah skill, atau setujui usulan leader
+         * Ubah skill, atau setujui usulan AI
          * @description Butuh `mcp:manage`. Semua isian wajib dikirim. Yang dikirim menjadi isi skill, dan usulannya dihapus. Jadi menyetujui
          *     usulan berarti mengirim isi usulan yang dilihat user, boleh dengan perubahan. Agent yang sedang berjalan tetap memakai
          *     isi lama.
@@ -2039,8 +2039,8 @@ export interface paths {
         get?: never;
         /**
          * Nonaktifkan skill, atau aktifkan lagi
-         * @description Butuh `mcp:manage`. Skill yang nonaktif tetap tersimpan, tetapi tidak terlihat oleh leader maupun agent, dan leader tidak
-         *     bisa mengusulkan perubahannya. Tugas yang masih antre dan memilih skill ini dimulai tanpa skill itu.
+         * @description Butuh `mcp:manage`. Skill yang nonaktif tetap tersimpan, tetapi tidak terlihat oleh leader maupun agent, dan perubahannya
+         *     tidak bisa diusulkan. Tugas yang masih antre dan memilih skill ini dimulai tanpa skill itu.
          */
         put: operations["enableSkill"];
         post?: never;
@@ -2068,7 +2068,7 @@ export interface paths {
         /**
          * Ganti isi satu file skill
          * @description Butuh `mcp:manage`. Filenya harus sudah ada di skill. `If-Match` berisi `ETag` dari saat membaca, atau `*` untuk menimpa apa
-         *     pun isinya. `409 file_changed` kalau isinya sudah berubah. Usulan leader tetap menunggu. Jawabannya membawa `ETag` yang baru.
+         *     pun isinya. `409 file_changed` kalau isinya sudah berubah. Usulan AI tetap menunggu. Jawabannya membawa `ETag` yang baru.
          */
         put: operations["writeSkillFile"];
         post?: never;
@@ -2091,7 +2091,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Tolak usulan leader
+         * Tolak usulan AI
          * @description Butuh `mcp:manage`. Skill yang belum pernah disetujui ikut terhapus. `409 no_proposal` kalau usulannya sudah tidak ada.
          */
         delete: operations["rejectSkillProposal"];
@@ -3352,20 +3352,27 @@ export interface components {
             leader: boolean;
             /** @description `false` kalau user menonaktifkannya. AI tidak melihatnya sama sekali. */
             enabled: boolean;
-            /** @description `false` untuk skill baru dari leader yang belum disetujui. Skill itu belum dipakai siapa pun. */
+            /** @description `false` untuk skill baru dari AI yang belum disetujui. Skill itu belum dipakai siapa pun. */
             active: boolean;
             /** @description Ada file yang bisa dijalankan */
             scripts: boolean;
-            /** @description Yang diusulkan leader dan menunggu persetujuan user */
+            /** @description Yang diusulkan leader atau worker-nya, dan menunggu persetujuan user */
             proposal: {
                 about: string;
                 needs: string;
                 worker: components["schemas"]["SkillWorker"];
                 scripts: boolean;
-                /** @description Alasan dari leader */
+                /** @description Alasan dari AI. Kosong kalau worker tidak menulisnya. */
                 reason: string;
                 chat: components["schemas"]["Ref"];
                 app: components["schemas"]["Ref"];
+                /** @description Worker yang mengusulkannya. `null` kalau leader sendiri. */
+                agent: {
+                    /** @enum {string} */
+                    provider: "codex" | "claude";
+                    session: components["schemas"]["Ref"];
+                    task: components["schemas"]["Ref"] | null;
+                } | null;
                 /** Format: date-time */
                 created_at: string;
             } | null;

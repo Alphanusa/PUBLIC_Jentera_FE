@@ -43,7 +43,7 @@ Jalankan `npx playwright install chromium` sekali sebelum `npm run e2e`.
 | `src/lib/api/` | Client bertipe dari kontrak backend |
 | `src/lib/live.svelte.ts` | Data server, sesi, dan izin yang selalu diperbarui |
 | `src/lib/user.svelte.ts` | Login, logout, dan permission user |
-| `src/lib/connection.ts` | Alamat Jentera, pembukaan WebSocket, perpindahan ke Logto, dan yang hanya ada di aplikasi desktop: editor di komputer user dan halaman Komputer ini |
+| `src/lib/connection.ts` | Alamat Jentera, pembukaan WebSocket, perpindahan ke Logto, dan pintu ke editor di komputer user, yang hanya ada di aplikasi desktop |
 
 Halaman dan komponen hanya mengenal kontrak API. Hanya `connection.ts` yang tahu di mana Jentera berjalan, jadi aplikasi desktop cukup mengganti file itu untuk memakai server lain atau engine lokal. Permission selalu dicek lewat `user.can()`.
 

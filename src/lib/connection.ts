@@ -35,11 +35,6 @@ export const connection = {
 		return told('editor');
 	},
 
-	/** Where the desktop app opens its page "Komputer ini", or undefined where there is none. */
-	get computer() {
-		return told('computer');
-	},
-
 	/** Leaves the app for a page of the backend or of Logto, which later returns the user here. */
 	leave(target: string) {
 		location.assign(resolve(target));
@@ -47,7 +42,7 @@ export const connection = {
 };
 
 /** What the desktop app adds to the page. A browser has none of it. */
-function told(name: 'address' | 'computer' | 'editor') {
+function told(name: 'address' | 'editor') {
 	return document.querySelector<HTMLMetaElement>(`meta[name="jentera-${name}"]`)?.content;
 }
 

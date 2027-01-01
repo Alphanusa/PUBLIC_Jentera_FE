@@ -105,7 +105,7 @@
 					{#each tabs.ids as id (id)}
 						{const name = $derived(live.sessions.get(id)?.name ?? 'Sesi')}
 						<span class={['tab', { active: id === current }]}>
-							<a href="/sesi/{id}" aria-current={id === current ? 'page' : undefined}><Icon name="terminal" />{name}</a>
+							<a href="/sesi/{id}" title={name} aria-current={id === current ? 'page' : undefined}><Icon name="terminal" /><span class="name">{name}</span></a>
 							<button type="button" aria-label="Tutup tab {name}, terminal tetap berjalan" onclick={() => closeTab(id)}>
 								<Icon name="close" size={16} />
 							</button>
@@ -148,7 +148,7 @@
 	.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 	.tabs { display: flex; flex: none; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--glass-2); }
 	.tab { display: flex; flex: none; align-items: center; height: var(--control-md); border-top: 2px solid transparent; }
-	.tab a { display: flex; align-items: center; gap: var(--space-2); max-width: 220px; height: 100%; padding-left: var(--space-3); color: var(--text-secondary); font-weight: 500; white-space: nowrap; }
+	.tab a { display: flex; align-items: center; gap: var(--space-2); max-width: 220px; height: 100%; padding-left: var(--space-3); color: var(--text-secondary); }
 	.tab button { display: grid; place-items: center; width: 32px; height: 100%; border: 0; background: none; color: var(--text-secondary); cursor: pointer; }
 	.active { border-color: var(--brand); background: var(--surface); }
 	.active a { color: var(--text); }

@@ -1970,6 +1970,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Skill milik user ini, dan panduan peran bawaan
+         * @description Butuh `mcp:manage`. Skill milik user lain tidak pernah terlihat, juga untuk `admin`. Isi filenya ada di
+         *     `GET /v1/skills/{id}`. Perubahannya dikirim sebagai event `skill.updated` berisi `id`.
+         */
+        get: operations["listSkills"];
+        put?: never;
+        /**
+         * Tambah skill
+         * @description Butuh `mcp:manage`. Skill langsung aktif. `409 name_taken`, atau `409 too_many_skills` kalau sudah ada 50.
+         */
+        post: operations["createSkill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/skills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Satu skill dengan semua filenya
+         * @description Butuh `mcp:manage`.
+         */
+        get: operations["getSkill"];
+        /**
+         * Ubah skill, atau setujui usulan leader
+         * @description Butuh `mcp:manage`. Semua isian wajib dikirim. Yang dikirim menjadi isi skill, dan usulannya dihapus. Jadi menyetujui
+         *     usulan berarti mengirim isi usulan yang dilihat user, boleh dengan perubahan. Agent yang sedang berjalan tetap memakai
+         *     isi lama.
+         */
+        put: operations["updateSkill"];
+        post?: never;
+        /**
+         * Hapus skill
+         * @description Butuh `mcp:manage`. Tugas yang masih antre dan memilih skill ini dimulai tanpa skill itu.
+         */
+        delete: operations["deleteSkill"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/skills/{id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Nonaktifkan skill, atau aktifkan lagi
+         * @description Butuh `mcp:manage`. Skill yang nonaktif tetap tersimpan, tetapi tidak terlihat oleh leader maupun agent, dan leader tidak
+         *     bisa mengusulkan perubahannya. Tugas yang masih antre dan memilih skill ini dimulai tanpa skill itu.
+         */
+        put: operations["enableSkill"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/skills/{id}/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Baca satu file skill, untuk editor di komputer user
+         * @description Butuh `mcp:manage`. Isi mentah, selalu `application/octet-stream`, dengan `ETag` yang dikirim balik lewat `If-Match` saat
+         *     menyimpan. Hanya untuk skill yang aktif, bukan usulan.
+         */
+        get: operations["readSkillFile"];
+        /**
+         * Ganti isi satu file skill
+         * @description Butuh `mcp:manage`. Filenya harus sudah ada di skill. `If-Match` berisi `ETag` dari saat membaca, atau `*` untuk menimpa apa
+         *     pun isinya. `409 file_changed` kalau isinya sudah berubah. Usulan leader tetap menunggu. Jawabannya membawa `ETag` yang baru.
+         */
+        put: operations["writeSkillFile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/skills/{id}/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Tolak usulan leader
+         * @description Butuh `mcp:manage`. Skill yang belum pernah disetujui ikut terhapus. `409 no_proposal` kalau usulannya sudah tidak ada.
+         */
+        delete: operations["rejectSkillProposal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agent-mcp/{id}": {
         parameters: {
             query?: never;
@@ -2968,7 +3098,7 @@ export interface components {
          */
         RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "git.connect" | "git.disconnect" | "git.token" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "git.connect" | "git.disconnect" | "git.token" | "skill.create" | "skill.update" | "skill.delete" | "skill.enable" | "skill.disable" | "skill.propose" | "skill.reject" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -3202,6 +3332,71 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /**
+         * @description Kapan agent yang dimulai leader mendapat skill ini. `chosen` kalau leader memilihnya untuk tugas itu, `always` di setiap tugas,
+         *     `never` tidak pernah.
+         * @enum {string}
+         */
+        SkillWorker: "chosen" | "always" | "never";
+        Skill: {
+            /** Format: uuid */
+            id: string;
+            /** @description Juga nama foldernya di server */
+            name: string;
+            /** @description Kegunaannya dalam satu kalimat. Hanya ini, `needs`, dan namanya yang masuk konteks AI sebelum skill dibaca, paling banyak 300 karakter. */
+            about: string;
+            /** @description Yang harus ada di server, misalnya Python 3 atau Linux. Boleh kosong. */
+            needs: string;
+            worker: components["schemas"]["SkillWorker"];
+            /** @description Leader juga melihat nama dan kegunaannya di setiap chat baru */
+            leader: boolean;
+            /** @description `false` kalau user menonaktifkannya. AI tidak melihatnya sama sekali. */
+            enabled: boolean;
+            /** @description `false` untuk skill baru dari leader yang belum disetujui. Skill itu belum dipakai siapa pun. */
+            active: boolean;
+            /** @description Ada file yang bisa dijalankan */
+            scripts: boolean;
+            /** @description Yang diusulkan leader dan menunggu persetujuan user */
+            proposal: {
+                about: string;
+                needs: string;
+                worker: components["schemas"]["SkillWorker"];
+                scripts: boolean;
+                /** @description Alasan dari leader */
+                reason: string;
+                chat: components["schemas"]["Ref"];
+                app: components["schemas"]["Ref"];
+                /** Format: date-time */
+                created_at: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SkillDetail: components["schemas"]["Skill"] & {
+            content: components["schemas"]["SkillContent"];
+            /** @description Isi dari `proposal` */
+            proposed: components["schemas"]["SkillContent"] | null;
+        };
+        SkillContent: {
+            /** @description Isi `SKILL.md`, tanpa front matter. Kosong kalau `active` false. */
+            text: string;
+            /** @description File lain di foldernya, urut path */
+            files: {
+                path: string;
+                text?: string;
+                /**
+                 * Format: byte
+                 * @description Untuk file yang bukan teks, sebagai ganti `text`
+                 */
+                data?: string;
+                /** @description Ukuran dalam byte */
+                size: number;
+                /** @description Bisa dijalankan, dilihat dari nama dan awal isinya */
+                script: boolean;
+            }[];
+        };
         /** @description GitHub App yang dibuat user dari Jentera. Kuncinya tidak pernah keluar dari Jentera. */
         GitApp: {
             /** Format: uuid */
@@ -3383,6 +3578,8 @@ export interface components {
             effort: string | null;
             /** @description MCP dari pusat MCP yang boleh dipakai agent tugas ini */
             mcps: components["schemas"]["Ref"][];
+            /** @description Nama skill yang dipilih leader untuk tugas ini. Yang `always` tidak disebut. */
+            skills: string[];
             /** @description Batas waktu agent bekerja tanpa jeda */
             max_minutes: number;
             /** @description Tugas di daftar yang sama yang harus `done` dulu */
@@ -3757,7 +3954,7 @@ export interface components {
         };
         /**
          * @description `approval` permintaan sudo menunggu, hanya sampai ke pemilik `sudo:approve`, atau AI meminta akses
-         *     maupun kendali sesi, hanya sampai ke pemilik koneksinya yang punya `mcp:manage`. `agent_waiting` AI
+         *     maupun kendali sesi, atau mengusulkan skill, hanya sampai ke pemilik koneksinya yang punya `mcp:manage`. `agent_waiting` AI
          *     menunggu jawaban, `agent_done` selesai, `agent_failed` gagal. `ai_login` akun AI hampir atau
          *     sudah ter-logout.
          * @enum {string}
@@ -3942,6 +4139,18 @@ export interface components {
                 };
             };
         };
+        /** @description Skill */
+        Skill: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["SkillDetail"];
+                };
+            };
+        };
         /** @description Permintaan akses */
         AccessRequest: {
             headers: {
@@ -4049,7 +4258,34 @@ export interface components {
         Page: number;
         Size: number;
     };
-    requestBodies: never;
+    requestBodies: {
+        Skill: {
+            content: {
+                "application/json": {
+                    name: string;
+                    about: string;
+                    needs: string;
+                    worker: components["schemas"]["SkillWorker"];
+                    leader: boolean;
+                    /** @description Paling banyak 200 file, dan 2 MB untuk semuanya */
+                    content: {
+                        /** @description Paling besar 64 KB */
+                        text: string;
+                        files: {
+                            /** @description Path di dalam folder skill, seperti `scripts/check.sh` */
+                            path: string;
+                            text?: string;
+                            /**
+                             * Format: byte
+                             * @description Untuk file yang bukan teks, sebagai ganti `text`
+                             */
+                            data?: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     headers: never;
     pathItems: never;
 }
@@ -6613,6 +6849,197 @@ export interface operations {
             200: components["responses"]["GitApp"];
             404: components["responses"]["Error"];
             502: components["responses"]["Error"];
+        };
+    };
+    listSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar skill, urut nama */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            skills: components["schemas"]["Skill"][];
+                            /** @description Panduan bawaan Jentera, yang tidak bisa diubah */
+                            roles: {
+                                leader: string;
+                                worker: string;
+                            };
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    createSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Skill"];
+        responses: {
+            201: components["responses"]["Skill"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    getSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Skill"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Skill"];
+        responses: {
+            200: components["responses"]["Skill"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    deleteSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    enableSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Skill"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    readSkillFile: {
+        parameters: {
+            query: {
+                /** @description `SKILL.md`, atau path dari `content.files` */
+                path: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Isi file */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    writeSkillFile: {
+        parameters: {
+            query: {
+                /** @description `SKILL.md`, atau path dari `content.files` */
+                path: string;
+            };
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            200: components["responses"]["Message"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    rejectSkillProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     agentMCP: {

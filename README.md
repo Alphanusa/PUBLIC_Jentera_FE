@@ -1,6 +1,6 @@
 # Jentera Web
 
-Aplikasi web Jentera: server dan komputer, terminal SSH di browser, file, rekaman terminal, persetujuan sudo, akun Codex dan Claude Code, tugas yang dibagi AI, koneksi MCP, GitHub, stop darurat, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya layar yang sama nanti bisa dipakai di aplikasi desktop.
+Aplikasi web Jentera: server dan komputer, terminal SSH di browser, file, rekaman terminal, persetujuan sudo, akun Codex dan Claude Code, tugas yang dibagi AI, koneksi MCP, GitHub, skill untuk AI, stop darurat, dan audit. Dibuat dengan SvelteKit sebagai SPA statis, supaya layar yang sama nanti bisa dipakai di aplikasi desktop.
 
 ## Menjalankan di laptop
 
@@ -38,7 +38,7 @@ Jalankan `npx playwright install chromium` sekali sebelum `npm run e2e`.
 | `src/routes/` | Halaman |
 | `src/lib/ui/` | Komponen umum tanpa data Jentera |
 | `src/lib/{inventory,session,terminal,recording,files,approval,audit}/` | Server, sesi, rekaman, file, izin sudo, dan audit |
-| `src/lib/{ai,tasks,mcp,git}/` | Akun AI dan langkahnya, tugas, koneksi MCP, serta GitHub |
+| `src/lib/{ai,tasks,mcp,git,skills}/` | Akun AI dan langkahnya, tugas, koneksi MCP, GitHub, serta skill |
 | `src/lib/{emergency,push,settings}/` | Stop darurat, notifikasi browser, dan pengaturan |
 | `src/lib/api/` | Client bertipe dari kontrak backend |
 | `src/lib/live.svelte.ts` | Data server, sesi, dan izin yang selalu diperbarui |

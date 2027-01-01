@@ -5,6 +5,7 @@
 	import { providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import AccessRequests from '#lib/mcp/AccessRequests.svelte';
+	import SkillProposals from '#lib/skills/SkillProposals.svelte';
 	import { needsUser } from '#lib/tasks/tasks.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -19,7 +20,7 @@
 	const asking = $derived(running.filter((s) => s.agent?.state === 'waiting_input'));
 	const tasks = $derived([...live.taskLists.values()].filter((l) => l.status === 'active' || l.status === 'paused').flatMap((l) => l.tasks));
 	const attention = $derived(tasks.filter(needsUser).length);
-	const total = $derived(waiting.length + live.accessRequests.size + asking.length);
+	const total = $derived(waiting.length + live.accessRequests.size + live.proposals.length + asking.length);
 	const servers = $derived([...live.servers.values()]);
 	const connected = $derived(servers.filter((s) => s.status === 'connected').length);
 	const away = $derived(servers.filter((s) => s.status !== 'connected' && s.status !== 'disabled').map((s) => s.name));
@@ -41,6 +42,7 @@
 	</PageHead>
 
 	<AccessRequests />
+	<SkillProposals />
 	{#if waiting.length || asking.length}
 		<div class="grid wide">
 			{#each waiting.slice(0, 4) as approval (approval.id)}

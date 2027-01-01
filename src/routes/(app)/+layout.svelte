@@ -29,6 +29,7 @@
 		{ href: '/server', label: 'Server', icon: 'dns', needs: 'server:read' },
 		{ href: '/file', label: 'File', icon: 'draft', needs: 'session:control' },
 		{ href: '/koneksi', label: 'Koneksi', icon: 'conversion_path', needs: 'mcp:manage' },
+		{ href: '/skill', label: 'Skill', icon: 'menu_book', needs: 'mcp:manage' },
 		{ href: '/akun-ai', label: 'Akun AI', icon: 'badge', needs: 'session:read' },
 		{ href: '/audit', label: 'Audit', icon: 'history', needs: 'session:read' },
 		{ href: '/pengaturan', label: 'Pengaturan', icon: 'settings' }
@@ -79,7 +80,7 @@
 	/** How many entries the bottom bar of a phone has room for, next to "Lainnya". */
 	const onPhone = 4;
 	let more = $state<HTMLElement>();
-	const pending = $derived(live.pending.length + live.accessRequests.size);
+	const pending = $derived(live.pending.length + live.accessRequests.size + live.proposals.length);
 </script>
 
 {#snippet entry(item: (typeof nav)[number], className: string, onclick?: () => void)}

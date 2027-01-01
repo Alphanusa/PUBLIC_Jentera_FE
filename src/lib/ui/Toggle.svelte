@@ -12,6 +12,7 @@
 	label { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 	input {
 		appearance: none;
+		flex: none;
 		width: 36px;
 		height: 20px;
 		border: 1px solid var(--border);

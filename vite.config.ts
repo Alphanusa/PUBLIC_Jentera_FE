@@ -27,7 +27,8 @@ export default defineConfig({
 					'connect-src': ['self'],
 					'object-src': ['none'],
 					'base-uri': ['self'],
-					'form-action': ['self']
+					// A new GitHub App is filled in with a form that the browser sends there.
+					'form-action': ['self', 'https://github.com']
 				}
 			}
 		})

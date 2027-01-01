@@ -42,6 +42,7 @@
 			<p class="caption">{from(request)}</p>
 			{#if request.purpose}<p><span class="muted">Tujuan menurut AI:</span> {request.purpose}{request.step ? `, langkah ${request.step}` : ''}</p>{/if}
 			{#if request.kind === 'mcp_pause'}<p>{request.reason}</p>
+			{:else if request.kind === 'repo'}<p><span class="muted">Yang meminta:</span> {request.reason}</p>
 			{:else if request.reason || request.kind !== 'mcp_call'}<p><span class="muted">Alasan menurut AI:</span> {request.reason || 'tidak disebutkan'}</p>{/if}
 			{#if request.arguments}<Arguments value={request.arguments} />{/if}
 			<p class="caption">{text.effect}</p>

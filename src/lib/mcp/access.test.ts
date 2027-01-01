@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { accessProblem, fromAccess, noAccess, toAccess } from './access';
 
 test('opens nothing by itself', () => {
-	expect(toAccess(noAccess())).toMatchObject({ server_ids: [], all_mcps: false, mcp_ids: [] });
+	expect(toAccess(noAccess())).toMatchObject({ server_ids: [], all_mcps: false, mcp_ids: [], all_repos: false, repos: [] });
 	expect(accessProblem(noAccess())).toBe('Pilih minimal satu server');
 });
 
@@ -29,9 +29,10 @@ test('never turns "no folder" into every folder', () => {
 test.each([[['/srv']], [['project_folder']], [['project_folder', '/srv']], [[]]])('keeps an existing access as it is: %j', (folders: string[]) => {
 	const access = {
 		all_servers: false, servers: [{ id: 's', name: 'S' }], folders, capabilities: ['terminal' as const],
-		all_accounts: false, accounts: [{ id: 'a', name: 'A' }], all_mcps: false, mcps: [{ id: 'm', name: 'M' }]
+		all_accounts: false, accounts: [{ id: 'a', name: 'A' }], all_mcps: false, mcps: [{ id: 'm', name: 'M' }], all_repos: false, repos: ['contoh/api']
 	};
 	expect(toAccess(fromAccess(access))).toEqual({
-		all_servers: false, server_ids: ['s'], folders, capabilities: ['terminal'], all_accounts: false, account_ids: ['a'], all_mcps: false, mcp_ids: ['m']
+		all_servers: false, server_ids: ['s'], folders, capabilities: ['terminal'], all_accounts: false, account_ids: ['a'], all_mcps: false, mcp_ids: ['m'],
+		all_repos: false, repos: ['contoh/api']
 	});
 });

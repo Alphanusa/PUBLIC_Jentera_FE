@@ -33,6 +33,7 @@ export type ConnectionRequest = Schemas['ConnectionRequest'];
 export type AccessRequest = Schemas['AccessRequest'];
 export type MCP = Schemas['MCP'];
 export type MCPRule = Schemas['MCPRule'];
+export type GitApp = Schemas['GitApp'];
 export type MCPChange = paths['/v1/mcps/{id}']['patch']['requestBody']['content']['application/json'];
 export type Project = Schemas['Project'];
 export type Task = Schemas['Task'];

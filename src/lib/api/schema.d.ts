@@ -1525,7 +1525,7 @@ export interface paths {
          * @description Streamable HTTP untuk ChatGPT, Claude, Claude Code, dan Codex. Butuh access token dari `/oauth/token`,
          *     bukan cookie. Daftar tool ada di `docs/mcp.md`.
          *
-         *     Yang ditampilkan di halaman Koneksi MCP cukup alamat ini, `PUBLIC_URL/mcp`, dan dua perintah siap salin:
+         *     Yang ditampilkan di halaman Koneksi cukup alamat ini, `PUBLIC_URL/mcp`, dan dua perintah siap salin:
          *     `claude mcp add --transport http jentera PUBLIC_URL/mcp` dan `codex mcp add jentera --url PUBLIC_URL/mcp`.
          */
         post: operations["mcp"];
@@ -1699,7 +1699,7 @@ export interface paths {
          * @description Butuh `mcp:manage`. Untuk `server` dan `folder`, akses koneksi ditambah. Untuk `session` dan `task_list`,
          *     hanya objek itu yang dibuka. Untuk `handover`, kendali sesi pindah dari user ke chat itu. Untuk `account`, AI boleh
          *     memakai akun itu satu kali dalam 24 jam, atau untuk satu tugas; izin koneksinya tidak berubah. Untuk `mcp`, MCP itu
-         *     ditambahkan ke akses koneksi. Untuk `mcp_call`, hanya panggilan itu yang dijalankan, persis seperti di `arguments`. Untuk
+         *     ditambahkan ke akses koneksi, dan untuk `repo`, repo itu. Untuk `mcp_call`, hanya panggilan itu yang dijalankan, persis seperti di `arguments`. Untuk
          *     `mcp_pause`, AI boleh lanjut. `409 already_decided` kalau sudah dijawab.
          */
         post: operations["approveAccessRequest"];
@@ -1848,6 +1848,122 @@ export interface paths {
          *     tidak meminta login. `409 login_unsupported` di workspace Lokal, `409 login_failed` kalau MCP itu tidak bisa memulai login.
          */
         post: operations["startMCPLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/git/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Koneksi git
+         * @description Butuh `mcp:manage`. GitHub App milik user ini (`admin`: semua). Git di terminal dan agent milik `owner` memakainya tanpa
+         *     login. Perubahannya dikirim sebagai event `git.updated` berisi `id`.
+         */
+        get: operations["listGitApps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/git/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mulai menghubungkan GitHub
+         * @description Butuh `mcp:manage`. Urutannya:
+         *
+         *     1. Kirim browser ke `data.url` dengan form `POST` berisi satu field, `manifest`, yaitu `data.manifest` sebagai teks JSON.
+         *     2. User menekan "Create GitHub App" di GitHub. GitHub membuka `/koneksi/github?code=...&state=...`.
+         *     3. Halaman itu memanggil `/v1/git/github/finish`, lalu membuka `install_url`. User memilih repo di sana.
+         *     4. GitHub membuka `/koneksi/github?installation_id=...&setup_action=...`. Halaman itu memanggil `/v1/git/apps/{id}/check`. Nilai
+         *        di alamatnya tidak dipercaya; daftar repo dibaca dari GitHub.
+         *
+         *     Langkah 1 sampai 3 harus selesai dalam satu jam. `400 bad_organization`. Di workspace Lokal GitHub tidak membuka halaman
+         *     setelah langkah 3, karena alamatnya berubah setiap kali aplikasi dimulai.
+         */
+        post: operations["beginGitHub"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/git/github/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simpan GitHub App yang baru dibuat
+         * @description Butuh `mcp:manage`, dan harus user yang memulai. `404 git_expired` kalau sudah lewat waktunya atau sudah dipakai.
+         *     `502 github_unreachable` boleh dicoba lagi.
+         */
+        post: operations["finishGitHub"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/git/apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Putuskan GitHub
+         * @description Butuh `mcp:manage`. Token yang masih berlaku dicabut, dan pemasangan app di GitHub dihapus. Pendaftaran app-nya tetap ada di
+         *     GitHub sampai user menghapusnya di `settings_url`, karena hanya user yang bisa.
+         */
+        delete: operations["deleteGitApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/git/apps/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Baca ulang daftar repo dari GitHub
+         * @description Butuh `mcp:manage`. `502 github_unreachable` kalau GitHub tidak menjawab.
+         */
+        post: operations["checkGitApp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2852,7 +2968,7 @@ export interface components {
          */
         RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "git.connect" | "git.disconnect" | "git.token" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -3018,6 +3134,13 @@ export interface components {
             all_mcps?: boolean;
             /** @description Diabaikan kalau `all_mcps` true */
             mcp_ids?: string[];
+            /**
+             * @description Semua repo yang dibuka pemilik koneksi lewat `/v1/git/apps`, termasuk yang ditambahkan nanti
+             * @default false
+             */
+            all_repos?: boolean;
+            /** @description Diabaikan kalau `all_repos` true. Repo lain ditanyakan ke user saat git pertama kali memakainya. `400 bad_repo` */
+            repos?: string[];
         };
         ConnectionAccess: {
             all_servers: boolean;
@@ -3029,6 +3152,8 @@ export interface components {
             accounts: components["schemas"]["Ref"][];
             all_mcps: boolean;
             mcps: components["schemas"]["Ref"][];
+            all_repos: boolean;
+            repos: string[];
         };
         /** @description Aplikasi AI. Nama berasal dari aplikasi itu sendiri dan bisa ditiru, jadi selalu tampilkan `host` bersamanya. */
         App: {
@@ -3077,6 +3202,40 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /** @description GitHub App yang dibuat user dari Jentera. Kuncinya tidak pernah keluar dari Jentera. */
+        GitApp: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            provider: "github";
+            /** @description Pembuat pull request dari agent tampil sebagai `NAMA[bot]` */
+            name: string;
+            /** @description Akun atau organisasi GitHub pemiliknya */
+            account: string;
+            organization: boolean;
+            owner: components["schemas"]["Ref"];
+            /**
+             * @description `not_installed` berarti user belum memilih repo di `install_url`
+             * @enum {string}
+             */
+            status: "ready" | "not_installed" | "failed";
+            problem: string | null;
+            /** @description User membuka semua repo, termasuk yang dibuat nanti */
+            all_repos: boolean;
+            repos: {
+                /** @example acme/web */
+                name: string;
+                private: boolean;
+            }[];
+            /** @description Tempat memilih repo di GitHub */
+            install_url: string;
+            /** @description Tempat mengubah atau menghapus app di GitHub */
+            settings_url: string;
+            /** Format: date-time */
+            checked_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         AccessRequest: {
             /** Format: uuid */
             id: string;
@@ -3086,12 +3245,15 @@ export interface components {
              * @description `account` berarti AI mau memakai `account` sekali, di `server` dan `folder`, untuk `task` kalau ada. Permintaan ini
              *     muncul untuk akun dengan `ask_first`. `mcp` berarti koneksi itu mau memakai `mcp`. `mcp_call` satu panggilan `tool` dengan
              *     `arguments` itu, dan `mcp_pause` pertanyaan apakah AI yang muter-muter boleh lanjut, dengan alasan dari Jentera di `reason`.
-             *     Di keduanya, `session` adalah agent yang meminta, atau null kalau chat itu sendiri.
+             *     Di keduanya, `session` adalah agent yang meminta, atau null kalau chat itu sendiri. `repo` berarti git mau memakai `repo`,
+             *     di tempat yang ditulis Jentera di `reason`. Git itu menunggu jawabannya paling lama 10 menit.
              * @enum {string}
              */
-            kind: "server" | "folder" | "session" | "task_list" | "handover" | "account" | "mcp" | "mcp_call" | "mcp_pause";
+            kind: "server" | "folder" | "session" | "task_list" | "handover" | "account" | "mcp" | "mcp_call" | "mcp_pause" | "repo";
             server: components["schemas"]["Ref"] | null;
             folder: string | null;
+            /** @example acme/web */
+            repo: string | null;
             session: components["schemas"]["Ref"] | null;
             task_list: components["schemas"]["Ref"] | null;
             account: components["schemas"]["Ref"] | null;
@@ -3765,6 +3927,18 @@ export interface components {
                 "application/json": {
                     message: string;
                     data: components["schemas"]["MCP"];
+                };
+            };
+        };
+        /** @description Koneksi git */
+        GitApp: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    data: components["schemas"]["GitApp"];
                 };
             };
         };
@@ -6322,6 +6496,123 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+        };
+    };
+    listGitApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar koneksi git */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["GitApp"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    beginGitHub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Nama organisasi di `github.com/NAMA`. Kosong berarti akun pribadi. Hanya pemilik organisasi yang bisa membuat app di sana */
+                    organization?: string;
+                    /** @description Hanya untuk workspace Lokal: alamat `http://127.0.0.1:PORT` yang bisa dibuka browser. `400 bad_address` */
+                    back?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Formulir untuk GitHub */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: {
+                            /** @description Sudah berisi `state` */
+                            url: string;
+                            /** @description Manifest GitHub App. Kirim apa adanya */
+                            manifest: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    finishGitHub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    state: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["GitApp"];
+            404: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+        };
+    };
+    deleteGitApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Message"];
+            404: components["responses"]["Error"];
+        };
+    };
+    checkGitApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["GitApp"];
+            404: components["responses"]["Error"];
+            502: components["responses"]["Error"];
         };
     };
     agentMCP: {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Action } from '#lib/action.svelte.ts';
-	import { api, call, type Enrollment } from '#lib/api/client.ts';
+	import { api, ApiError, call, type Enrollment } from '#lib/api/client.ts';
 	import { connection } from '#lib/connection.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Enroll from '#lib/inventory/Enroll.svelte';
@@ -24,6 +24,12 @@
 	let apps = $state<string>();
 	void call(api.GET('/v1/info')).then(({ data }) => (apps = /^https?:\/\//.test(data.apps_url) ? data.apps_url : undefined), () => {});
 	const action = new Action();
+	const opening = new Action();
+	const openComputer = () =>
+		opening.run(async () => {
+			const answer = await fetch(connection.computer!, { method: 'POST' }).catch(() => undefined);
+			if (!answer?.ok) throw new ApiError(answer?.status ?? 0, 'computer', 'Halaman itu tidak bisa dibuka dari sini. Klik Komputer ini di kanan atas.');
+		});
 	const server = $derived(id ? live.servers.get(id) : undefined);
 	const shown = $derived({ ...action.fields, ...errors });
 
@@ -62,16 +68,32 @@
 			</div>
 		{/if}
 		{#if kind === 'computer'}
+			{#if connection.computer}
+				<section class="panel stack">
+					<h2>Komputer yang sedang kamu pakai</h2>
+					<p class="muted">Jentera sudah terpasang di sini. Buka Komputer ini, lalu nyalakan Izinkan untuk workspace ini.</p>
+					{#if opening.error}<Alert tone="danger" title={opening.error} />{/if}
+					<div><Button kind="primary" icon="computer" busy={opening.busy} onclick={openComputer}>Buka Komputer ini</Button></div>
+				</section>
+			{/if}
 			<section class="panel stack">
-				<h2>1. Pasang Jentera di komputer itu</h2>
-				{#if apps}<div><Button icon="download" href={apps} external>Unduh Jentera</Button></div>
-				{:else}<p>Minta file pemasangnya ke pengelola Jentera ini.</p>{/if}
-				<p class="muted">Tidak perlu akses Administrator.</p>
-				<h2>2. Tambah workspace di aplikasinya</h2>
-				<p class="muted">Klik tombol + di atas, isi alamat ini, lalu login dengan akunmu.</p>
-				<CopyCommand label="Alamat Jentera" value={connection.url('').replace(/\/$/, '')} />
-				<h2>3. Izinkan di Komputer ini</h2>
-				<p class="muted">Buka Komputer ini di aplikasinya, lalu nyalakan Izinkan untuk workspace ini. Komputernya lalu muncul di daftar server.</p>
+				<h2>{connection.computer ? 'Komputer lain' : 'Hubungkan komputer'}</h2>
+				<div class="stack step">
+					<h3>1. Pasang Jentera di komputer itu</h3>
+					{#if apps}<div><Button icon="download" href={apps} external>Unduh Jentera</Button></div>
+					{:else if user.can('settings:manage')}<p class="muted">Salin file pemasang Jentera ke komputer itu. Supaya tombol unduhnya muncul di sini, isi <code>APPS_URL</code> di backend Jentera dengan alamat halaman unduhan.</p>
+					{:else}<p class="muted">Minta file pemasangnya ke admin Jentera.</p>{/if}
+					<p class="muted">Pemasangannya butuh hak administrator.</p>
+				</div>
+				<div class="stack step">
+					<h3>2. Tambah workspace di aplikasinya</h3>
+					<p class="muted">Klik nama workspace di kiri bawah aplikasi, lalu pilih Tambah workspace. Isi alamat ini, lalu login dengan akunmu.</p>
+					<CopyCommand label="Salin alamat Jentera" value={connection.url('/').replace(/\/$/, '')} />
+				</div>
+				<div class="stack step">
+					<h3>3. Izinkan di Komputer ini</h3>
+					<p class="muted">Klik Komputer ini di kanan atas aplikasi, lalu nyalakan Izinkan untuk workspace tadi. Komputernya lalu muncul di daftar server.</p>
+				</div>
 				<Alert tone="warning" title="AI memakai akunmu di komputer itu">AI bisa membaca dan mengubah semua file di akun itu, termasuk data browser, chat, dan login tersimpan.</Alert>
 			</section>
 		{:else}
@@ -106,6 +128,7 @@
 
 <style>
 	.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); max-width: 720px; }
+	.step { gap: var(--space-2); }
 	summary { color: var(--brand); font-weight: 500; cursor: pointer; }
 	.username { max-width: 350px; margin-top: var(--space-3); }
 </style>

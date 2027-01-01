@@ -445,3 +445,45 @@ test.describe('file halaman yang belum sampai', () => {
 		await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible();
 	});
 });
+
+test('panduan menghubungkan komputer di browser', async ({ page, backend }) => {
+	backend.me = { ...me, permissions: ['server:read', 'server:write'] };
+	await page.goto('/server/tambah');
+	await page.getByRole('radio', { name: /^Komputer/ }).check();
+	await expect(page.getByRole('heading', { name: 'Hubungkan komputer' })).toBeVisible();
+	await expect(page.getByText('Minta file pemasangnya ke admin Jentera')).toBeVisible();
+	await expect(page.getByText(new URL(page.url()).origin, { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Buka Komputer ini' })).toHaveCount(0);
+});
+
+test('di aplikasi desktop, komputer yang dipakai tinggal diizinkan dan alamatnya alamat Jentera', async ({ page, backend }) => {
+	backend.servers = [];
+	// Stands in for the desktop app, which adds these lines to the page and answers the request.
+	await page.route((url) => url.pathname === '/server/tambah' || url.pathname === '/koneksi', async (route) => {
+		const response = await route.fetch();
+		const head = '<meta name="jentera-address" content="https://jentera.contoh.test"><meta name="jentera-computer" content="/_desktop/computer"></head>';
+		await route.fulfill({ response, body: (await response.text()).replace('</head>', head) });
+	});
+	let status = 500;
+	const calls: string[] = [];
+	await page.route('**/_desktop/computer', (route) => {
+		calls.push(route.request().method());
+		return route.fulfill({ status });
+	});
+
+	await page.goto('/server/tambah');
+	await page.getByRole('radio', { name: /^Komputer/ }).check();
+	await expect(page.getByText('https://jentera.contoh.test', { exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Komputer lain' })).toBeVisible();
+	await expect(page.getByText('APPS_URL')).toBeVisible();
+	const open = page.getByRole('button', { name: 'Buka Komputer ini' });
+	await open.click();
+	await expect(page.getByRole('alert')).toContainText('Klik Komputer ini di kanan atas');
+	status = 204;
+	await open.click();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	expect(calls).toEqual(['POST', 'POST']);
+
+	await page.goto('/koneksi');
+	await expect(page.getByText('https://jentera.contoh.test/mcp', { exact: true })).toBeVisible();
+});

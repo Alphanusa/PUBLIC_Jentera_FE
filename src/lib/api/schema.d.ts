@@ -3220,7 +3220,7 @@ export interface components {
              */
             status: "ready" | "not_installed" | "failed";
             problem: string | null;
-            /** @description User membuka semua repo */
+            /** @description User membuka semua repo, termasuk yang dibuat nanti */
             all_repos: boolean;
             repos: {
                 /** @example acme/web */

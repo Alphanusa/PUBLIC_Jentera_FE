@@ -207,6 +207,33 @@ test.describe('akun AI', () => {
 		await expect(page.getByLabel('API key', { exact: true })).toHaveValue('');
 	});
 
+	test('limit tiap akun terlihat, dan yang sudah lama dicek ulang saat halaman dibuka', async ({ page, backend }) => {
+		const later = '2099-01-01T05:00:00Z';
+		const limits = (used_percent: number, resets_at = later) => ({
+			five_hour: { used_percent, resets_at }, seven_day: { used_percent: 12, resets_at: later }, measured_at: new Date().toISOString(),
+			models: [{ name: 'Opus', five_hour: null, seven_day: { used_percent: 64, resets_at: later } }]
+		});
+		const [seen] = account().servers;
+		const old = account({ id: 'a1', label: 'Lama', limits: limits(90, '2020-01-01T00:00:00Z'), servers: [{ ...seen, status: 'logged_in', checked_at: '2020-01-01T00:00:00Z' }] });
+		backend.accounts = [old, account({ id: 'a2', label: 'Baru', limits: limits(100) }), account({ id: 'a3', label: 'Kunci', kind: 'api_key' })];
+		backend.on('POST /v1/ai/accounts/a1/check', () => {
+			backend.accounts[0] = { ...old, limits: limits(3) };
+			backend.push('ai_account.updated', backend.accounts[0]); // a list that is loading may be older
+			return reply(backend.accounts[0]);
+		});
+		await page.goto('/akun-ai');
+		const row = (name: string) => page.getByRole('row', { name: new RegExp(`Claude Code, ${name}`) });
+		await expect(row('Lama')).toContainText('3% terpakai');
+		await expect(row('Baru').getByRole('progressbar', { name: 'Limit Opus, 7 hari' })).toHaveAttribute('value', '64');
+		await expect(row('Baru')).toContainText('Direset 1 Jan 2099, 12.00');
+		await expect(row('Kunci')).toContainText('Tidak ada limit langganan');
+		expect(backend.calls).toHaveLength(1);
+
+		await page.getByRole('link', { name: 'Lihat pemakaian' }).click();
+		await expect(page.getByText('Claude Code, Baru sudah kena limit')).toBeVisible();
+		await expect(page.getByText('Limit 5 jam 100% terpakai, direset 1 Jan 2099, 12.00')).toBeVisible();
+	});
+
 	test('pemakaian yang tidak diketahui tidak ditulis nol', async ({ page, backend }) => {
 		backend.accounts = [
 			account(),

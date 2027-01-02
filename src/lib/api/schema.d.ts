@@ -3771,10 +3771,16 @@ export interface components {
             queued: number;
             /** @description Koneksi yang chat-nya memakai akun ini menurut user */
             chat_connections: components["schemas"]["Ref"][];
-            /** @description Sisa limit dari penyedia. null berarti tidak tersedia, misalnya untuk API key. */
+            /** @description Limit akun menurut penyedianya, termasuk pemakaian di luar Jentera. Dibaca dari CLI resmi saat status akun dicek dan selama sesi berjalan. null berarti tidak tersedia, misalnya untuk API key. */
             limits: {
                 five_hour: components["schemas"]["AILimit"] | null;
                 seven_day: components["schemas"]["AILimit"] | null;
+                /** @description Limit yang dihitung penyedia khusus untuk satu model, di samping limit untuk semua model. Tidak ada kalau CLI tidak menyebutnya. */
+                models?: {
+                    name: string;
+                    five_hour: components["schemas"]["AILimit"] | null;
+                    seven_day: components["schemas"]["AILimit"] | null;
+                }[];
                 /** Format: date-time */
                 measured_at: string;
             } | null;

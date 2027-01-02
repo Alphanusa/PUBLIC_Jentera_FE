@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Action } from '#lib/action.svelte.ts';
-	import { api, call } from '#lib/api/client.ts';
+	import { limitsOf, tightest } from '#lib/ai/limits.ts';
+	import { api, call, serverNow } from '#lib/api/client.ts';
 	import { accountRule, providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -70,7 +71,8 @@
 		if (at.status === 'other_account') return 'Login dengan email lain di server ini';
 		if (at.status === 'expired') return 'Login di server ini sudah habis';
 		if (at.status === 'cli_missing') return `${providers[found.provider]} belum terpasang di server ini`;
-		const used = found.limits?.five_hour ? `, limit 5 jam terpakai ${Math.round(found.limits.five_hour.used_percent)}%` : '';
+		const limit = tightest(limitsOf(found, serverNow()));
+		const used = limit ? `, limit ${limit.label} terpakai ${limit.used}%` : '';
 		if (found.active.length >= found.max_sessions) return `Sedang dipakai ${found.active[0].session.name}${used}`;
 		if (found.chat_connections.length) return `Sedang dipakai chat di ${found.chat_connections[0].name}${used}`;
 		return `Sedang bebas${used}`;

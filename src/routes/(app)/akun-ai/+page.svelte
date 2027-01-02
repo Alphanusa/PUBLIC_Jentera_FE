@@ -5,7 +5,8 @@
 	import BuiltinAccounts from '#lib/ai/BuiltinAccounts.svelte';
 	import ChatAccounts from '#lib/ai/ChatAccounts.svelte';
 	import LoginDialog from '#lib/ai/LoginDialog.svelte';
-	import { api, call, type AIAccount } from '#lib/api/client.ts';
+	import { checkAccounts, isOld } from '#lib/ai/limits.ts';
+	import { serverNow, type AIAccount } from '#lib/api/client.ts';
 	import { accountName } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -22,11 +23,10 @@
 	const loginTarget = $derived(loginAccount?.servers.find((s) => s.server.id === login?.server));
 
 	const checking = new Action();
-	const checkAll = () =>
-		checking.run(async () => {
-			const answers = all.map((a) => call(api.POST('/v1/ai/accounts/{id}/check', { params: { path: { id: a.id } } })));
-			for (const { data } of await Promise.all(answers)) live.put.account(data);
-		});
+	const checkAll = () => checking.run(() => checkAccounts(all));
+	$effect(() => {
+		if (live.loaded) void checking.run(() => checkAccounts(all.filter((a) => isOld(a, serverNow()))));
+	});
 
 	/** Goes straight to login after adding, since an account does nothing before that. */
 	function created(account: AIAccount) {
@@ -60,7 +60,7 @@
 		{:else}
 			<div class="panel wrap">
 				<table>
-					<thead><tr><th scope="col">Profil</th><th scope="col">Terpasang di</th><th scope="col">Kondisi</th><th><span class="sr">Tindakan</span></th></tr></thead>
+					<thead><tr><th scope="col">Profil</th><th scope="col">Terpasang di</th><th scope="col">Limit</th><th scope="col">Kondisi</th><th><span class="sr">Tindakan</span></th></tr></thead>
 					{#each accounts as account (account.id)}
 						<AccountRows {account} onlogin={(server) => (login = { account: account.id, server })} />
 					{/each}

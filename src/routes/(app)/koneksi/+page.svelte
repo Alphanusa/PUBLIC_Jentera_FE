@@ -9,6 +9,7 @@
 	import AccessRequests from '#lib/mcp/AccessRequests.svelte';
 	import EditConnection from '#lib/mcp/EditConnection.svelte';
 	import McpList from '#lib/mcp/McpList.svelte';
+	import Notices from '#lib/mcp/Notices.svelte';
 	import { age, when } from '#lib/text.ts';
 	import ActionDialog from '#lib/ui/ActionDialog.svelte';
 	import Alert from '#lib/ui/Alert.svelte';
@@ -26,6 +27,7 @@
 	let connections = $state.raw<Connection[]>();
 	let editing = $state.raw<Connection>();
 	let cutting = $state.raw<Connection>();
+	let telling = $state.raw<Connection>();
 	let left = $state<{ name: string; sessions: number }>();
 	const loading = new Action();
 	const load = () => loading.run(async () => { connections = (await call(api.GET('/v1/connections'))).data; });
@@ -105,6 +107,7 @@
 					</dl>
 					<div class="row">
 						<Button icon="tune" onclick={() => (editing = item)}>Ubah izin</Button>
+						<Button kind="ghost" icon="history" onclick={() => (telling = item)}>Riwayat kabar</Button>
 						<Button kind="ghost" icon="link_off" onclick={() => (cutting = item)}>Putuskan</Button>
 					</div>
 				</article>
@@ -120,6 +123,7 @@
 {#if editing}
 	<EditConnection connection={editing} onclose={() => (editing = undefined)} onsaved={(saved) => (connections = connections?.map((c) => (c.id === saved.id ? saved : c)))} />
 {/if}
+{#if telling}<Notices connection={telling} onclose={() => (telling = undefined)} />{/if}
 {#if cutting}
 	{const item = $derived(cutting)}
 	<ActionDialog title="Putuskan {item.label}?" label="Putuskan" icon="link_off" danger onconfirm={() => disconnect(item)} onclose={() => (cutting = undefined)}>

@@ -119,7 +119,7 @@ export const project = (change: Partial<Project> = {}): Project => ({
 	}],
 	servers: [ref(10, 'dev-jkt-01')],
 	folders: [{ server: ref(10, 'dev-jkt-01'), path: '/srv/contoh/api', branch: 'feat/bentrok', chat: ref(61, 'Booking API'), last_used_at: at(-1) }],
-	active_sessions: 1, last_active_at: at(-1), ...change
+	references: [], active_sessions: 1, last_active_at: at(-1), ...change
 });
 
 export const file = (path: string, change: Partial<RemoteFile> = {}): RemoteFile => ({

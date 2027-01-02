@@ -90,6 +90,7 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'access.approve': 'Memberi akses ke AI',
 	'access.deny': 'Menolak akses AI',
 	'chat.register': 'Chat mendaftar',
+	'project.references': 'Mengubah referensi project',
 	'session.handover': 'Menyerahkan terminal ke AI',
 	'command.run': 'Menjalankan command lewat AI',
 	'task_list.create': 'Membuat daftar tugas',

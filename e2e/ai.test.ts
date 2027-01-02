@@ -355,6 +355,51 @@ test('project menampilkan sesi, folder kerja, dan chat', async ({ page, backend 
 	await expect(page.getByRole('heading', { name: 'Grumin Baru', level: 1 })).toBeVisible();
 });
 
+test('referensi project bisa ditambah, diubah, dan dihapus', async ({ page, backend }) => {
+	const repo = { name: 'Repo backend', url: 'https://github.com/contoh/api' };
+	const spec = { name: 'Spesifikasi API', url: 'https://docs.contoh.id/api' };
+	// The backend keeps what it was sent.
+	backend.on(`PATCH /v1/projects/${project().id}`, (body) => {
+		backend.projects = [project(body)];
+		return reply(backend.projects[0]);
+	});
+	const sent = () => backend.calls.at(-1)?.body;
+	backend.projects = [project({ references: [repo] })];
+	await page.goto('/project');
+	await expect(page.getByRole('link', { name: 'Repo backend' })).toHaveAttribute('href', repo.url);
+
+	await page.getByRole('button', { name: 'Tambah referensi' }).click();
+	const save = page.getByRole('button', { name: 'Simpan' });
+	await page.getByLabel('Nama', { exact: true }).fill(spec.name);
+	await expect(save).toBeDisabled();
+	await page.getByLabel('Tautan', { exact: true }).fill(spec.url);
+	await save.click();
+	await expect(page.getByRole('link', { name: spec.name })).toBeVisible();
+	expect(sent()).toEqual({ references: [repo, spec] });
+
+	await page.getByRole('button', { name: 'Tindakan untuk referensi Repo backend' }).click();
+	await page.getByRole('button', { name: 'Ubah', exact: true }).click();
+	await page.getByLabel('Nama', { exact: true }).fill('Repo API');
+	await save.click();
+	await expect(page.getByRole('link', { name: 'Repo API' })).toBeVisible();
+	expect(sent()).toEqual({ references: [{ ...repo, name: 'Repo API' }, spec] });
+
+	await page.getByRole('button', { name: 'Tindakan untuk referensi Repo API' }).click();
+	await page.getByRole('button', { name: 'Hapus', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Hapus' }).click();
+	await expect(page.getByRole('link', { name: 'Repo API' })).toHaveCount(0);
+	expect(sent()).toEqual({ references: [spec] });
+});
+
+test('referensi project hanya bisa dilihat tanpa session:control', async ({ page, backend }) => {
+	backend.me = { ...me, permissions: ['session:read'] };
+	backend.projects = [project({ references: [{ name: 'Repo backend', url: 'https://github.com/contoh/api' }] })];
+	await page.goto('/project');
+	await expect(page.getByRole('link', { name: 'Repo backend' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Tambah referensi' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Tindakan untuk referensi/ })).toHaveCount(0);
+});
+
 test('Komputer tampil dengan jenisnya dan aksesnya bisa dicabut', async ({ page, backend }) => {
 	const pc = server({ name: 'PC Rumah', platform: 'linux', agent: true, host: 'PC-RUMAH', port: 0, username: '', sudo: 'off', latest_agent_version: null });
 	backend.servers = [pc];

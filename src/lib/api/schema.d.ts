@@ -1661,6 +1661,29 @@ export interface paths {
         patch: operations["updateConnection"];
         trace?: never;
     };
+    "/v1/connections/{id}/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Kabar untuk chat di koneksi ini
+         * @description Butuh `mcp:manage`. Urut dari yang terbaru, selama 30 hari. Kabar dibuat saat pekerjaan yang dimulai sebuah chat siap
+         *     atau membutuhkan chat itu. `history` menyebut apa yang terjadi dengannya, urut dari yang pertama.
+         */
+        get: operations["listConnectionNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/access-requests": {
         parameters: {
             query?: never;
@@ -3104,7 +3127,7 @@ export interface components {
          */
         RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "git.connect" | "git.disconnect" | "git.token" | "skill.create" | "skill.update" | "skill.delete" | "skill.enable" | "skill.disable" | "skill.propose" | "skill.reject" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task_list.handover" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "git.connect" | "git.disconnect" | "git.token" | "skill.create" | "skill.update" | "skill.delete" | "skill.enable" | "skill.disable" | "skill.propose" | "skill.reject" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -3325,6 +3348,46 @@ export interface components {
             last_used_at: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        ChatNotice: {
+            /** Format: uuid */
+            id: string;
+            chat: components["schemas"]["Ref"];
+            /** @enum {string} */
+            about: "agent" | "task" | "task_list";
+            /**
+             * Format: uuid
+             * @description ID sesi untuk `agent`, atau ID tugas atau daftar tugasnya
+             */
+            object_id: string;
+            title: string;
+            /** @description Status agent, tugas, atau daftar tugas saat kabar dibuat */
+            status: string;
+            /**
+             * @description `waiting`: belum diambil chat. `taken`: sudah diambil. `over`: sudah tidak berlaku sebelum diambil.
+             * @enum {string}
+             */
+            state: "waiting" | "taken" | "over";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            taken_at: string | null;
+            history: {
+                /**
+                 * @description - `sent`: diterima aplikasi chat, belum tentu dibaca chat-nya
+                 *     - `failed`: aplikasi chat tidak menerima. Alasannya di `detail`, misalnya `timeout` atau `http_5xx`
+                 *     - `given_up`: tidak dikirim lagi. Chat masih bisa mengambilnya sendiri
+                 *     - `taken`: diambil chat
+                 *     - `taken_again`: diberikan sekali lagi, karena jawaban pertama mungkin tidak sampai
+                 *     - `moved`: dipindah ke chat ini. `detail` berisi nama chat sebelumnya
+                 *     - `over`: diganti kabar yang lebih baru, atau sudah tidak berlaku
+                 * @enum {string}
+                 */
+                event: "sent" | "failed" | "given_up" | "taken" | "taken_again" | "moved" | "over";
+                detail: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
         };
         ConnectionRequest: {
             id: string;
@@ -6504,6 +6567,36 @@ export interface operations {
         responses: {
             200: components["responses"]["Connection"];
             400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listConnectionNotices: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar kabar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        data: components["schemas"]["ChatNotice"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
             404: components["responses"]["Error"];
         };
     };

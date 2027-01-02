@@ -424,6 +424,17 @@ test('notifikasi yang sudah mati bisa langsung dinyalakan lagi', async ({ page, 
 	await expect(enable).toBeVisible();
 });
 
+test('di aplikasi desktop, notifikasi diatur di aplikasinya', async ({ page, backend }) => {
+	backend.on('GET /v1/push', () => ({ body: { message: 'ok', data: { public_key: 'BContoh', subscriptions: [] } } }));
+	await page.route('**/pengaturan', async (route) => {
+		const response = await route.fetch();
+		await route.fulfill({ response, body: (await response.text()).replace('</head>', '<meta name="jentera-editor" content="/_desktop/edits"></head>') });
+	});
+	await page.goto('/pengaturan');
+	await expect(page.getByText('Atur di halaman Komputer ini, lewat tombol Pengaturan aplikasi.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Nyalakan di perangkat ini' })).toHaveCount(0);
+});
+
 test('pemilik koneksi AI bisa dikabari dan menjawab permintaan akses tanpa izin sudo', async ({ page, backend }) => {
 	backend.me = { ...me, permissions: ['server:read', 'mcp:manage'] };
 	backend.accessRequests = [accessRequest()];

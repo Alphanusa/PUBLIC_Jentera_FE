@@ -1,9 +1,11 @@
 import { api, ApiError, call, type PushDevice, type PushKind } from '../api/client';
+import { connection } from '../connection';
 
-export type Support = 'yes' | 'insecure' | 'missing';
+export type Support = 'yes' | 'insecure' | 'missing' | 'desktop';
 
-/** Push needs HTTPS, and on an iPhone a Jentera that was added to the Home Screen. */
+/** Push needs HTTPS, and on an iPhone a Jentera that was added to the Home Screen. The desktop app shows notifications itself. */
 export function support(): Support {
+	if (connection.editor) return 'desktop';
 	if (!isSecureContext) return 'insecure';
 	return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window ? 'yes' : 'missing';
 }

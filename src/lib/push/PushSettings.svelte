@@ -10,9 +10,9 @@
 	const kinds: { value: PushKind; label: string }[] = [
 		{ value: 'approval', label: 'AI minta izin atau akses' },
 		{ value: 'agent_waiting', label: 'AI bertanya' },
-		{ value: 'agent_failed', label: 'Tugas AI gagal' },
+		{ value: 'agent_failed', label: 'AI gagal' },
 		{ value: 'ai_login', label: 'Akun AI perlu login' },
-		{ value: 'agent_done', label: 'Tugas AI selesai' }
+		{ value: 'agent_done', label: 'AI selesai bekerja' }
 	];
 	// Only people who can answer a request are told about one: sudo, or access for their own AI apps.
 	const shown = $derived(kinds.filter((kind) => kind.value !== 'approval' || user.can('sudo:approve') || user.can('mcp:manage')));
@@ -56,6 +56,8 @@
 			{#if sent}<p class="caption" role="status">Percobaan terkirim. Kalau tidak muncul, cek izin notifikasi di perangkatmu.</p>{/if}
 		{:else if supported === 'yes'}
 			<div><Button kind="primary" icon="notifications" busy={action.busy} onclick={enable}>Nyalakan di perangkat ini</Button></div>
+		{:else if supported === 'desktop'}
+			<Alert tone="info" title="Di komputer ini, notifikasi datang dari aplikasinya">Atur di halaman Komputer ini, lewat tombol Pengaturan aplikasi.</Alert>
 		{:else if supported === 'insecure'}
 			<Alert tone="info" title="Notifikasi butuh HTTPS">Buka Jentera lewat alamat https:// untuk menyalakannya.</Alert>
 		{:else}

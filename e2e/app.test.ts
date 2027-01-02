@@ -135,6 +135,38 @@ test('folder project diganti di server, tapi tidak untuk komputer', async ({ pag
 	await expect(page.getByLabel('Folder project')).toHaveCount(0);
 });
 
+test('batas pekerjaan berat diatur di server, tapi tidak untuk Windows', async ({ page, backend }) => {
+	const { id } = server();
+	backend.on(`PATCH /v1/servers/${id}`, (body) => reply(server(body)));
+	await page.goto(`/server/${id}`);
+	const panel = page.locator('section', { hasText: 'Pekerjaan berat' });
+	await expect(panel).toContainText('Tanpa batas');
+	const edit = page.getByRole('button', { name: 'Ubah' });
+	const save = page.getByRole('button', { name: 'Simpan' });
+	const limit = page.getByLabel('Batas pekerjaan berat');
+	await edit.click();
+	await limit.fill('21');
+	await save.click();
+	await expect(page.getByText('Isi 1 sampai 20, atau kosongkan')).toBeVisible();
+	await limit.fill('2');
+	await save.click();
+	await expect(panel).toContainText('Paling banyak 2 bersamaan');
+	await edit.click();
+	await expect(limit).toHaveValue('2');
+	await limit.fill('');
+	await save.click();
+	await expect(panel).toContainText('Tanpa batas');
+	expect(backend.calls.map((call) => call.body.heavy_limit)).toEqual([2, 0]);
+
+	backend.servers = [server({ agent: true, platform: 'windows' })];
+	await page.goto(`/server/${id}`);
+	await expect(page.getByRole('heading', { name: 'Folder project' })).toBeVisible();
+	await expect(panel).toHaveCount(0);
+	await edit.click();
+	await expect(page.getByLabel('Nama server')).toBeVisible();
+	await expect(limit).toHaveCount(0);
+});
+
 test('kunci pemeriksa izin tampil dengan namanya, path-nya cukup sekali', async ({ page, backend }) => {
 	const path = '/etc/jentera/00000000-0000-4000-8000-000000000001/izin.pub';
 	const { readiness } = server();

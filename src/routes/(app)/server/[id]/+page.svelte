@@ -69,7 +69,7 @@
 
 	async function save() {
 		if (!form) return;
-		const { name, host, port, description, projectFolder } = form;
+		const { name, host, port, description, projectFolder, heavyLimit } = form;
 		errors = check(form, computer);
 		if (Object.keys(errors).length) return;
 		const saved = await saving.run(async () => {
@@ -77,7 +77,8 @@
 				name: name.trim(),
 				...(!computer && { host: host.trim(), port: Number(port) }),
 				description: description.trim(),
-				...(projectFolder !== undefined && projectFolder.trim() !== server?.project_folder && { project_folder: projectFolder.trim() })
+				...(projectFolder !== undefined && projectFolder.trim() !== server?.project_folder && { project_folder: projectFolder.trim() }),
+				...(heavyLimit !== undefined && Number(heavyLimit) !== server?.heavy_limit && { heavy_limit: Number(heavyLimit) })
 			};
 			live.put.server((await call(api.PATCH('/v1/servers/{id}', { params, body }))).data);
 		});
@@ -155,6 +156,13 @@
 					<h2>Folder project</h2>
 					<p class="description"><code>{server.project_folder}</code></p>
 					<p class="muted">AI menaruh pekerjaannya di sini, satu folder per project. {computer ? 'Folder ini dipilih di aplikasi Jentera di komputer itu.' : canWrite ? 'Ganti lewat tombol Ubah.' : ''}</p>
+				</section>
+			{/if}
+			{#if server.platform !== 'windows'}
+				<section class="panel">
+					<h2>Pekerjaan berat</h2>
+					<p class="description">{server.heavy_limit ? `Paling banyak ${server.heavy_limit} bersamaan` : 'Tanpa batas'}</p>
+					<p class="muted">{server.heavy_limit ? 'Build dan tes penuh dari semua project berbagi batas ini. Sisanya antre.' : 'Build dan tes penuh dari semua project boleh berjalan bersamaan.'} {canWrite ? 'Ganti lewat tombol Ubah.' : ''}</p>
 				</section>
 			{/if}
 		</div>

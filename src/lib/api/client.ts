@@ -23,6 +23,7 @@ export type AIAccount = Schemas['AIAccount'];
 export type AIAccountServer = Schemas['AIAccountServer'];
 export type AIProvider = Schemas['AIProvider'];
 export type AIRun = Schemas['AIRun'];
+export type AIResult = Schemas['AIResult'];
 export type AILogin = Schemas['AILogin'];
 export type AIModel = Schemas['AIModel'];
 export type AIAction = Schemas['AIAction'];

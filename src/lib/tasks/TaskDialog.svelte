@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
+	import Results from '#lib/ai/Results.svelte';
 	import { api, call, type Task } from '#lib/api/client.ts';
 	import { now } from '#lib/clock.svelte.ts';
 	import { modelName, providers, taskStatus, waitingFor } from '#lib/labels.ts';
@@ -13,7 +14,7 @@
 	import TextArea from '#lib/ui/TextArea.svelte';
 	import { user } from '#lib/user.svelte.ts';
 	import RetryDialog from './RetryDialog.svelte';
-	import { cancellable, duration, retryable, reviewable } from './tasks';
+	import { cancellable, duration, report, retryable, reviewable } from './tasks';
 
 	let { task, onclose }: { task: Task; onclose: () => void } = $props();
 
@@ -25,7 +26,7 @@
 	let note = $state('');
 	const action = new Action();
 	// A link comes from an AI, so only web pages are opened, and always in a separate tab.
-	const links = $derived(task.links.filter((link) => /^https?:\/\//.test(link)));
+	const links = $derived(task.links.filter((link) => /^https?:\/\//.test(link) && !task.results?.some((r) => r.text === link)));
 
 	async function review(passed: boolean) {
 		const saved = await action.run(async () => {
@@ -57,7 +58,8 @@
 			<Meta label="Token" value={task.started_at ? tokens(task.usage?.total_tokens) : 'Belum ada'} />
 			{#if task.attempt > 1}<Meta label="Percobaan" value={String(task.attempt)} />{/if}
 		</dl>
-		{#if task.summary}<div><h3 class="caption">Hasil</h3><p class="text">{task.summary}</p></div>{/if}
+		{#if report(task)}<div><h3 class="caption">Laporan</h3><p class="text">{report(task)}</p></div>{/if}
+		{#if task.results?.length}<div><h3 class="caption">Hasil kerja menurut AI</h3><Results results={task.results} server={task.server.id} /></div>{/if}
 		{#each links as link (link)}<a class="link" href={link} target="_blank" rel="noopener noreferrer">{link}</a>{/each}
 		{#if task.instructions || task.instructions_file}
 			<details>

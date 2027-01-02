@@ -2,6 +2,7 @@
 	import { Action } from '#lib/action.svelte.ts';
 	import { api, ApiError, call, type Session } from '#lib/api/client.ts';
 	import { MediaQuery } from 'svelte/reactivity';
+	import Results from '#lib/ai/Results.svelte';
 	import Steps from '#lib/ai/Steps.svelte';
 	import { endedReason, modelName, providers } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
@@ -114,6 +115,11 @@
 		quick.run(() => openTerminal({ server_id: from.server.id, name: from.name, working_directory: from.working_directory }));
 </script>
 
+{#snippet results()}
+	{#if agent?.results?.length}
+		<div class="results"><h2>Hasil kerja</h2><p class="caption">Menurut laporan AI</p><Results results={agent.results} server={agent.server.id} /></div>
+	{/if}
+{/snippet}
 <div class="split">
 <section class="view" aria-label={session?.name ?? 'Sesi'}>
 	<header>
@@ -225,6 +231,7 @@
 </section>
 {#if session && forAI && wide.current}
 	<aside aria-label="Langkah AI">
+		{@render results()}
 		<h2>Langkah AI</h2>
 		<p class="caption">Command dan file, beserta alasannya menurut AI</p>
 		<Steps query={{ session_id: id }} stamp={session.last_activity_at} />
@@ -234,6 +241,7 @@
 
 {#if session && steps && !wide.current}
 	<Dialog title="Langkah AI" onclose={() => (steps = false)}>
+		{@render results()}
 		<Steps query={{ session_id: id }} stamp={session.last_activity_at} />
 		{#snippet actions()}<Button icon="close" onclick={() => (steps = false)}>Tutup</Button>{/snippet}
 	</Dialog>
@@ -279,6 +287,7 @@
 <style>
 	.split { display: flex; flex: 1; min-width: 0; min-height: 0; }
 	aside { flex: 0 0 288px; overflow: auto; padding: var(--space-4); border-left: 1px solid var(--border); background: var(--glass-2); }
+	.results { margin-bottom: var(--space-4); }
 	.view { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 	header { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--border); background: var(--surface); }
 	.title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-height: var(--control-md); }

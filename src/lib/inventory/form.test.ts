@@ -14,6 +14,8 @@ it.each([
 	['port', { port: '22a' }],
 	['name', { name: '  ' }],
 	['projectFolder', { projectFolder: 'projects' }],
+	['heavyLimit', { heavyLimit: '21' }],
+	['heavyLimit', { heavyLimit: 'dua' }],
 	['username', { username: 'root' }],
 	['username', { username: 'Ai Dev' }]
 ])('rejects a wrong %s: %o', (field, change) => {

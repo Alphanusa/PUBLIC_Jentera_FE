@@ -2844,6 +2844,12 @@ export interface components {
              * @example /srv/projects
              */
             project_folder?: string;
+            /**
+             * @description Lihat `heavy_limit` di `Server`. Kalau servernya terhubung, batasnya langsung dipasang, dan ditolak dengan
+             *     `409 flock_missing` kalau program `flock` tidak ada di sana, atau `409 heavy_limit_not_set` kalau gagal
+             *     karena hal lain. Untuk `windows` ditolak dengan `409 unsupported`.
+             */
+            heavy_limit?: number;
             enabled?: boolean;
         };
         HostKey: {
@@ -2909,6 +2915,11 @@ export interface components {
              * @example /home/jentera/projects
              */
             project_folder: string;
+            /**
+             * @description Berapa pekerjaan berat, seperti build dan tes penuh, yang boleh berjalan bersamaan di server ini, untuk semua
+             *     project. Sisanya antre. 0 berarti tanpa batas, dan selalu 0 untuk `windows`.
+             */
+            heavy_limit: number;
             enabled: boolean;
             status: components["schemas"]["ServerStatus"];
             /**
@@ -3662,12 +3673,13 @@ export interface components {
             depends_on: string[];
             status: components["schemas"]["TaskStatus"];
             /**
-             * @description Hanya untuk `queued`: `tasks` menunggu tugas lain, `account` akun penuh, `parallel` batas paralel tercapai,
+             * @description Untuk `checking`: `heavy` command pemeriksaan menunggu giliran, karena pekerjaan berat lain di server itu sudah
+             *     mencapai `heavy_limit`. Untuk `queued`: `tasks` menunggu tugas lain, `account` akun penuh, `parallel` batas paralel tercapai,
              *     `server` server terputus, `paused` daftar dijeda, `stopped` AI sedang dihentikan, `access` akses koneksi berubah,
              *     `approval` menunggu user mengizinkan akun yang harus ditanyakan dulu (lihat `ask_first` di `AIAccount`).
              * @enum {string|null}
              */
-            waiting_for: "tasks" | "account" | "parallel" | "server" | "paused" | "stopped" | "access" | "approval" | null;
+            waiting_for: "tasks" | "account" | "parallel" | "server" | "paused" | "stopped" | "access" | "approval" | "heavy" | null;
             /** @description 0 sebelum mulai, 1 untuk percobaan pertama */
             attempt: number;
             /** @description Terminal percobaan terakhir. Ditutup sendiri setelah agent selesai. */

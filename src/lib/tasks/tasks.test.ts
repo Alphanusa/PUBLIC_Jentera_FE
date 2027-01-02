@@ -19,6 +19,7 @@ test('names the tasks that hold a task back', () => {
 	expect(taskDetail(waiting, list(task('a', 0), waiting, task('d', 2, { status: 'done' })))).toBe('Menunggu Tugas a selesai');
 	expect(taskDetail(task('a', 0, { status: 'failed', error: 'Test gagal' }), list())).toBe('Test gagal');
 	expect(taskDetail(task('a', 0), list())).toBe('Isi');
+	expect(taskDetail(task('a', 0, { status: 'checking', waiting_for: 'heavy', summary: 'Selesai' }), list())).toContain('Menunggu giliran');
 });
 
 test('writes durations in words', () => {

@@ -37,6 +37,16 @@
 		bind:value={form.projectFolder}
 	/>
 {/if}
+{#if form.heavyLimit !== undefined}
+	<Field
+		label="Batas pekerjaan berat"
+		hint="Berapa build dan tes penuh yang boleh berjalan bersamaan di sini, dari semua project. Sisanya antre. Kosong berarti tanpa batas."
+		inputmode="numeric"
+		{disabled}
+		error={errors.heavyLimit ?? errors.heavy_limit}
+		bind:value={form.heavyLimit}
+	/>
+{/if}
 
 <style>
 	.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-4); }

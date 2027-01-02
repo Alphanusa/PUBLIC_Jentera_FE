@@ -208,7 +208,8 @@ export const waitingFor: Record<NonNullable<Task['waiting_for']>, string> = {
 	paused: 'Daftar tugas dijeda',
 	stopped: 'AI sedang dihentikan',
 	access: 'Izin aplikasi AI berubah, jadi tugas ini tidak boleh jalan',
-	approval: 'Menunggu izinmu untuk memakai profil AI ini'
+	approval: 'Menunggu izinmu untuk memakai profil AI ini',
+	heavy: 'Menunggu giliran, karena pekerjaan berat lain sedang berjalan di server ini'
 };
 
 export const listStatus: Record<TaskList['status'], Look> = {

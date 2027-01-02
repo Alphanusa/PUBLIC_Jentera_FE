@@ -9,6 +9,8 @@ export type ServerForm = {
 	description: string;
 	/** Where AI puts its work. Only for a server that exists; a computer has its own setting. */
 	projectFolder?: string;
+	/** How many heavy commands may run at once, empty for any number. Only for a server that exists, and not for Windows. */
+	heavyLimit?: string;
 };
 
 export const blank: ServerForm = {
@@ -26,7 +28,8 @@ export function fromServer(server: Server): ServerForm {
 		port: String(server.port),
 		username: server.username,
 		description: server.description,
-		projectFolder: server.agent ? undefined : server.project_folder
+		projectFolder: server.agent ? undefined : server.project_folder,
+		heavyLimit: server.platform === 'windows' ? undefined : String(server.heavy_limit || '')
 	};
 }
 
@@ -34,6 +37,7 @@ export function fromServer(server: Server): ServerForm {
 export function check(form: ServerForm, computer = false): Record<string, string> {
 	const errors: Record<string, string> = {};
 	if (!form.name.trim()) errors.name = 'Wajib diisi';
+	if (!/^\d*$/.test(form.heavyLimit?.trim() ?? '') || Number(form.heavyLimit) > 20) errors.heavyLimit = 'Isi 1 sampai 20, atau kosongkan';
 	// A PC reaches out to Jentera itself, so it has no address to fill in.
 	if (computer) return errors;
 	const host = form.host.trim();

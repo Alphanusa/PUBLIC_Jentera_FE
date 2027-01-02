@@ -9,6 +9,7 @@
 	import { user } from '#lib/user.svelte.ts';
 	import AccountDialog from './AccountDialog.svelte';
 	import AccountMenu from './AccountMenu.svelte';
+	import Limits from './Limits.svelte';
 
 	/** One account, and behind it every machine where it is set up. */
 	let { account, onlogin }: { account: AIAccount; onlogin: (server: string) => void } = $props();
@@ -65,6 +66,7 @@
 			{places.length} server
 			<span class="caption">{names.length > 3 ? `${names.slice(0, 2).join(', ')}, dan ${names.length - 2} lainnya` : names.join(', ')}</span>
 		</td>
+		<td><Limits {account} /></td>
 		<td><Status tone={summary.tone} icon={summary.icon}>{summary.label}</Status></td>
 		<td class="action">
 			<span class="buttons">
@@ -86,7 +88,7 @@
 					{#if at.key_last4}<span class="caption">API key ...{at.key_last4}</span>
 					{:else if at.email && at.email !== account.email}<span class="caption">Login sebagai {at.email}</span>{/if}
 				</th>
-				<td class="muted">{isComputer(at) ? 'Komputer' : 'Server'}</td>
+				<td class="muted" colspan="2">{isComputer(at) ? 'Komputer' : 'Server'}</td>
 				<td><Status tone={look.tone} icon={look.icon}>{look.label}</Status></td>
 				<td class="action">
 					{#if mayLogin(at)}
@@ -97,7 +99,7 @@
 			</tr>
 		{/each}
 		<tr class="more">
-			<td colspan="4">
+			<td colspan="5">
 				{#if !places.length}<p class="muted">{account.managed ? 'Izin memakai profil ini sudah dicabut di komputernya.' : 'Profil ini belum dipasang di server mana pun.'}</p>{/if}
 				{#if shown.length < places.length}<Button kind="ghost" icon="expand_more" onclick={() => (all = true)}>Tampilkan {places.length - shown.length} server lagi</Button>{/if}
 				{#if account.managed}<p class="caption">{managedHint(account.machine?.name)}</p>
@@ -109,7 +111,7 @@
 {#if placing}<AccountDialog {account} onclose={() => (placing = false)} />{/if}
 
 <style>
-	th { padding: var(--space-3) var(--space-4); text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+	th { min-width: 170px; padding: var(--space-3) var(--space-4); text-align: left; font-weight: 500; overflow-wrap: anywhere; }
 	td { height: 64px; padding: var(--space-2) var(--space-4); }
 	.caption { display: block; }
 	.place { background: var(--bg); }

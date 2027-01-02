@@ -7,6 +7,7 @@
 	import Status from '#lib/ui/Status.svelte';
 	import Toggle from '#lib/ui/Toggle.svelte';
 	import AccountMenu from './AccountMenu.svelte';
+	import Limits from './Limits.svelte';
 
 	/** Logins that were on a machine before Jentera. Jentera may use them, but never changes them. */
 	let { accounts }: { accounts: AIAccount[] } = $props();
@@ -37,6 +38,7 @@
 				{#if accountRule(account)}<p class="caption">{accountRule(account)}</p>{/if}
 				{#if account.managed}<p class="caption">{managedHint(account.machine?.name)}</p>{/if}
 			</div>
+			<div><Limits {account} /></div>
 			<div>
 				{#if server}<Status tone={loginStatus[server.status].tone} icon={loginStatus[server.status].icon}>{loginStatus[server.status].label}</Status>
 				{:else}<Status tone="neutral" icon="block">{account.managed ? 'Tidak diizinkan' : 'Dimatikan'}</Status>{/if}
@@ -51,6 +53,6 @@
 </section>
 
 <style>
-	.line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); min-height: 64px; }
+	.line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); min-height: 64px; padding-block: var(--space-2); }
 	.line > div { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 </style>

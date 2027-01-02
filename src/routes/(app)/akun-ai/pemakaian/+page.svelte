@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { Action } from '#lib/action.svelte.ts';
-	import { api, call, type AIAccount, type AIRun } from '#lib/api/client.ts';
+	import LimitMeter from '#lib/ai/LimitMeter.svelte';
+	import { checkAccounts, isOld, limitsOf, noLimits, tightest, type Limit } from '#lib/ai/limits.ts';
+	import { api, call, serverNow, type AIAccount, type AIRun } from '#lib/api/client.ts';
+	import { now } from '#lib/clock.svelte.ts';
 	import { accountName, modelName, providers, runState } from '#lib/labels.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { tokens, when } from '#lib/text.ts';
+	import { age, tokens, when } from '#lib/text.ts';
 	import Alert from '#lib/ui/Alert.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import PageHead from '#lib/ui/PageHead.svelte';
@@ -24,28 +27,32 @@
 		});
 	if (user.can('session:read')) void load();
 
-	type Limit = NonNullable<AIAccount['limits']>['five_hour'];
-	const high = (limit: Limit | undefined) => (limit?.used_percent ?? 0) >= 80;
+	const checking = new Action();
+	$effect(() => {
+		if (live.loaded) void checking.run(() => checkAccounts(accounts.filter((a) => isOld(a, serverNow()))));
+	});
+	const reload = () => void Promise.all([load(), checking.run(() => checkAccounts(accounts))]);
+
 	const near = $derived(
 		accounts.flatMap((account) => {
-			const limit = [account.limits?.five_hour, account.limits?.seven_day].filter(high).sort((a, b) => b!.used_percent - a!.used_percent)[0];
-			return limit ? [{ account, limit }] : [];
+			const limit = tightest(limitsOf(account, now()));
+			return limit?.high ? [{ account, limit }] : [];
 		})
 	);
-	const percent = (limit: NonNullable<Limit>) => `${Math.round(limit.used_percent)}% terpakai`;
 </script>
 
-{#snippet limit(value: Limit | undefined)}
-	{#if value}
-		<span class={{ high: high(value) }}>{percent(value)}</span>
-		{#if value.resets_at}<span class="caption">Direset {when(value.resets_at)}</span>{/if}
-	{:else}Tidak diketahui{/if}
+{#snippet meters(account: AIAccount, window: Limit['window'])}
+	<div class="meters">
+		{#each limitsOf(account, now()).filter((l) => l.window === window) as limit (limit.label)}
+			<LimitMeter {limit} label={limit.model} account={accountName(account)} />
+		{:else}{noLimits(account)}{/each}
+	</div>
 {/snippet}
 
 <div class="page">
 	<PageHead title="Pemakaian AI" subtitle="Satu sesi memakai satu profil sampai selesai">
 		{#snippet actions()}
-			<Button kind="ghost" icon="refresh" busy={loading.busy} onclick={load}>Muat ulang</Button>
+			<Button kind="ghost" icon="refresh" busy={loading.busy || checking.busy} onclick={reload}>Muat ulang</Button>
 			<Button icon="arrow_back" href="/akun-ai">Akun AI</Button>
 		{/snippet}
 	</PageHead>
@@ -53,8 +60,8 @@
 		<Alert tone="warning" title="Akunmu tidak punya izin melihat pemakaian">Izin yang dibutuhkan: session:read.</Alert>
 	{:else}
 		{#each near as { account, limit: at } (account.id)}
-			<Alert tone="warning" title="{accountName(account)} hampir kena limit">
-				{percent(at)}{at.resets_at ? `, direset ${when(at.resets_at)}` : ''}. Sesi yang berjalan tidak dipindah.
+			<Alert tone="warning" title="{accountName(account)} {(at.used ?? 0) < 100 ? 'hampir' : 'sudah'} kena limit">
+				Limit {at.label} {at.used}% terpakai{at.resets_at ? `, direset ${when(at.resets_at)}` : ''}. Sesi yang berjalan tidak dipindah.
 			</Alert>
 		{/each}
 		<div class="panel wrap">
@@ -63,7 +70,10 @@
 				<tbody>
 					{#each accounts as account (account.id)}
 						<tr>
-							<td class="name">{accountName(account)}</td>
+							<td class="name">
+								{accountName(account)}
+								{#if account.limits}<span class="caption">Limit dicek {age(now() - Date.parse(account.limits.measured_at))} lalu</span>{/if}
+							</td>
 							<td>
 								{#each account.active as run (run.id)}
 									<a href="/sesi/{run.session.id}"><Status tone="success" icon="play_arrow">Dipakai {run.session.name}</Status></a>
@@ -74,8 +84,8 @@
 								{#if !account.active.length && !account.chat_connections.length}<Status tone="neutral" icon="circle">Bebas</Status>{/if}
 								{#if account.queued}<span class="caption">{account.queued} tugas antre</span>{/if}
 							</td>
-							<td class="muted" data-label="Limit 5 jam">{@render limit(account.limits?.five_hour)}</td>
-							<td class="muted" data-label="Limit 7 hari">{@render limit(account.limits?.seven_day)}</td>
+							<td class="muted" data-label="Limit 5 jam">{@render meters(account, 'five_hour')}</td>
+							<td class="muted" data-label="Limit 7 hari">{@render meters(account, 'seven_day')}</td>
 							<td data-label="Token 24 jam">{tokens(account.today?.total_tokens)}</td>
 						</tr>
 					{:else}
@@ -85,10 +95,9 @@
 			</table>
 		</div>
 		<p class="caption">
-			Angkanya perkiraan dari Codex dan Claude Code. Pemakaian di luar Jentera tidak ikut dihitung.
-			{#if accounts.some((a) => a.limits)}Limit terakhir diambil {when(accounts.flatMap((a) => a.limits?.measured_at ?? []).sort().at(-1)!)}.{/if}
+			Limit dihitung oleh penyedianya, termasuk pemakaian di luar Jentera. Token hanya dari sesi di Jentera, menurut perkiraan Codex dan Claude Code.
 		</p>
-		{#if loading.error}<Alert tone="danger" title={loading.error} />{/if}
+		{#if loading.error ?? checking.error}<Alert tone="danger" title={(loading.error ?? checking.error)!} />{/if}
 		{#if runs}
 			<div class="panel wrap">
 				<table>
@@ -128,13 +137,13 @@
 	td a { display: block; color: var(--text); }
 	.name { font-weight: 500; }
 	.caption { display: block; }
-	.high { color: var(--warning); }
+	.meters { display: inline-flex; flex-direction: column; gap: var(--space-2); vertical-align: top; }
 
 	@media (max-width: 800px) {
 		thead { display: none; }
 		tr { display: block; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
 		td { display: block; height: auto; padding: 2px 0; }
 		td[data-label]::before { content: attr(data-label) ': '; color: var(--text-secondary); }
-		td .caption { display: inline; }
+		td:not(.name) > .caption { display: inline; }
 	}
 </style>

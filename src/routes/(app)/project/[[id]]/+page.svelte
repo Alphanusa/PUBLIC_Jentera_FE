@@ -41,8 +41,10 @@
 	const lists = $derived([...live.taskLists.values()].filter((l) => (l.project?.id ?? null) === project?.id && l.status !== 'done' && l.status !== 'cancelled'));
 
 	type Chat = Project['chats'][number];
-	let dialog = $state<{ kind: 'project' } | { kind: 'chat' | 'move' | 'steps'; chat: Chat }>();
+	type Reference = Project['references'][number];
+	let dialog = $state<{ kind: 'project' } | { kind: 'chat' | 'move' | 'steps'; chat: Chat } | { kind: 'reference'; old?: Reference } | { kind: 'unreference'; old: Reference }>();
 	let name = $state('');
+	let url = $state('');
 	let target = $state('');
 	const onclose = () => (dialog = undefined);
 
@@ -59,10 +61,26 @@
 		];
 	}
 
-	async function renameProject() {
+	function editReference(old?: Reference) {
+		name = old?.name ?? '';
+		url = old?.url ?? '';
+		dialog = { kind: 'reference', old };
+	}
+	const referenceItems = (old: Reference): Item[] => [
+		{ label: 'Ubah', icon: 'edit', onclick: () => editReference(old) },
+		{ label: 'Hapus', icon: 'delete', danger: true, onclick: () => (dialog = { kind: 'unreference', old }) }
+	];
+
+	async function changeProject(body: { name?: string; references?: Reference[] }) {
 		if (!project?.id) return;
-		await call(api.PATCH('/v1/projects/{id}', { params: { path: { id: project.id } }, body: { name: name.trim() } }));
+		await call(api.PATCH('/v1/projects/{id}', { params: { path: { id: project.id } }, body }));
 		await load();
+	}
+	/** Puts `next` in the place of `old`. Without `old` it is added, and without `next` removed. */
+	function changeReferences(old?: Reference, next?: Reference) {
+		const references = project?.references ?? [];
+		const at = old ? references.findIndex((r) => r.name === old.name && r.url === old.url) : -1;
+		return changeProject({ references: references.toSpliced(at < 0 ? references.length : at, 1, ...(next ? [next] : [])) });
 	}
 	async function changeChat(chat: Chat, body: { label?: string; project_id?: string | null }) {
 		await call(api.PATCH('/v1/chats/{id}', { params: { path: { id: chat.id } }, body }));
@@ -147,20 +165,38 @@
 					</section>
 				{/if}
 			</div>
-			<section class="panel">
-				<h2>Chat di project ini</h2>
-				<p class="muted">Izin server diatur per aplikasi AI, bukan per chat.</p>
-				{#each project.chats as chat (chat.id)}
-					<div class="chat">
-						<div>
-							<strong>{chat.label}</strong>
-							<span class="caption">{chat.connection.name}, {chat.active_sessions} sesi berjalan</span>
+			<div class="stack">
+				{#if project.id && (project.references.length || user.can('session:control'))}
+					<section class="panel">
+						<h2>Referensi</h2>
+						<p class="muted">Tautan dokumen dan repo. Semua AI di project ini menerimanya saat mulai bekerja.</p>
+						{#each project.references as reference}
+							<div class="chat">
+								<div>
+									<a href={reference.url} target="_blank" rel="noopener noreferrer">{reference.name}</a>
+									<span class="caption">{reference.url}</span>
+								</div>
+								{#if user.can('session:control')}<Menu label="referensi {reference.name}" items={referenceItems(reference)} />{/if}
+							</div>
+						{/each}
+						{#if user.can('session:control')}<Button icon="add" onclick={() => editReference()}>Tambah referensi</Button>{/if}
+					</section>
+				{/if}
+				<section class="panel">
+					<h2>Chat di project ini</h2>
+					<p class="muted">Izin server diatur per aplikasi AI, bukan per chat.</p>
+					{#each project.chats as chat (chat.id)}
+						<div class="chat">
+							<div>
+								<strong>{chat.label}</strong>
+								<span class="caption">{chat.connection.name}, {chat.active_sessions} sesi berjalan</span>
+							</div>
+							<Menu label="chat {chat.label}" items={chatItems(chat)} />
 						</div>
-						<Menu label="chat {chat.label}" items={chatItems(chat)} />
-					</div>
-				{/each}
-				{#if user.can('mcp:manage')}<Button icon="conversion_path" href="/koneksi">Buka Koneksi</Button>{/if}
-			</section>
+					{/each}
+					{#if user.can('mcp:manage')}<Button icon="conversion_path" href="/koneksi">Buka Koneksi</Button>{/if}
+				</section>
+			</div>
 		</div>
 	{:else}
 		<p class="muted" role="status">Memuat project</p>
@@ -168,8 +204,19 @@
 </div>
 
 {#if dialog?.kind === 'project' && project}
-	<ActionDialog title="Ubah nama project" label="Simpan" icon="check" disabled={!name.trim()} onconfirm={renameProject} {onclose}>
+	<ActionDialog title="Ubah nama project" label="Simpan" icon="check" disabled={!name.trim()} onconfirm={() => changeProject({ name: name.trim() })} {onclose}>
 		<Field label="Nama" hint="Dari chat: {project.original_name}. Nama tidak memengaruhi izin." maxlength={100} bind:value={name} />
+	</ActionDialog>
+{:else if dialog?.kind === 'reference'}
+	{const old = $derived(dialog.old)}
+	<ActionDialog title={old ? 'Ubah referensi' : 'Tambah referensi'} label="Simpan" icon="check" disabled={!name.trim() || !url.trim()} onconfirm={() => changeReferences(old, { name: name.trim(), url: url.trim() })} {onclose}>
+		<Field label="Nama" hint="Isinya apa, supaya AI tahu kapan membukanya. Contoh: Spesifikasi API" maxlength={100} bind:value={name} />
+		<Field label="Tautan" type="url" hint="AI membukanya dengan akses yang sudah ia punya. Jangan isi tautan yang memuat password atau token." placeholder="https://" maxlength={500} bind:value={url} />
+	</ActionDialog>
+{:else if dialog?.kind === 'unreference'}
+	{const old = $derived(dialog.old)}
+	<ActionDialog title="Hapus referensi" label="Hapus" icon="delete" danger onconfirm={() => changeReferences(old)} {onclose}>
+		<p>AI yang mulai setelah ini tidak lagi menerima {old.name}. Isi tautannya tidak ikut terhapus.</p>
 	</ActionDialog>
 {:else if dialog?.kind === 'chat'}
 	{const chat = $derived(dialog.chat)}
@@ -201,7 +248,7 @@
 	th { padding: var(--space-2) var(--space-3) 0 0; text-align: left; font: 400 12px/1.4 var(--font-sans); color: var(--text-muted); }
 	td { padding: var(--space-2) var(--space-3) var(--space-2) 0; font: 400 13px/1.6 var(--font-mono); overflow-wrap: anywhere; }
 	.chat { display: flex; align-items: center; justify-content: space-between; min-height: 58px; }
-	.chat div { min-width: 0; overflow-wrap: anywhere; }
+	.chat div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 	.chat strong, .chat .caption { display: block; font-weight: 500; }
 	@media (max-width: 1100px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -2188,8 +2188,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Betulkan nama project
-         * @description Butuh `session:control`. Nama dari user tidak ditimpa pendaftaran berikutnya. Nama tidak memengaruhi akses.
+         * Betulkan nama project atau ganti referensinya
+         * @description Butuh `session:control`. Field yang tidak dikirim tidak berubah. Nama dari user tidak ditimpa pendaftaran berikutnya,
+         *     dan nama tidak memengaruhi akses. `references` mengganti seluruh daftarnya.
          */
         patch: operations["renameProject"];
         trace?: never;
@@ -3138,7 +3139,7 @@ export interface components {
          */
         RecordingDays: number;
         /** @enum {string} */
-        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task_list.handover" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "git.connect" | "git.disconnect" | "git.token" | "skill.create" | "skill.update" | "skill.delete" | "skill.enable" | "skill.disable" | "skill.propose" | "skill.reject" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
+        AuditAction: "auth.login" | "auth.logout" | "auth.access_revoked" | "server.create" | "server.update" | "server.delete" | "server.enrollment_create" | "server.enrollment_use" | "server.connect" | "server.host_key_changed" | "session.create" | "session.control_take" | "session.control_release" | "session.handover" | "session.interrupt" | "session.terminate" | "session.end" | "session.input" | "sudo.request" | "sudo.approve" | "sudo.deny" | "sudo.expire" | "sudo.cancel" | "sudo.rule_create" | "sudo.rule_revoke" | "settings.update" | "connection.create" | "connection.update" | "connection.revoke" | "connection.token_reuse" | "access.request" | "access.approve" | "access.deny" | "chat.register" | "project.references" | "command.run" | "task_list.create" | "task_list.update" | "task_list.pause" | "task_list.resume" | "task_list.cancel" | "task_list.handover" | "task.review" | "task.retry" | "task.cancel" | "agent.start" | "agent.prompt" | "mcp.create" | "mcp.update" | "mcp.delete" | "mcp.login" | "mcp.call" | "mcp.restore_point" | "git.connect" | "git.disconnect" | "git.token" | "skill.create" | "skill.update" | "skill.delete" | "skill.enable" | "skill.disable" | "skill.propose" | "skill.reject" | "ai_account.create" | "ai_account.update" | "ai_account.delete" | "ai_account.login_start" | "ai_account.login" | "ai_account.logout" | "ai_account.key_install" | "ai_account.key_remove" | "emergency.stop" | "emergency.resume" | "file.read" | "file.write" | "file.mkdir" | "file.move" | "file.copy" | "file.chmod" | "file.delete" | "recording.read" | "recording.delete" | "server.agent_key" | "server.ai_accounts" | "server.ai_install";
         /** @enum {string} */
         AuditOutcome: "success" | "denied" | "failed";
         AuditEvent: {
@@ -3573,6 +3574,19 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description Tautan dokumen atau repo milik project. Semua leader dan worker di project ini menerimanya saat dimulai. Hanya user yang
+         *     mengisinya, bukan AI.
+         */
+        ProjectReference: {
+            /** @example Spesifikasi API */
+            name: string;
+            /**
+             * @description Diawali `https://` atau `http://`, tanpa username atau password
+             * @example https://github.com/alphanusa/toko
+             */
+            url: string;
+        };
         Project: {
             /** Format: uuid */
             id: string | null;
@@ -3581,6 +3595,8 @@ export interface components {
             original_name: string;
             /** @description null untuk "Tanpa project" */
             app: components["schemas"]["App"] | null;
+            /** @description Selalu kosong untuk "Tanpa project" */
+            references: components["schemas"]["ProjectReference"][];
             chats: components["schemas"]["Chat"][];
             servers: components["schemas"]["Ref"][];
             /** @description Folder kerja yang pernah dipakai sesi di project ini, terbaru dulu */
@@ -7258,12 +7274,14 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    name: string;
+                    name?: string;
+                    references?: components["schemas"]["ProjectReference"][];
                 };
             };
         };
         responses: {
             200: components["responses"]["Project"];
+            400: components["responses"]["Error"];
             404: components["responses"]["Error"];
         };
     };

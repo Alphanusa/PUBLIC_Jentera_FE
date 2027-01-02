@@ -1,4 +1,4 @@
-import type { AIAccountServer, AIProvider, AIRun, AuditEvent, GitApp, MCP, MCPRule, Server, Session, SkillWorker, Task, TaskList } from './api/client';
+import type { AIAccountServer, AIProvider, AIRun, AuditEvent, ChatNotice, GitApp, MCP, MCPRule, Server, Session, SkillWorker, Task, TaskList } from './api/client';
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
@@ -97,6 +97,7 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'task_list.pause': 'Menjeda daftar tugas',
 	'task_list.resume': 'Melanjutkan daftar tugas',
 	'task_list.cancel': 'Membatalkan daftar tugas',
+	'task_list.handover': 'Menyerahkan daftar tugas ke chat lain',
 	'task.cancel': 'Membatalkan tugas',
 	'task.review': 'Memeriksa hasil tugas',
 	'task.retry': 'Mengulang tugas',
@@ -216,4 +217,38 @@ export const listStatus: Record<TaskList['status'], Look> = {
 	paused: { label: 'Dijeda', tone: 'warning', icon: 'pause' },
 	done: { label: 'Selesai', tone: 'info', icon: 'check' },
 	cancelled: { label: 'Dibatalkan', tone: 'neutral', icon: 'close' }
+};
+
+export const noticeState: Record<ChatNotice['state'], Look> = {
+	waiting: { label: 'Belum diambil chat', tone: 'warning', icon: 'schedule' },
+	taken: { label: 'Sampai ke chat', tone: 'success', icon: 'check_circle' },
+	over: { label: 'Tidak berlaku lagi', tone: 'neutral', icon: 'close' }
+};
+
+const agentNotices: Record<string, string> = {
+	idle: 'Agent selesai bekerja', waiting_input: 'Agent menunggu jawaban', limited: 'Agent kena limit akun', logged_out: 'Akun AI perlu login', failed: 'Agent gagal', unknown: 'Agent berakhir'
+};
+
+/** What a notice told its chat. */
+export function noticeTopic({ about, status }: Pick<ChatNotice, 'about' | 'status'>): string {
+	if (about === 'agent') return agentNotices[status] ?? `Agent: ${status}`;
+	if (about === 'task_list') return 'Semua tugas selesai';
+	return `Tugas: ${(taskStatus[status as Task['status']]?.label ?? status).toLowerCase()}`;
+}
+
+/** What happened with a notice, in a sentence. */
+export function noticeEvent({ event, detail }: ChatNotice['history'][number]): string {
+	switch (event) {
+		case 'sent': return 'Dikirim, dan diterima aplikasi chat';
+		case 'failed': return `Gagal dikirim: ${notSent[detail] ?? `aplikasi chat menolak (${detail})`}`;
+		case 'given_up': return 'Berhenti dikirim. Chat masih bisa mengambilnya kalau diminta lanjut';
+		case 'taken': return 'Diambil chat';
+		case 'taken_again': return 'Diberikan sekali lagi, karena jawaban pertama mungkin tidak sampai';
+		case 'moved': return `Dipindah dari chat ${detail}`;
+		case 'over': return 'Tidak berlaku lagi, karena keadaannya sudah berubah';
+	}
+}
+
+const notSent: Record<string, string> = {
+	timeout: 'aplikasi chat tidak menjawab', connection_refused: 'aplikasi chat tidak bisa dihubungi', tls_error: 'sertifikat aplikasi chat bermasalah', http_5xx: 'aplikasi chat sedang bermasalah'
 };

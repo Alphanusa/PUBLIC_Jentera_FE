@@ -31,6 +31,7 @@ export type Connection = Schemas['Connection'];
 export type ConnectionAccessInput = Schemas['ConnectionAccessInput'];
 export type ConnectionRequest = Schemas['ConnectionRequest'];
 export type AccessRequest = Schemas['AccessRequest'];
+export type ChatNotice = Schemas['ChatNotice'];
 export type MCP = Schemas['MCP'];
 export type MCPRule = Schemas['MCPRule'];
 export type GitApp = Schemas['GitApp'];

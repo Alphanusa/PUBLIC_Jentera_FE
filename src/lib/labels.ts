@@ -1,4 +1,4 @@
-import type { AIAccountServer, AIProvider, AIRun, AuditEvent, GitApp, MCP, MCPRule, Server, Session, SkillWorker, Task, TaskList } from './api/client';
+import type { AIAccountServer, AIProvider, AIResult, AIRun, AuditEvent, GitApp, MCP, MCPRule, Server, Session, SkillWorker, Task, TaskList } from './api/client';
 import type { IconName } from './ui/icons';
 import type { Tone } from './ui/tone';
 
@@ -127,6 +127,8 @@ export const auditActions: Record<AuditEvent['action'], string> = {
 	'ai_account.key_install': 'Memasang API key',
 	'ai_account.key_remove': 'Menghapus API key'
 };
+
+export const resultKinds: Record<AIResult['kind'], string> = { commit: 'Commit', pr: 'Pull request', file: 'File', test: 'Tes' };
 
 export const providers: Record<AIProvider, string> = { codex: 'Codex', claude: 'Claude Code' };
 

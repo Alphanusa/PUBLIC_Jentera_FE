@@ -3613,6 +3613,8 @@ export interface components {
             summary: string;
             /** @description Misalnya link pull request */
             links: string[];
+            /** @description Hasil kerja yang dicatat agent, dari percobaan terakhir yang mencatatnya. Agent di tugas berikutnya ikut menerimanya. */
+            results: components["schemas"]["AIResult"][];
             /** @description Kalimat untuk ditampilkan */
             error: string | null;
             /** @description Hasil command pemeriksaan terakhir */
@@ -3789,6 +3791,16 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description Satu hasil kerja menurut laporan agent sendiri. Jentera tidak memeriksanya. */
+        AIResult: {
+            /** @enum {string} */
+            kind: "commit" | "pr" | "file" | "test";
+            /**
+             * @description `commit` hash lalu keterangan, `pr` hanya alamat `http` atau `https`, `file` path lalu keterangan, `test` command
+             *     lalu hasilnya. Paling banyak 300 karakter.
+             */
+            text: string;
+        };
         AIRun: {
             /** Format: uuid */
             id: string;
@@ -3812,6 +3824,8 @@ export interface components {
             task: components["schemas"]["Ref"] | null;
             /** @description MCP dari pusat MCP yang boleh dipakai agent ini */
             mcps: components["schemas"]["Ref"][];
+            /** @description Hasil kerja yang dicatat agent */
+            results: components["schemas"]["AIResult"][];
             started_by: components["schemas"]["Ref"];
             usage: components["schemas"]["AIUsage"] | null;
             /** Format: date-time */

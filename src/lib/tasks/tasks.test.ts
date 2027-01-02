@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Task, TaskList } from '../api/client';
-import { duration, moved, taskDetail } from './tasks';
+import { duration, moved, report, taskDetail } from './tasks';
 
 const task = (id: string, position: number, change: Partial<Task> = {}) =>
 	({ id, title: `Tugas ${id}`, position, status: 'queued', depends_on: [], waiting_for: null, summary: '', criteria: '', instructions: 'Isi', server: { id: 's', name: 'dev' }, error: null, ...change }) as Task;
@@ -19,6 +19,14 @@ test('names the tasks that hold a task back', () => {
 	expect(taskDetail(waiting, list(task('a', 0), waiting, task('d', 2, { status: 'done' })))).toBe('Menunggu Tugas a selesai');
 	expect(taskDetail(task('a', 0, { status: 'failed', error: 'Test gagal' }), list())).toBe('Test gagal');
 	expect(taskDetail(task('a', 0), list())).toBe('Isi');
+});
+
+test('leaves the list of results out of the report', () => {
+	const results: Task['results'] = [{ kind: 'pr', text: 'https://contoh.test/pr/1' }];
+	const summary = 'Login selesai:\n- form\n\n**Results:**\n- pr: https://contoh.test/pr/1\n- test: npm test passed\n';
+	expect(report(task('a', 0, { summary, results }))).toBe('Login selesai:\n- form');
+	expect(report(task('a', 0, { summary: `${summary}Masih ada satu bug.`, results }))).toContain('Results');
+	expect(report(task('a', 0, { summary: 'Results:\n- belum ada' }))).toBe('Results:\n- belum ada');
 });
 
 test('writes durations in words', () => {

@@ -74,7 +74,7 @@ export const account = (change: Partial<AIAccount> = {}): AIAccount => ({
 
 export const run = (change: Partial<AIRun> = {}): AIRun => ({
 	id: uuid(50), session: ref(20, 'Backend booking'), server: ref(10, 'dev-jkt-01'), provider: 'codex', account: ref(41, 'Kantor'),
-	model: 'gpt-contoh', model_used: null, effort: null, state: 'working', chat: ref(61, 'Booking API'), task: null, mcps: [],
+	model: 'gpt-contoh', model_used: null, effort: null, state: 'working', chat: ref(61, 'Booking API'), task: null, mcps: [], results: [],
 	started_by: ref(61, 'Booking API'), usage: usage(412_000), started_at: at(-20), ended_at: null, ...change
 });
 
@@ -102,7 +102,7 @@ export const task = (n: number, change: Partial<Task> = {}): Task => ({
 	id: uuid(80 + n), list_id: uuid(80), title: `Tugas ${n}`, instructions: 'Kerjakan bagian ini', criteria: 'Semua test lolos', check_command: null,
 	server: ref(10, 'dev-jkt-01'), working_directory: '/srv/contoh/api', branch: null, provider: 'codex', account: ref(41, 'Kantor'), account_reason: '',
 	backup_account: null, model: 'gpt-contoh', model_used: null, model_reason: '', effort: null, mcps: [], skills: [], max_minutes: 60, depends_on: [], status: 'queued', waiting_for: null,
-	attempt: 0, session: null, summary: '', links: [], error: null, check: null, usage: null, position: n, started_at: null, ended_at: null,
+	attempt: 0, session: null, summary: '', links: [], results: [], error: null, check: null, usage: null, position: n, started_at: null, ended_at: null,
 	created_at: at(-30), ...change
 });
 

@@ -16,7 +16,12 @@ export function taskDetail(task: Task, list: TaskList): string {
 	}
 	if (task.status === 'waiting_login') return `Dijeda karena akun AI-nya logout di ${task.server.name}`;
 	if ((task.status === 'failed' || task.status === 'waiting_input') && task.error) return task.error;
-	return task.summary || task.criteria || task.instructions;
+	return report(task) || task.criteria || task.instructions;
+}
+
+/** The report of the agent without the list at its end, which is shown as results. */
+export function report(task: Task): string {
+	return task.results?.length ? task.summary.replace(/(^|\n)[^\w\n]*results:[^\w\n]*(\n[ \t]*[-*] .*)+\s*$/i, '').trimEnd() : task.summary;
 }
 
 /** The new order after moving one task a place up or down, or undefined at either end. */

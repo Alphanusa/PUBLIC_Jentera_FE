@@ -1,6 +1,7 @@
 import {
 	accessRequest, account, aiSession, connection, event, expect, me, project, run, server, serverAI, session, task, taskList, test, usage
 } from './backend';
+import type { Task } from '../src/lib/api/client';
 
 const reply = (data: unknown, status = 200) => ({ status, body: { message: 'ok', data } });
 const failure = (status: number, error: string, message: string, data?: unknown) => ({ status, body: { message, error, data } });
@@ -298,6 +299,28 @@ test.describe('tugas', () => {
 		await expect(dialog.getByRole('button', { name: 'Nyatakan hasil' })).toHaveCount(0);
 		await dialog.getByRole('button', { name: 'Tutup' }).click();
 		await expect(page).toHaveURL('/tugas');
+	});
+
+	test('hasil kerja agent tampil di tugas dan sesinya, dan hanya link web yang bisa dibuka', async ({ page, backend }) => {
+		const results: Task['results'] = [
+			{ kind: 'commit', text: '3f2c1ab Tambah form login' },
+			{ kind: 'pr', text: 'https://contoh.test/pr/12' },
+			{ kind: 'pr', text: 'javascript:alert(1)' },
+			{ kind: 'file', text: '/srv/contoh/docs/login.md cara kerja login' },
+			{ kind: 'test', text: 'npm test passed, 42 tes lolos' }
+		];
+		const summary = 'Form login selesai dan sudah dites.\n\nResults:\n- commit: 3f2c1ab Tambah form login\n- pr: https://contoh.test/pr/12';
+		const done = task(1, { title: 'Form login', status: 'done', summary, links: ['https://contoh.test/pr/12'], results });
+		backend.taskLists = [taskList([done, task(2, { title: 'Dokumentasi' })])];
+		backend.sessions = [aiSession({ agent: run({ state: 'idle', results }) })];
+		await page.goto(`/tugas/${done.id}`);
+		const dialog = page.getByRole('dialog', { name: 'Form login' });
+		await expect(dialog.getByText('Form login selesai dan sudah dites.')).toHaveText('Form login selesai dan sudah dites.');
+		await expect(dialog.getByRole('listitem')).toHaveCount(5);
+		await expect(dialog.getByRole('link')).toHaveText(['https://contoh.test/pr/12', '/srv/contoh/docs/login.md']);
+		await expect(dialog.getByRole('link').last()).toHaveAttribute('href', `/file?server=${done.server.id}&path=%2Fsrv%2Fcontoh%2Fdocs&buka=%2Fsrv%2Fcontoh%2Fdocs%2Flogin.md`);
+		await page.goto(`/sesi/${aiSession().id}`);
+		await expect(page.getByRole('complementary', { name: 'Langkah AI' })).toContainText('3f2c1ab Tambah form login');
 	});
 });
 

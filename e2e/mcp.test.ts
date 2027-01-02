@@ -1,3 +1,4 @@
+import type { ChatNotice } from '../src/lib/api/client';
 import { accessRequest, activity, connection, event, expect, mcp, me, test } from './backend';
 
 const reply = (data: unknown, status = 200) => ({ status, body: { message: 'ok', data } });
@@ -152,4 +153,34 @@ test('audit dibuka menurut tujuan, langkah, lalu catatannya', async ({ page, bac
 	backend.me = { ...me, permissions: ['mcp:manage'] };
 	await page.reload();
 	await expect(page.getByText('Akunmu tidak punya izin melihat audit')).toBeVisible();
+});
+
+test('riwayat kabar memperlihatkan apa yang sampai ke chat', async ({ page, backend }) => {
+	const at = '2027-01-01T03:00:00Z';
+	const notice = (id: string, change: Partial<ChatNotice>): ChatNotice => ({
+		id, chat: { id: 'c1', name: 'Booking API' }, about: 'agent', object_id: 's1', title: 'Perbaiki booking', status: 'idle', state: 'taken', created_at: at, taken_at: at, history: [], ...change
+	});
+	backend.connections = [connection()];
+	const pages = [
+		[notice('n3', { history: [{ event: 'moved', detail: 'Chat lama', created_at: at }, { event: 'taken', detail: '', created_at: at }] })],
+		[notice('n2', { about: 'task', title: 'Tes login', status: 'review', state: 'waiting', taken_at: null, history: [{ event: 'failed', detail: 'http_5xx', created_at: at }] })]
+	];
+	backend.on(`GET /v1/connections/${connection().id}/notices`, () => {
+		const data = pages.shift()!;
+		return { status: 200, body: { message: 'ok', data, meta: { total_count: 2, total_page: 2, page: 1, count: 1 } } };
+	});
+	await page.goto('/koneksi');
+	await page.getByRole('article', { name: 'ChatGPT' }).getByRole('button', { name: 'Riwayat kabar' }).click();
+	const dialog = page.getByRole('dialog');
+	const first = dialog.getByRole('article', { name: 'Perbaiki booking' });
+	await expect(first).toContainText('Sampai ke chat');
+	await expect(first).toContainText('Agent selesai bekerja, untuk chat Booking API');
+	await expect(first).toContainText('Dipindah dari chat Chat lama');
+	await dialog.getByRole('button', { name: 'Muat yang lebih lama' }).click();
+	const second = dialog.getByRole('article', { name: 'Tes login' });
+	await expect(second).toContainText('Belum diambil chat');
+	await expect(second).toContainText('Gagal dikirim: aplikasi chat sedang bermasalah');
+	await expect(dialog.getByRole('button', { name: 'Muat yang lebih lama' })).toHaveCount(0);
+	await dialog.getByRole('button', { name: 'Tutup' }).click();
+	await expect(dialog).toHaveCount(0);
 });
